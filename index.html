@@ -1131,6 +1131,12 @@ document.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
   if((e.key==='Delete'||e.key==='Backspace')&&getSel()){var s=getSel();state.shapes=state.shapes.filter(function(z){return z!==s});state.sel=null;pushHist();renderPanel();invalidate();return}
+  var AR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
+  if(AR[e.key]&&state.mode==='2d'&&getSel()&&getSel().a){
+    e.preventDefault();var sh=getSel(),st=state.nudge*(e.shiftKey?10:1),dx=AR[e.key][0]*st,dy=AR[e.key][1]*st;
+    sh.a={x:sh.a.x+dx,y:sh.a.y+dy};if(sh.b)sh.b={x:sh.b.x+dx,y:sh.b.y+dy};
+    clearTimeout(window._nt);window._nt=setTimeout(pushHist,350);renderPanel();invalidate();return;
+  }
   var map={m:'select',v:'select',p:'wall',w:'wall',l:'line',r:'rect',s:'room',t:'text',o:'slide',j:'window',c:'circle',d:'dim',e:'erase'};
   if(!e.ctrlKey&&!e.metaKey&&map[e.key.toLowerCase()]&&state.mode==='2d')setTool(map[e.key.toLowerCase()]);
 });
