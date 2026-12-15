@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Rascunho 2D e 3D</title>
 <meta name="claude:search" content="Editor de desenho rápido para tablet com caneta. Desenha linhas, retângulos, círculos e cotas em escala real no plano 2D, eleva tudo para 3D com altura e espessura de parede e gira o modelo. Tema escuro, exporta PNG, SVG, DXF e JSON. Lembra um SketchUp ou AutoCAD simplificado.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1318">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -832,6 +835,7 @@ function setMode(m){
 $('#m2').addEventListener('click',function(){setMode('2d')});
 $('#m3').addEventListener('click',function(){setMode('3d')});
 
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 /* ---------- início ---------- */
 var had=loadStored();
 if(!had){sample()}
