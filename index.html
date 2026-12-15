@@ -56,7 +56,7 @@ button{cursor:pointer}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
 .row label{color:var(--muted);font-size:13px}
 .fld{width:112px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-family:var(--mono);text-align:right}
-select.fld{text-align:left;font-family:var(--font)}
+select.fld{text-align:left;font-family:var(--font);width:140px;padding:0 6px}
 .acts{display:flex;gap:8px;margin-top:10px}
 .acts .btn{flex:1}
 .danger{color:var(--danger)}
@@ -110,6 +110,7 @@ body[data-mode="2d"] .only3d{display:none}
       <button class="tool" data-tool="dim" title="Cota"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 8v8M21 8v8"/></svg>Cota</button>
       <button class="tool" data-tool="text" title="Texto"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Texto</button>
       <button class="tool" data-tool="door" title="Vão de porta"><svg viewBox="0 0 24 24"><path d="M5 21V3h10v18M15 3l4 2v14l-4 2M12 12h.01"/></svg>Porta</button>
+      <button class="tool" data-tool="slide" title="Vão de porta de correr"><svg viewBox="0 0 24 24"><path d="M4 4v16M20 4v16M7 8h10v8H7zM9 12h6M13 10l2 2-2 2"/></svg>Correr</button>
       <button class="tool" data-tool="window" title="Vão de janela"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14"/><path d="M12 5v14M4 12h16"/></svg>Janela</button>
       <button class="tool" data-tool="erase" title="Apagar"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16l9-9 3 3-9 9H7z"/></svg>Apagar</button>
     </nav>
@@ -176,7 +177,7 @@ var C={bg:'#0f1318',grid:'#192029',major:'#252d38',axis:'#2f5373',stroke:'#d3dce
 var FILL={stroke:'rgba(211,220,232,.08)',warm:'rgba(224,162,74,.22)',accent:'rgba(76,194,255,.2)'};
 
 var state={tool:'wall',mode:'2d',shapes:[],nextId:1,sel:null,draft:null,
-  view:{cx:2.5,cy:2,s:70},snapGrid:true,snapPts:true,nudge:0.05,ortho:false,showDims:true,dimOut:true,
+  view:{cx:2.5,cy:2,s:70},snapGrid:true,snapPts:true,nudge:0.05,ortho:false,dimMode:'sel',dimOut:true,
   defH:2.8,defT:0.15,defRect:'paredes',penSeen:false,snapInfo:null,cursor:{x:0,y:0}};
 var hist=[],hi=-1;
 var DRAWT=['wall','line','rect','room','circle','dim'];
@@ -262,6 +263,7 @@ function drawDim(s,col){
   ctx.font='12px "IBM Plex Mono",monospace';ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(fmtLen(L),0,-5);ctx.restore();
 }
 
+function showLbl(s,sel){if(s.md===true)return true;if(s.md===false)return false;return state.dimMode==='all'||(state.dimMode==='sel'&&sel)}
 function drawLabels(s,col){
   var a,b,m,L;
   if(s.type==='line'){
@@ -314,7 +316,7 @@ function drawShape(s,isDraft){
   }
   ctx.setLineDash([]);
   if(sel&&(s.type==='line'||s.type==='dim')){[s.a,s.b].forEach(function(p){var q=toS(p.x,p.y);ctx.fillStyle=C.accent;ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill()})}
-  if(s.type!=='dim'&&(sel||isDraft||state.showDims))drawLabels(s,isDraft||sel?C.accent:C.muted);
+  if(s.type!=='dim'&&s.type!=='text'&&(isDraft||showLbl(s,sel)))drawLabels(s,isDraft||sel?C.accent:C.muted);
 }
 
 function draw(){
@@ -463,6 +465,13 @@ function openingPolys(o){
   function P(sv,sg){return {x:g.seg.a.x+g.u.x*sv+g.n.x*sg*g.hh,y:g.seg.a.y+g.u.y*sv+g.n.y*sg*g.hh}}
   var s0=g.sEff-o.w/2,s1=g.sEff+o.w/2,out=[[P(s0,1),P(s0,-1)],[P(s1,1),P(s1,-1)]];
   if(o.kind==='janela'){[0.6,0,-0.6].forEach(function(k){out.push([P(s0,k),P(s1,k)])})}
+  else if(o.tipo==='correr'){
+    var sd=o.flip>=0?1:-1,dr=o.hinge>=0?1:-1,oc=sd*g.hh*0.55,th=0.025;
+    function Q(sv,off){return {x:g.seg.a.x+g.u.x*sv+g.n.x*off,y:g.seg.a.y+g.u.y*sv+g.n.y*off}}
+    out.push([Q(s0,oc-th),Q(s1,oc-th),Q(s1,oc+th),Q(s0,oc+th),Q(s0,oc-th)]);
+    var ao=oc+sd*(th+0.07),c0=g.sEff,tip=c0+dr*Math.min(o.w*0.4,0.5);
+    out.push([Q(c0-dr*Math.min(o.w*0.4,0.5),ao),Q(tip,ao)],[Q(tip-dr*0.09,ao+0.05),Q(tip,ao),Q(tip-dr*0.09,ao-0.05)]);
+  }
   else{
     var hs=o.hinge>=0?s0:s1,ot=o.hinge>=0?s1:s0,side=o.flip>=0?1:-1;
     var H={x:g.seg.a.x+g.u.x*hs,y:g.seg.a.y+g.u.y*hs},tip={x:H.x+g.n.x*side*o.w,y:H.y+g.n.y*side*o.w};
@@ -484,7 +493,7 @@ function drawOpenings(){
     }
     ctx.setLineDash([]);ctx.strokeStyle=col;ctx.lineWidth=sel?2.4:1.6;ctx.lineJoin='round';
     openingPolys(o).forEach(function(l){poly(l,false);ctx.stroke()});
-    if(sel||state.showDims){var q=toS(g.cx+g.n.x*(g.hh+0.32),g.cy+g.n.y*(g.hh+0.32));label(fmtLen(o.w),q[0],q[1],sel?C.accent:C.muted)}
+    if(showLbl(o,sel)){var q=toS(g.cx+g.n.x*(g.hh+0.32),g.cy+g.n.y*(g.hh+0.32));label(fmtLen(o.w),q[0],q[1],sel?C.accent:C.muted)}
   });
 }
 function textHalf(s){
@@ -523,22 +532,32 @@ function addOpening(tool,w){
   var S=wallSegs(),best=null,bd=Infinity,tol=18/state.view.s;
   S.forEach(function(g){var d=dSeg(w,g.a,g.b)-g.t/2;if(d<=tol&&d<bd){bd=d;best=g}});
   if(!best){toast('Toque em cima de uma parede.');return}
-  var dx=best.b.x-best.a.x,dy=best.b.y-best.a.y,L=Math.hypot(dx,dy),door=tool==='door',ow=door?0.9:1.2;
+  var dx=best.b.x-best.a.x,dy=best.b.y-best.a.y,L=Math.hypot(dx,dy),door=tool==='door'||tool==='slide',slide=tool==='slide',ow=slide?1.2:(door?0.9:1.2);
   if(L<ow+0.02){toast('Parede curta demais para este vão.');return}
   var sp=((w.x-best.a.x)*dx+(w.y-best.a.y)*dy)/L;if(state.snapGrid)sp=Math.round(sp/0.05)*0.05;
-  var o={id:state.nextId++,type:'opening',kind:door?'porta':'janela',wid:best.id,seg:best.seg,s:clamp(sp,ow/2,L-ow/2),w:ow,h:door?2.1:1.2,sill:door?0:1.0,flip:1,hinge:1};
+  var o={id:state.nextId++,type:'opening',kind:door?'porta':'janela',tipo:slide?'correr':'abrir',wid:best.id,seg:best.seg,s:clamp(sp,ow/2,L-ow/2),w:ow,h:door?2.1:1.2,sill:door?0:1.0,flip:1,hinge:1};
   state.shapes.push(o);pushHist();setTool('select');select(o.id);
+}
+function mdRow(s){
+  var sel=document.createElement('select');sel.className='fld';sel.innerHTML='<option value="auto">Automático</option><option value="sim">Sempre mostrar</option><option value="nao">Ocultar</option>';
+  sel.value=s.md===true?'sim':(s.md===false?'nao':'auto');
+  sel.onchange=function(){if(sel.value==='sim')s.md=true;else if(sel.value==='nao')s.md=false;else delete s.md;pushHist();invalidate()};
+  return row('Medidas',sel);
 }
 function renderOpeningPanel(p,o){
   p.appendChild(row('Largura (m)',numField(function(){return o.w},function(v){if(v>0.1)o.w=v})));
   p.appendChild(row('Altura do vão (m)',numField(function(){return o.h},function(v){if(v>0.1)o.h=v})));
   p.appendChild(row('Peitoril (m)',numField(function(){return o.sill},function(v){o.sill=v})));
   p.appendChild(row('Posição (m)',numField(function(){return o.s},function(v){o.s=v})));
+  p.appendChild(mdRow(o));
   var n=document.createElement('div');n.className='row';n.innerHTML='<label>Posição = distância do início da parede até o centro. Com a ferramenta Mover, arraste o vão pela parede.</label>';n.firstChild.style.fontSize='12px';p.appendChild(n);
   function btn(t,f){var b=document.createElement('button');b.className='btn';b.style.cssText='width:100%;margin-top:6px';b.textContent=t;b.onclick=f;p.appendChild(b)}
   if(o.kind==='porta'){
-    btn('Inverter lado da abertura',function(){o.flip=-(o.flip||1);pushHist();invalidate()});
-    btn('Inverter dobradiça',function(){o.hinge=-(o.hinge||1);pushHist();invalidate()});
+    var ts=document.createElement('select');ts.className='fld';ts.innerHTML='<option value="abrir">Abrir</option><option value="correr">Correr</option>';ts.value=o.tipo||'abrir';
+    ts.onchange=function(){o.tipo=ts.value;if(o.tipo==='correr'&&o.w<1)o.w=1.2;pushHist();renderPanel();invalidate()};p.appendChild(row('Tipo de porta',ts));
+    var cr=o.tipo==='correr';
+    btn(cr?'Inverter lado da folha':'Inverter lado da abertura',function(){o.flip=-(o.flip||1);pushHist();invalidate()});
+    btn(cr?'Inverter sentido de correr':'Inverter dobradiça',function(){o.hinge=-(o.hinge||1);pushHist();invalidate()});
   }
   var acts=document.createElement('div');acts.className='acts';
   var dup=document.createElement('button');dup.className='btn';dup.textContent='Duplicar';
@@ -623,7 +642,7 @@ function undo(){if(hi>0){hi--;loadSnap(hist[hi])}}
 function redo(){if(hi<hist.length-1){hi++;loadSnap(hist[hi])}}
 function updUndo(){$('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1}
 var saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify({shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect}))}catch(e){}},300)}
+function save(){clearTimeout(saveT);saveT=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify({shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode}))}catch(e){}},300)}
 function sample(){
   state.shapes=[
     {id:1,type:'rect',a:{x:0,y:0},b:{x:5,y:4},h:2.8,t:0.15,mode:'paredes'},
@@ -639,7 +658,7 @@ function loadStored(){
     state.shapes=o.shapes;state.nextId=o.nextId||o.shapes.length+1;
     state.shapes.forEach(function(z){if(z.type==='dim'&&z.off===undefined)z.off=dimOff(z.a,z.b)});
     if(o.view&&isFinite(o.view.s))state.view=o.view;
-    if(isFinite(o.defH))state.defH=o.defH;if(isFinite(o.defT))state.defT=o.defT;if(o.defRect)state.defRect=o.defRect;
+    if(isFinite(o.defH))state.defH=o.defH;if(isFinite(o.defT))state.defT=o.defT;if(o.defRect)state.defRect=o.defRect;if(o.dimMode)state.dimMode=o.dimMode;
     return true;
   }catch(e){return false}
 }
@@ -735,7 +754,7 @@ c2.addEventListener('pointerdown',function(e){
   }else if(t==='erase'){
     var h2=hit(w);if(h2){state.shapes=state.shapes.filter(function(s){return s!==h2});if(state.sel===h2.id)state.sel=null;pushHist();renderPanel();invalidate()}
   }else if(t==='text'){addText(w)}
-  else if(t==='door'||t==='window'){addOpening(t,w)}
+  else if(t==='door'||t==='window'||t==='slide'){addOpening(t,w)}
   else{
     var tp=target(w.x,w.y);
     if(!state.draft){state.draft={type:t,a:tp,b:{x:tp.x,y:tp.y},pending:false,tapMode:false,dx:p.x,dy:p.y,moved:false};refreshEntry()}
@@ -808,7 +827,7 @@ function renderPanel(){
   if(!s||state.mode!=='2d'||state.tool!=='select'){p.hidden=true;return}
   p.hidden=false;p.replaceChildren();
   var h=document.createElement('h3'),ttl=document.createElement('span');
-  ttl.textContent=s.type==='opening'?(s.kind==='porta'?'Porta':'Janela'):{line:'Linha',rect:'Retângulo',circle:'Círculo',dim:'Cota',text:'Texto'}[s.type];h.appendChild(ttl);
+  ttl.textContent=s.type==='opening'?(s.kind==='porta'?(s.tipo==='correr'?'Porta de correr':'Porta'):'Janela'):{line:'Linha',rect:'Retângulo',circle:'Círculo',dim:'Cota',text:'Texto'}[s.type];h.appendChild(ttl);
   var x=document.createElement('button');x.className='btn mini';x.textContent='✕';x.setAttribute('aria-label','Fechar');x.onclick=function(){select(null)};h.appendChild(x);p.appendChild(h);
   if(s.type==='opening'){renderOpeningPanel(p,s);return}
   if(s.type==='text'){
@@ -839,6 +858,7 @@ function renderPanel(){
     if(s.type==='line'||(s.type==='rect'&&s.mode!=='bloco'))p.appendChild(row('Espessura (m)',numField(function(){return s.t},function(v){s.t=v})));
     var n=document.createElement('div');n.className='row';n.innerHTML='<label>Altura 0 deixa só no 2D.</label>';n.firstChild.style.fontSize='12px';p.appendChild(n);
   }
+  if(s.type!=='dim'&&s.type!=='text')p.appendChild(mdRow(s));
   var cl=document.createElement('div');cl.className='row';cl.innerHTML='<label>Cor</label>';p.appendChild(cl);
   var sw=document.createElement('div');sw.className='sw';
   var auto=document.createElement('button');auto.className='swb auto';auto.textContent='Padrão';auto.setAttribute('aria-pressed',String(!s.color));
@@ -875,7 +895,7 @@ function renderPanel(){
 var HINTS={hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Use as setas do painel para ajuste fino.',
   wall:'Parede: arraste ou toque dois pontos. Digite a medida e confirme.',line:'Linha de marcação, só 2D. Serve para indicar mesas e equipamentos.',
   rect:'Retângulo de marcação, só 2D. Arraste a diagonal ou digite 2 x 1.',room:'Sala com paredes: arraste a diagonal ou digite 4 x 3.',
-  circle:'Toque o centro e depois um ponto do raio.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
+  circle:'Toque o centro e depois um ponto do raio.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',slide:'Toque em cima de uma parede para colocar uma porta de correr.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
 function updHint(){$('#hint').textContent=HINTS[state.tool]+(state.penSeen&&state.tool!=='hand'?' A caneta desenha, os dedos movem a vista.':'')}
 function setTool(t){
   state.tool=t;cancelDraft();if(t!=='select')state.sel=null;
@@ -884,7 +904,8 @@ function setTool(t){
 }
 $$('.tool').forEach(function(b){b.addEventListener('click',function(){setTool(b.dataset.tool)})});
 function tog(id,key){var b=$(id);b.addEventListener('click',function(){state[key]=!state[key];b.setAttribute('aria-pressed',String(state[key]));invalidate()})}
-tog('#tGrid','snapGrid');tog('#tPts','snapPts');tog('#tOrtho','ortho');tog('#tDims','showDims');tog('#tOut','dimOut');
+tog('#tGrid','snapGrid');tog('#tPts','snapPts');tog('#tOrtho','ortho');function updDims(){var b=$('#tDims');b.textContent='Medidas: '+({all:'todas',sel:'selecionado',none:'nenhuma'})[state.dimMode];b.setAttribute('aria-pressed',String(state.dimMode!=='none'))}
+$('#tDims').addEventListener('click',function(){state.dimMode={all:'sel',sel:'none',none:'all'}[state.dimMode];updDims();save();invalidate()});tog('#tOut','dimOut');
 ['#defH','#defT'].forEach(function(id){$(id).addEventListener('input',function(){var v=parseNum(this.value);if(isFinite(v)&&v>=0){state[id==='#defH'?'defH':'defT']=v;save();invalidate()}})});
 $('#numOk').addEventListener('click',applyTyped);
 $('#num').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();applyTyped()}});
@@ -908,7 +929,7 @@ document.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
   if((e.key==='Delete'||e.key==='Backspace')&&getSel()){var s=getSel();state.shapes=state.shapes.filter(function(z){return z!==s});state.sel=null;pushHist();renderPanel();invalidate();return}
-  var map={h:'hand',v:'select',w:'wall',l:'line',r:'rect',s:'room',t:'text',p:'door',j:'window',c:'circle',d:'dim',e:'erase'};
+  var map={h:'hand',v:'select',w:'wall',l:'line',r:'rect',s:'room',t:'text',p:'door',o:'slide',j:'window',c:'circle',d:'dim',e:'erase'};
   if(!e.ctrlKey&&!e.metaKey&&map[e.key.toLowerCase()]&&state.mode==='2d')setTool(map[e.key.toLowerCase()]);
 });
 
@@ -1065,6 +1086,11 @@ function build3D(){
     if(o.type!=='opening'||o.kind!=='janela')return;var g=openingGeom(o);if(!g)return;
     var m=new THREE.Mesh(new THREE.BoxGeometry(o.w,g.oh,0.03),T.glass);m.position.set(g.cx,o.sill+g.oh/2,-g.cy);m.rotation.y=Math.atan2(g.u.y,g.u.x);T.group.add(m);
   });
+  state.shapes.forEach(function(o){
+    if(o.type!=='opening'||o.kind!=='porta'||o.tipo!=='correr')return;var g=openingGeom(o);if(!g)return;
+    var sd=o.flip>=0?1:-1,off=sd*g.hh*0.55,m=new THREE.Mesh(new THREE.BoxGeometry(o.w,g.oh,0.04),mat3(null,'#c9b48a'));
+    m.position.set(g.cx+g.n.x*off,o.sill+g.oh/2,-(g.cy+g.n.y*off));m.rotation.y=Math.atan2(g.u.y,g.u.x);addEdges(m);T.group.add(m);
+  });
   invalidate3D();
 }
 function camUpdate(){
@@ -1135,7 +1161,7 @@ $('#defH').value=fmtNum(state.defH);$('#defT').value=fmtNum(state.defT);
 hist=[snapshot()];hi=0;updUndo();
 document.body.dataset.mode='2d';
 if(window.ResizeObserver)new ResizeObserver(resize).observe($('#stage'));window.addEventListener('resize',resize);
-resize();setTool('wall');
+updDims();resize();setTool('wall');
 if(!had){fit2D();toast('Exemplo carregado. Use Arquivo > Novo desenho para começar do zero.')}
 })();
 </script>
