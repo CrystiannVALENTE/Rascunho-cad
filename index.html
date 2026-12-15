@@ -479,7 +479,10 @@ function drawWalls(polys){
 var SYMC={ele:'#f2d04b',hid:'#4c8dff',cli:'#5fd0c8',av:'#a78bfa',seg:'#ef6b61',mob:'#9aa7b8'};
 var SYMCAT=[['ele','Elétrica'],['hid','Hidráulica'],['cli','Climatização'],['av','Som e imagem'],['seg','Segurança'],['mob','Mobiliário']];
 var SYMS=[],SYMD={};
-function S(k,c,n,w,h,ops){var d={key:k,cat:c,name:n,w:w,h:h,ops:ops};SYMS.push(d);SYMD[k]=d}
+var SYMK=0.6;
+function S(k,c,n,w,h,ops){
+  ops=ops.map(function(o){return o.map(function(v,i){if(i===0||typeof v!=='number')return v;if(o[0]==='a'&&i>=4)return v;return +(v*SYMK).toFixed(4)})});
+  var d={key:k,cat:c,name:n,w:w*SYMK,h:h*SYMK,ops:ops};SYMS.push(d);SYMD[k]=d}
 var TRI=[-0.14,-0.11,0.14,-0.11,0,0.13];
 S('tomada_b','ele','Tomada baixa',0.3,0.28,[['g'].concat(TRI)]);
 S('tomada_m','ele','Tomada média',0.3,0.28,[['g'].concat(TRI),['l',-0.07,0.01,0.07,0.01]]);
