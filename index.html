@@ -1126,11 +1126,12 @@ function fit2D(){
 }
 document.addEventListener('keydown',function(e){
   var tag=(e.target&&e.target.tagName)||'';if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
-  if(e.key==='Escape'){cancelDraft();select(null);return}
+  if(e.key==='Escape'){cancelDraft();select(null);closeMenu();var ss=$('#symSheet');if(ss&&!ss.hidden&&ss.classList)ss.hidden=true;if(state.mode==='2d'&&state.tool!=='select')setTool('select');return}
+  if(e.key===' '&&state.mode==='2d'){e.preventDefault();setTool('hand');return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
   if((e.key==='Delete'||e.key==='Backspace')&&getSel()){var s=getSel();state.shapes=state.shapes.filter(function(z){return z!==s});state.sel=null;pushHist();renderPanel();invalidate();return}
-  var map={h:'hand',v:'select',w:'wall',l:'line',r:'rect',s:'room',t:'text',p:'door',o:'slide',j:'window',c:'circle',d:'dim',e:'erase'};
+  var map={m:'select',v:'select',p:'wall',w:'wall',l:'line',r:'rect',s:'room',t:'text',o:'slide',j:'window',c:'circle',d:'dim',e:'erase'};
   if(!e.ctrlKey&&!e.metaKey&&map[e.key.toLowerCase()]&&state.mode==='2d')setTool(map[e.key.toLowerCase()]);
 });
 
