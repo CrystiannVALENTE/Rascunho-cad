@@ -1147,10 +1147,10 @@ function renderPanel(){
   }
   if(s.type==='duct'){
     p.appendChild(row('Circuito (opcional; ligado ao quadro é automático)',numField(function(){return s.ckt||0},function(v){s.ckt=v>0?Math.round(v):undefined})));
-    p.appendChild(row('Diâmetro (mm)',numField(function(){return s.dia||20},function(v){if(v>0)s.dia=v})));
+    p.appendChild(row(ductManual(s)?'Diâmetro (mm) — manual':'Diâmetro (mm) — automático',numField(function(){return ductDia(s)},function(v){if(v>0){s.dia=v;s.diaSet=true}})));
     var ln=document.createElement('div');ln.className='row';ln.innerHTML='<label>Comprimento em planta: '+ductLen(s).toFixed(2).replace('.',',')+' m</label>';ln.firstChild.style.fontSize='12px';p.appendChild(ln);
     var sg=ductSuggest(s);if(sg){var sn=document.createElement('div');sn.className='row';sn.innerHTML='<label>Fiação: '+sg.txt+'</label>';sn.firstChild.style.fontSize='12px';p.appendChild(sn);
-      var sb=document.createElement('button');sb.className='btn';sb.style.cssText='width:100%;margin-bottom:6px';sb.textContent='Usar Ø'+sg.dia+' mm sugerido';sb.onclick=function(){s.dia=sg.dia;pushHist();syncPanel();invalidate()};p.appendChild(sb)}
+      if(ductManual(s)){var sb=document.createElement('button');sb.className='btn';sb.style.cssText='width:100%;margin-bottom:6px';sb.textContent='Voltar ao diâmetro automático (Ø'+sg.dia+' mm)';sb.onclick=function(){delete s.dia;delete s.diaSet;pushHist();syncPanel();invalidate()};p.appendChild(sb)}}
   }
   if(s.type==='floor'){
     p.appendChild(row('Espessura (m)',numField(function(){return s.t},function(v){if(v>0)s.t=v})));
@@ -2268,7 +2268,7 @@ var TOPO=null,TOPOSIG='';
 function cmdL(z){var t=String(z.cmd||'').toLowerCase().replace(/[^a-z0-9,;\s]/g,'').split(/[,;\s]+/).filter(Boolean);if(t.length===1&&/^[a-z]{2,}$/.test(t[0]))t=t[0].split('');return t.filter(function(v,i){return t.indexOf(v)===i})}
 function topoSig(){
   return state.shapes.filter(function(z){return z.type==='duct'||(z.type==='sym'&&(ELV[z.key]||z.key==='quadro'))}).map(function(z){
-    return z.type==='duct'?('d'+z.id+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+':'+z.a.x+','+z.a.y+':'+(z.ckt||0)+(z.cmd||'')+(z.va===undefined?'':z.va))}).join('|');
+    return z.type==='duct'?('d'+z.id+':'+(z.dia||0)+(z.diaSet?'m':'')+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+':'+z.a.x+','+z.a.y+':'+(z.ckt||0)+(z.cmd||'')+(z.va===undefined?'':z.va))}).join('|');
 }
 function getTopo(){var sg=topoSig();if(sg!==TOPOSIG||!TOPO){TOPOSIG=sg;TOPO=buildTopo()}return TOPO}
 function buildTopo(){
@@ -2306,9 +2306,10 @@ function buildTopo(){
   syms.forEach(function(z){if(z.key==='quadro'||!z.ckt)return;(cs[z.ckt]||(cs[z.ckt]=[])).push(z)});
   var circ={},pieceMap={};
   Object.keys(cs).forEach(function(k){
-    var arr=cs[k],v220=arr.some(function(z){return ELV[z.key].v===220}),info={reach:0,unreach:0,maxPath:0,kLen:0,v220:v220};
+    var arr=cs[k],v220=arr.some(function(z){return ELV[z.key].v===220}),info={reach:0,unreach:0,maxPath:0,kLen:0,v220:v220,R:[],hasCmd:false};
     var totS={},totL={};
     arr.forEach(function(z){var t=ELV[z.key].t;if(t==='cmd')cmdL(z).forEach(function(L){totS[L]=(totS[L]||0)+1});if(t==='ilu')cmdL(z).forEach(function(L){totL[L]=(totL[L]||0)+1})});
+    info.hasCmd=Object.keys(totS).length>0;
     var ds={};
     function D(n){return ds[n]||(ds[n]={non:0,lamp:0,lampN:0,sw:{},ll:{},swAny:0})}
     arr.forEach(function(z){
@@ -2326,7 +2327,7 @@ function buildTopo(){
       Object.keys(keys).forEach(function(L){var sIn=a.sw[L]||0,lIn=a.ll[L]||0;if(!(totS[L]>0))return;if((sIn>0&&lIn<(totL[L]||0))||(sIn===0&&lIn>0))R.push(L)});
       var e=edges[pe[n]],kk=nF+nN+nPE+R.length;info.kLen+=kk*e.len;
       var key=pe[n],pc=pieceMap[key]||(pieceMap[key]={e:e,F:0,N:0,PE:0,R:[],circs:[],k:[]});
-      pc.F+=nF;pc.N+=nN;pc.PE+=nPE;R.forEach(function(L){pc.R.push(L)});pc.circs.push(+k);pc.k.push(kk);
+      pc.F+=nF;pc.N+=nN;pc.PE+=nPE;R.forEach(function(L){pc.R.push(L);if(info.R.indexOf(L)<0)info.R.push(L)});pc.circs.push(+k);pc.k.push(kk);
     });
     circ[k]=info;
   });
@@ -2334,12 +2335,23 @@ function buildTopo(){
   return {ok:true,hasQD:hasQD,pieces:pieces,circ:circ,ducts:ducts.length};
 }
 var COD={1.5:3.0,2.5:3.7,4:4.3,6:4.9,10:6.4,16:8.0,25:10,35:11.5},EDI=[[16,12],[20,16],[25,21],[32,27],[40,35],[50,44]];
-function ductSuggest(d){
-  var tp=getTopo();if(!tp.ok||!tp.hasQD)return null;var q=calcQuadro(),sec={};q.list.forEach(function(c){sec[c.n]=c.sec||2.5});
+function ductSuggestWith(d,tp,sec){
+  if(!tp.ok||!tp.hasQD)return null;
   var best=0,bn=0,txt='';
-  tp.pieces.forEach(function(pc){if(pc.duct!==d.id)return;var a=0,n=0;pc.circs.forEach(function(c,i){var o=COD[sec[c]]||3.7;a+=pc.k[i]*Math.PI/4*o*o;n+=pc.k[i]});if(a>best){best=a;bn=n;var pcTxt=[];if(pc.F)pcTxt.push(pc.F+'F');if(pc.N)pcTxt.push(pc.N+'N');pc.R.forEach(function(L){pcTxt.push('R'+L)});if(pc.PE)pcTxt.push(pc.PE+'T');txt=n+' condutores ('+(pc.circs.length>1?pc.circs.length+' circuitos':pcTxt.join(' '))+')'}});
-  if(!best)return null;var dia=50;for(var i=0;i<EDI.length;i++){var fill=bn>2?0.4:(bn===2?0.31:0.53);if(best<=fill*Math.PI/4*EDI[i][1]*EDI[i][1]){dia=EDI[i][0];break}}
-  return {dia:dia,txt:txt+' → Ø'+dia+' mm (ocupação até 40%)'};
+  tp.pieces.forEach(function(pc){if(pc.duct!==d.id)return;var a=0,n=0;pc.circs.forEach(function(c,i){var o=COD[sec[c]]||3.7;a+=pc.k[i]*Math.PI/4*o*o;n+=pc.k[i]});
+    if(a>best){best=a;bn=n;txt=n+' condutores de '+pc.circs.length+' circuito'+(pc.circs.length>1?'s':'')+' (C'+pc.circs.join(', C')+')'}});
+  if(!best)return null;var dia=50;
+  for(var i=0;i<EDI.length;i++){var fill=bn>2?0.4:(bn===2?0.31:0.53);if(best<=fill*Math.PI/4*EDI[i][1]*EDI[i][1]){dia=EDI[i][0];break}}
+  dia=Math.max(20,dia);return {dia:dia,n:bn,txt:txt};
+}
+var QC=null,QCK='';
+function getQ(){getTopo();var k=TOPOSIG+'#'+JSON.stringify(state.elet);if(!QC||QCK!==k){QC=calcQuadro();QCK=k}return QC}
+function ductDia(d){var q=getQ();return (q.dd&&q.dd[d.id])||20}
+function ductManual(d){return d.dia>0&&(d.diaSet||d.dia!==20)}
+function ductSuggest(d){
+  var q=getQ(),sec={};q.list.forEach(function(c){sec[c.n]=c.sec||2.5});
+  var sg=ductSuggestWith(d,getTopo(),sec);if(!sg)return null;
+  sg.txt=sg.txt+' → Ø'+sg.dia+' mm (ocupação até 40%)';return sg;
 }
 function drawFio(){
   var tp=getTopo();if(!tp.ok||!tp.hasQD)return;
@@ -2361,21 +2373,20 @@ function addDuct(q){
   var a=q[0],ck;
   var near=function(pt){var best=null,bd=0.35;state.shapes.forEach(function(z){if(z.type==='sym'&&z.ckt&&ELV[z.key]){var d=Math.hypot(z.a.x-pt.x,z.a.y-pt.y);if(d<bd){bd=d;best=z.ckt}}});return best};
   ck=near(q[q.length-1])||near(q[0]);
-  state.shapes.push({id:state.nextId++,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),dia:20,ckt:ck||undefined,h:0,t:0});
+  state.shapes.push({id:state.nextId++,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),ckt:ck||undefined,h:0,t:0});
   pushHist();invalidate();
 }
 function drawDucts(){
   state.shapes.forEach(function(d){
     if(d.type!=='duct'||!vis(d))return;var q=fpts(d),sel=isSel(d.id),col=sel?C.accent:(d.ckt?cktColor(d.ckt):'#c8a060');
-    ctx.save();ctx.strokeStyle=col;ctx.lineWidth=(sel?3:2)*Math.min(1.6,Math.max(0.7,(d.dia||20)/20));ctx.setLineDash([10,4]);ctx.lineJoin='round';ctx.beginPath();
+    ctx.save();ctx.strokeStyle=col;ctx.lineWidth=(sel?3:2)*Math.min(1.6,Math.max(0.7,ductDia(d)/20));ctx.setLineDash([10,4]);ctx.lineJoin='round';ctx.beginPath();
     q.forEach(function(z,i){var c=toS(z.x,z.y);if(i)ctx.lineTo(c[0],c[1]);else ctx.moveTo(c[0],c[1])});ctx.stroke();ctx.setLineDash([]);
     var bi=0,bl=0;for(var i=0;i<q.length-1;i++){var l=Math.hypot(q[i+1].x-q[i].x,q[i+1].y-q[i].y);if(l>bl){bl=l;bi=i}}
     if(q.length>1&&bl*state.view.s>46){var m=toS((q[bi].x+q[bi+1].x)/2,(q[bi].y+q[bi+1].y)/2);
-      ctx.font='600 10.5px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='bottom';var tx=(d.ckt?'C'+d.ckt+' ':'')+'Ø'+(d.dia||20);
+      ctx.font='600 10.5px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='bottom';var tx=(d.ckt?'C'+d.ckt+' ':'')+'Ø'+ductDia(d);
       ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(tx,m[0],m[1]-3);ctx.fillStyle=col;ctx.fillText(tx,m[0],m[1]-3)}
     ctx.restore();
   });
-  drawFio();
 }
 /* ---------- elétrica: circuitos e quadro de cargas ---------- */
 var ELV={tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},
@@ -2394,7 +2405,7 @@ function calcQuadro(){
     c.va+=z.va!==undefined?z.va:d.va;c.pts++;c.types[d.t]=(c.types[d.t]||0)+1;if(d.v===220)c.v220=true;
   });
   var dropM=E.drop===undefined?1.5:E.drop,dm={},tp=getTopo();
-  state.shapes.forEach(function(z){if(z.type!=='duct')return;var L=ductLen(z);if(z.ckt&&cs[z.ckt])cs[z.ckt].len=(cs[z.ckt].len||0)+L;var k=z.dia||20;dm[k]=(dm[k]||0)+L});
+  state.shapes.forEach(function(z){if(z.type!=='duct')return;var L=ductLen(z);if(z.ckt&&cs[z.ckt])cs[z.ckt].len=(cs[z.ckt].len||0)+L});
   var list=Object.keys(cs).map(function(k){return cs[k]}).sort(function(a,b){return a.n-b.n});
   var F=Math.max(1,Math.min(3,E.f)),ph=[];for(var i=0;i<F;i++)ph.push(0);
   list.forEach(function(c){
@@ -2408,8 +2419,10 @@ function calcQuadro(){
     function dv(si){return c.L>0?200*0.0225*c.L*c.ib/(SEC[si]*c.v)*100/100:0}
     var si0=-1;
     for(var j=0;j<SEC.length;j++){if(SEC[j]>=min&&dj!==null&&IZ[j]>=dj&&dv(j)<=4){sec=SEC[j];si0=j;break}}
-    c.sec=sec;c.dv=si0>=0?dv(si0):null;
+    c.sec=sec;c.dv=si0>=0?dv(si0):null;c.R=ti?ti.R:[];c.hasCmd=ti?ti.hasCmd:false;
   });
+  var secm={};list.forEach(function(c){secm[c.n]=c.sec||2.5});var dd={};
+  state.shapes.forEach(function(z){if(z.type!=='duct')return;var sg=ductSuggestWith(z,tp,secm);dd[z.id]=ductManual(z)?z.dia:(sg?sg.dia:20);dm[dd[z.id]]=(dm[dd[z.id]]||0)+ductLen(z)});
   var mt={};list.forEach(function(c){if(c.sec&&c.cm>0)mt[c.sec]=(mt[c.sec]||0)+c.cm});
   var ord=list.slice().sort(function(a,b){return b.va-a.va});
   ord.forEach(function(c){
@@ -2417,9 +2430,10 @@ function calcQuadro(){
     if(c.v===220&&F>=2){var a=low(-1),b=low(a);ph[a]+=c.va/2;ph[b]+=c.va/2;c.fase='F'+(Math.min(a,b)+1)+'+F'+(Math.max(a,b)+1)}
     else{var a2=low(-1);ph[a2]+=c.va;c.fase='F'+(a2+1)}
   });
-  return {list:list,ph:ph,sem:sem,dm:dm,mt:mt,noQD:tp.ducts>0&&!tp.hasQD,drop:dropM,F:F,tot:list.reduce(function(s,c){return s+c.va},0)};
+  return {list:list,ph:ph,sem:sem,dm:dm,dd:dd,mt:mt,noQD:tp.ducts>0&&!tp.hasQD,drop:dropM,F:F,tot:list.reduce(function(s,c){return s+c.va},0)};
 }
 function fmtVA(v){return Math.round(v).toLocaleString('pt-BR')}
+function fioTxt(c){return (c.v===220&&state.elet.f>=2?'2F':'F')+(c.v===220?'':' N')+' T'+(c.R&&c.R.length?' + '+c.R.map(function(L){return 'R'+L}).join(' '):'')}
 function descC(c){return Object.keys(c.types).map(function(k){return c.types[k]+' '+({ilu:'luz',tug:'TUG',tue:'TUE'})[k]}).join(', ')}
 function openQuadro(){
   closeMenu();
@@ -2432,11 +2446,11 @@ function openQuadro(){
     sf.onchange=re;sv.onchange=re;sf.style.width='auto';sv.style.width='auto';
     top.appendChild(sf);top.appendChild(sv);b.appendChild(top);
     var w=document.createElement('div');w.style.cssText='overflow-x:auto;margin-top:8px';
-    var h='<table class="qt"><tr><th>Circ.</th><th style="text-align:left">Tipo</th><th>Pontos</th><th>VA</th><th>V</th><th>I (A)</th><th>Disj. (A)</th><th>Cabo (mm²)</th><th>Comp. (m)</th><th>ΔV (%)</th><th>Fase</th></tr>';
+    var h='<table class="qt"><tr><th>Circ.</th><th style="text-align:left">Tipo</th><th>Pontos</th><th>VA</th><th>V</th><th>I (A)</th><th>Disj. (A)</th><th>Cabo (mm²)</th><th style="text-align:left">Condutores</th><th>Comp. (m)</th><th>ΔV (%)</th><th>Fase</th></tr>';
     r.list.forEach(function(c){
-      h+='<tr><td style="color:'+cktColor(c.n)+';font-weight:700">C'+c.n+'</td><td style="text-align:left">'+TNAME[c.tipo]+'<br><small>'+descC(c)+'</small>'+(Object.keys(c.types).length>1?'<br><small style="color:var(--warm)">⚠ tipos misturados: separe em circuitos</small>':'')+'</td><td>'+c.pts+'</td><td>'+fmtVA(c.va)+'</td><td>'+c.v+'</td><td>'+c.ib.toFixed(1).replace('.',',')+'</td><td>'+(c.dj||'—')+'</td><td>'+(c.sec===null?'—':String(c.sec).replace('.',','))+'</td><td>'+(c.L>0?c.L.toFixed(1).replace('.',','):'—')+'</td><td>'+(c.dv===null||c.dv===undefined?'—':c.dv.toFixed(2).replace('.',','))+'</td><td>'+c.fase+'</td></tr>';
+      h+='<tr><td style="color:'+cktColor(c.n)+';font-weight:700">C'+c.n+'</td><td style="text-align:left">'+TNAME[c.tipo]+'<br><small>'+descC(c)+'</small>'+(Object.keys(c.types).length>1?'<br><small style="color:var(--warm)">⚠ tipos misturados: separe em circuitos</small>':'')+'</td><td>'+c.pts+'</td><td>'+fmtVA(c.va)+'</td><td>'+c.v+'</td><td>'+c.ib.toFixed(1).replace('.',',')+'</td><td>'+(c.dj||'—')+'</td><td>'+(c.sec===null?'—':String(c.sec).replace('.',','))+'</td><td style="text-align:left">'+fioTxt(c)+'</td><td>'+(c.L>0?c.L.toFixed(1).replace('.',','):'—')+'</td><td>'+(c.dv===null||c.dv===undefined?'—':c.dv.toFixed(2).replace('.',','))+'</td><td>'+c.fase+'</td></tr>';
     });
-    if(!r.list.length)h+='<tr><td colspan="11" style="text-align:center;color:var(--muted)">Nenhum ponto com circuito. Selecione pontos e informe o nº do circuito no painel.</td></tr>';
+    if(!r.list.length)h+='<tr><td colspan="12" style="text-align:center;color:var(--muted)">Nenhum ponto com circuito. Selecione pontos e informe o nº do circuito no painel.</td></tr>';
     h+='</table>';w.innerHTML=h;b.appendChild(w);
     var dr=inp(String(r.drop).replace('.',','));dr.style.width='70px';dr.onchange=function(){var v=parseNum(dr.value);if(v>=0){state.elet.drop=v;save();closeModal();openQuadro()}};
     b.appendChild(stk('Descida/subida por ponto (m), somada ao eletroduto do circuito',dr));
@@ -2445,6 +2459,7 @@ function openQuadro(){
     r.ph.forEach(function(v,i){tx+='F'+(i+1)+': '+fmtVA(v)+' VA ('+(v/state.elet.v).toFixed(1).replace('.',',')+' A) &nbsp; '});
     var dk=Object.keys(r.dm);if(dk.length){tx+='<br>Eletroduto (planta): '+dk.map(function(k){return 'Ø'+k+' = '+r.dm[k].toFixed(1).replace('.',',')+' m'}).join(' · ')}
     var mk=Object.keys(r.mt);if(mk.length)tx+='<br>Condutores (com 10% de sobra): '+mk.map(function(k){return String(k).replace('.',',')+' mm² = '+Math.ceil(r.mt[k]*1.1)+' m'}).join(' · ');
+    r.list.forEach(function(c){if(c.hasCmd&&!(c.R&&c.R.length))tx+='<br><span style="color:var(--warm)">C'+c.n+': há interruptor com letra, mas nenhum retorno foi encontrado. Confira as letras nas luminárias e se o eletroduto liga o interruptor ao quadro.</span>'});
     r.list.forEach(function(c){if(c.unreach>0)tx+='<br><span style="color:var(--warm)">C'+c.n+': '+c.unreach+' ponto(s) sem eletroduto ligado ao quadro.</span>'});
     if(r.noQD)tx+='<br><span style="color:var(--warm)">Há eletrodutos, mas nenhum encosta num símbolo Quadro elétrico. Ligue a ponta do eletroduto ao quadro para o app seguir o caminho dos circuitos.</span>';
     if(r.sem)tx+='<br><span style="color:var(--warm)">'+r.sem+' ponto(s) sem circuito ficaram fora do quadro.</span>';
@@ -2452,8 +2467,8 @@ function openQuadro(){
     t.innerHTML=tx;b.appendChild(t);
     b._r=r;
   },[{t:'Unifilar PDF',cls:'primary',fn:function(){exportUnifilar('pdf');return false}},{t:'Unifilar PNG',fn:function(){exportUnifilar('png');return false}},{t:'Exportar CSV',fn:function(){
-      var o=['Circuito;Tipo;Pontos;VA;V;I(A);Disjuntor(A);Cabo(mm2);Comprimento(m);QuedaV(%);Fase'];
-      r.list.forEach(function(c){o.push(['C'+c.n,TNAME[c.tipo],c.pts,Math.round(c.va),c.v,c.ib.toFixed(2),c.dj||'',c.sec||'',c.L>0?c.L.toFixed(1):'',c.dv!=null?c.dv.toFixed(2):'',c.fase].join(';'))});
+      var o=['Circuito;Tipo;Pontos;VA;V;I(A);Disjuntor(A);Cabo(mm2);Condutores;Comprimento(m);QuedaV(%);Fase'];
+      r.list.forEach(function(c){o.push(['C'+c.n,TNAME[c.tipo],c.pts,Math.round(c.va),c.v,c.ib.toFixed(2),c.dj||'',c.sec||'',fioTxt(c),c.L>0?c.L.toFixed(1):'',c.dv!=null?c.dv.toFixed(2):'',c.fase].join(';'))});
       saveFile('quadro-de-cargas.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
 }
 
@@ -2484,7 +2499,7 @@ function unifilarCanvas(r){
     L(x,by+67,x,by+84,2);brk(x,by+84);T(ci.dj?ci.dj+' A':'?',x+12,by+100,13,'left');
     L(x,by+116,x,by+170,2);
     var cab=ci.sec===null?'?':String(ci.sec).replace('.',',');
-    var cond=ci.v===220?(F>=2?'2F+PE':'F+PE'):'F+N+PE';
+    var cond=(ci.v===220?(F>=2?'2F+PE':'F+PE'):'F+N+PE')+(ci.R&&ci.R.length?' + '+ci.R.length+' retorno'+(ci.R.length>1?'s':'')+' ('+ci.R.join(',')+')':'');
     for(var k=0;k<3;k++)L(x-5,by+150+k*5,x+5,by+144+k*5,1.4);
     L(x,by+170,x,by+640,2);
     T(cab+' mm² ('+cond+')'+(ci.L>0?' — '+ci.L.toFixed(1).replace('.',',')+' m, ΔV '+(ci.dv!=null?ci.dv.toFixed(1).replace('.',','):'?')+'%':''),x-8,by+180,12.5,'left',true);
