@@ -81,8 +81,15 @@ select.fld{text-align:left;font-family:var(--font);width:140px;padding:0 6px}
 .nudge{display:flex;gap:6px;align-items:center;margin:6px 0}
 .nudge .btn{min-width:40px;padding:0}
 .nudge .fld{width:62px;margin-left:auto;padding:0 6px}
-.cutbar{position:absolute;left:8px;right:8px;bottom:8px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.cutbar select{min-width:210px}.cutbar input[type=range]{flex:1;min-width:120px}.cutbar #cutVal{font:600 12px "IBM Plex Mono",monospace;min-width:64px;color:var(--text)}
+.cutbar{position:absolute;left:8px;right:8px;bottom:8px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:4px 8px}
+.cutbar input[type=range]{width:100%;min-width:100px;height:18px}.cutbar .cv{font:600 11.5px "IBM Plex Mono",monospace;min-width:58px;text-align:right}
+.cutbar .ch{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.status .btn,.views .btn,.cutbar .btn,.sheet .sbar .btn{min-height:28px;min-width:28px;padding:0 8px;font-size:12px;border-radius:6px;gap:4px}
+.status .fld{min-height:28px;font-size:12px;padding:0 6px;border-radius:6px}
+.status{padding:3px 8px;gap:4px 8px;font-size:12px}.status .grp{padding:2px 6px;gap:4px;border-radius:7px}.status .coords{min-width:110px;font-size:12px}
+.cap{font-size:9.5px}.status .mini{min-height:28px;min-width:28px}
+.views{gap:4px!important}
+.rail{width:58px;padding:6px 4px;gap:3px}.tool{min-height:42px;font-size:10px;border-radius:7px}.tool svg{width:20px;height:20px}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--panel);border-top:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .cats,.items{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch}
 .cats .btn{flex:0 0 auto}
@@ -96,7 +103,7 @@ select.fld{text-align:left;font-family:var(--font);width:140px;padding:0 6px}
 body[data-mode="3d"] .sheet{display:none}
 body[data-mode="3d"] .rail,body[data-mode="3d"] .only2d{display:none}
 body[data-mode="2d"] .only3d{display:none}
-@media (max-width:640px){.rail{width:58px}.panel{width:230px}.hint{max-width:80%}}
+@media (max-width:640px){.rail{width:52px}.panel{width:230px}.hint{max-width:80%}}
 .menu{max-height:calc(100% - 70px);overflow-y:auto}
 .menu h4{margin:8px 0 0;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
 .lyr{display:flex;align-items:center;gap:10px;min-height:36px;font-size:15px}
@@ -132,6 +139,7 @@ body[data-mode="2d"] .only3d{display:none}
       <button class="tool" data-tool="rect" title="Retângulo de marcação, só 2D"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Retâng.</button>
       <button class="tool" data-tool="room" title="Sala com paredes (vira 3D)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><rect x="7" y="9" width="10" height="6"/></svg>Sala</button>
       <button class="tool" data-tool="floor" title="Piso: toque dentro de uma sala fechada ou marque os pontos (aparece no 3D)"><svg viewBox="0 0 24 24"><path d="M3 15l9-5 9 5-9 5z"/><path d="M3 11l9-5 9 5"/></svg>Piso</button>
+      <button class="tool" data-tool="cut" title="Linhas de corte: longitudinal e transversal (aparecem cortadas no 3D)"><svg viewBox="0 0 24 24"><path d="M2 12h4M10 12h4M18 12h4M6 6v4M6 14v4"/><path d="M12 4l3 3M12 20l3-3"/></svg>Corte</button>
       <button class="tool" data-tool="circle" title="Círculo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>Círculo</button>
       <button class="tool" data-tool="dim" title="Cota"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 8v8M21 8v8"/></svg>Cota</button>
       <button class="tool" data-tool="ruler" title="Régua: mede sem deixar cota (Q)"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z M7 13l2 2 M10 10l2 2 M13 7l2 2"/></svg>Régua</button>
@@ -186,12 +194,7 @@ body[data-mode="2d"] .only3d{display:none}
           <button class="btn" id="flUndo">Desfazer ponto</button>
           <button class="btn" id="flDone">Concluir</button></div>
       </div>
-      <div class="cutbar only3d" id="cutBar" hidden>
-        <select id="cutMode" class="fld"><option value="off">Sem corte</option><option value="h">Corte horizontal (planta)</option><option value="x">Corte vertical em X</option><option value="y">Corte vertical em Y</option></select>
-        <input type="range" id="cutPos" min="0" max="1" step="0.01" value="0.5">
-        <span id="cutVal"></span>
-        <button class="btn" id="cutFlip">Inverter lado</button>
-      </div>
+      <div class="cutbar" id="cutBar" hidden></div>
       <div class="sheet" id="symSheet" hidden>
         <div class="cats" id="symCats"></div>
         <div class="items" id="symItems"></div>
@@ -249,7 +252,7 @@ var state={tool:'wall',mode:'2d',shapes:[],nextId:1,sel:null,draft:null,
   view:{cx:2.5,cy:2,s:70},snapGrid:true,snapPts:true,symKey:null,symRot:0,symCat:'ele',nudge:0.05,ortho:false,dimMode:'sel',dimOut:true,
   defH:2.8,defT:0.15,defRect:'paredes',penSeen:false,snapInfo:null,cursor:{x:0,y:0}};
 (function(){var _s=null;Object.defineProperty(state,'sel',{enumerable:true,configurable:true,get:function(){return _s},set:function(v){_s=(v===undefined?null:v);state.ms=_s===null?[]:[_s]}})})();
-state.ms=[];state.addSel=false;state.clip=null;state.layers={};state.bg=null;state.ruler=null;state.rooms=[];state.printing=false;state.marq=null;state.bgCal=null;
+state.ms=[];state.addSel=false;state.clip=null;state.layers={};state.cuts=newCuts();state.bg=null;state.ruler=null;state.rooms=[];state.printing=false;state.marq=null;state.bgCal=null;
 var bgImg=null,bgMv=null;
 var hist=[],hi=-1;
 var DRAWT=['wall','line','rect','room','circle','dim'];
@@ -266,6 +269,7 @@ function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTime
 function isSel(id){return state.ms.indexOf(id)>=0}
 function selShapes(){return state.shapes.filter(function(z){return isSel(z.id)})}
 function getSel(){var l=selShapes();return l.length===1?l[0]:null}
+function newCuts(){return {h:{on:false,pos:1.2,flip:false},l:{on:false,pos:null,flip:false},t:{on:false,pos:null,flip:false}}}
 function fpts(s){return s.rel.map(function(r){return {x:s.a.x+r.x,y:s.a.y+r.y}})}
 function rr(s){return {x0:Math.min(s.a.x,s.b.x),x1:Math.max(s.a.x,s.b.x),y0:Math.min(s.a.y,s.b.y),y1:Math.max(s.a.y,s.b.y)}}
 
@@ -420,7 +424,7 @@ function draw(){
     else if(si.kind==='edge'){ctx.strokeStyle=C.accent;ctx.beginPath();ctx.moveTo(q[0]-5,q[1]-5);ctx.lineTo(q[0]+5,q[1]+5);ctx.moveTo(q[0]+5,q[1]-5);ctx.lineTo(q[0]-5,q[1]+5);ctx.stroke()}
     else{ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.stroke()}
   }
-  drawFloorDraft();drawRuler();drawMarq();drawBgCal();
+  drawCuts();drawFloorDraft();drawRuler();drawMarq();drawBgCal();
 }
 
 /* ---------- cota por fora ---------- */
@@ -885,7 +889,7 @@ function undo(){if(hi>0){hi--;loadSnap(hist[hi])}}
 function redo(){if(hi<hist.length-1){hi++;loadSnap(hist[hi])}}
 function updUndo(){$('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1}
 var saveT=0;
-function writeSave(){try{localStorage.setItem(dataKey(),JSON.stringify({shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,bg:state.bg}));curProj().t=Date.now();saveProjIndex()}catch(e){}}
+function writeSave(){try{localStorage.setItem(dataKey(),JSON.stringify({shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,cuts:state.cuts,bg:state.bg}));curProj().t=Date.now();saveProjIndex()}catch(e){}}
 function flushSave(){clearTimeout(saveT);writeSave()}
 function save(){clearTimeout(saveT);saveT=setTimeout(writeSave,300)}
 function sample(){
@@ -904,7 +908,7 @@ function loadStored(){
     state.shapes.forEach(function(z){if(z.type==='dim'&&z.off===undefined)z.off=dimOff(z.a,z.b)});
     if(o.view&&isFinite(o.view.s))state.view=o.view;
     if(isFinite(o.defH))state.defH=o.defH;if(isFinite(o.defT))state.defT=o.defT;if(o.defRect)state.defRect=o.defRect;if(o.dimMode)state.dimMode=o.dimMode;
-    state.layers=o.layers||{};state.bg=o.bg||null;
+    state.layers=o.layers||{};state.cuts=o.cuts||newCuts();state.bg=o.bg||null;
     return true;
   }catch(e){return false}
 }
@@ -1018,6 +1022,7 @@ c2.addEventListener('pointerdown',function(e){
   }else if(t==='erase'){
     var h2=hit(w);if(h2){state.shapes=state.shapes.filter(function(s){return s!==h2});if(state.sel===h2.id)state.sel=null;pushHist();renderPanel();invalidate()}
   }else if(t==='floor'){floorClick(w,e)}
+  else if(t==='cut'){cutDown(w)}
   else if(t==='text'){addText(w)}
   else if(t==='sym'){addSym(w)}
   else if(t==='door'||t==='window'||t==='slide'){addOpening(t,w)}
@@ -1049,6 +1054,7 @@ c2.addEventListener('pointermove',function(e){
     invalidate();return;
   }
   var t=state.tool;
+  if(cutDrag&&primary===e.pointerId){cutMove(w);return}
   if(t==='floor'&&state.fl&&canDraw(e)&&!gest){state.fl.cur=target(w.x,w.y);invalidate()}
   if((DRAWT.indexOf(t)>=0||t==='sym'||t==='ruler'||(t==='bg'&&state.bgCal))&&canDraw(e)&&!gest){
     var tp=target(w.x,w.y),d=state.draft;
@@ -1070,6 +1076,7 @@ function endPtr(e){
   if(primary!==e.pointerId){if(!pts.size)primary=null;return}
   primary=null;
   if(e.type==='pointercancel'){state.marq=null;bgMv=null;if(mv){mv.restore();mv=null}if(state.draft&&!state.draft.pending)state.draft=null;refreshEntry();invalidate();return}
+  if(cutDrag){cutDrag=null;save();return}
   if(state.marq){finishMarq();invalidate();return}
   if(bgMv){bgMv=null;save();return}
   if(state.ruler&&!state.ruler.done&&state.ruler.moved){state.ruler.done=true;invalidate();return}
@@ -1177,11 +1184,11 @@ function renderPanel(){
 /* ---------- ferramentas e interface ---------- */
 var HINTS={hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Use as setas do painel para ajuste fino.',
   wall:'Parede: arraste ou toque dois pontos. Digite a medida e confirme.',line:'Linha de marcação, só 2D. Serve para indicar mesas e equipamentos.',
-  rect:'Retângulo de marcação, só 2D. Arraste a diagonal ou digite 2 x 1.',floor:'Piso: toque dentro de uma sala fechada para criar o piso dela, ou marque os cantos (Alt força manual).',room:'Sala com paredes: arraste a diagonal ou digite 4 x 3.',
+  rect:'Retângulo de marcação, só 2D. Arraste a diagonal ou digite 2 x 1.',cut:'Corte: marque Longitudinal A / Transversal B e arraste a linha vermelha. No 3D o desenho aparece cortado.',floor:'Piso: toque dentro de uma sala fechada para criar o piso dela, ou marque os cantos (Alt força manual).',room:'Sala com paredes: arraste a diagonal ou digite 4 x 3.',
   circle:'Toque o centro e depois um ponto do raio.',sym:'Escolha o símbolo embaixo e toque no desenho para colocar. Gire antes com o botão Girar.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',slide:'Toque em cima de uma parede para colocar uma porta de correr.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
 function updHint(){$('#hint').textContent=HINTS[state.tool]+(state.penSeen&&state.tool!=='hand'?' A caneta desenha, os dedos movem a vista.':'')}
 function setTool(t){
-  state.tool=t;cancelDraft();state.fl=t==='floor'?{pts:[],cur:null}:null;flBarUpd();if(t!=='select')state.sel=null;
+  state.tool=t;cutDrag=null;cancelDraft();state.fl=t==='floor'?{pts:[],cur:null}:null;flBarUpd();cutUI();if(t!=='select')state.sel=null;
   if(t!=='ruler')state.ruler=null;state.marq=null;if(t!=='bg')state.bgCal=null;bgMv=null;
   $$('.tool').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tool===t))});
   renderPanel();updHint();symSheet();invalidate();
@@ -1815,7 +1822,7 @@ function saveProjIndex(){try{localStorage.setItem(PIDX,JSON.stringify(proj))}cat
 function curProj(){return proj.list.filter(function(q){return q.id===proj.cur})[0]||proj.list[0]}
 function dataKey(){return curProj().key}
 function updProjName(){$('#projBtn').textContent=curProj().name}
-function resetDoc(){state.shapes=[];state.nextId=1;state.sel=null;state.draft=null;state.ruler=null;state.marq=null;state.bg=null;state.bgCal=null;bgImg=null;state.layers={};state.rooms=[];state.view={cx:0,cy:0,s:70}}
+function resetDoc(){state.shapes=[];state.nextId=1;state.sel=null;state.draft=null;state.ruler=null;state.marq=null;state.bg=null;state.bgCal=null;bgImg=null;state.layers={};state.cuts=newCuts();state.rooms=[];state.view={cx:0,cy:0,s:70}}
 function openProject(id){
   flushSave();proj.cur=id;saveProjIndex();resetDoc();
   var had=loadStored();loadBgImg();
@@ -2114,45 +2121,95 @@ $('#flUndo').addEventListener('click',function(){var f=state.fl;if(f&&f.pts.leng
 $('#flDone').addEventListener('click',floorFinish);
 
 /* ---------- corte ---------- */
-var cut={mode:'off',pos:0,flip:false,on:false};
-var CUTCAP=null;
-function cutRange(){
+var cutDrag=null,cutOpen=false,CUTCAP=null;
+var CUTN={h:'Planta (altura)',l:'Longitudinal A',t:'Transversal B'};
+function cutRange(k){
   var b=bounds(),hm=0;state.shapes.forEach(function(z){hm=Math.max(hm,z.h||0)});hm=Math.max(hm,1);
-  if(cut.mode==='h')return [0,+(hm+0.2).toFixed(2)];
-  if(cut.mode==='x')return [b.x0-0.5,b.x1+0.5];
+  if(k==='h')return [0,+(hm+0.2).toFixed(2)];
+  if(k==='t')return [b.x0-0.5,b.x1+0.5];
   return [b.y0-0.5,b.y1+0.5];
+}
+function cutInit(k){
+  var c=state.cuts[k],b=bounds();
+  if(c.pos===null||c.pos===undefined)c.pos=k==='l'?(b.y0+b.y1)/2:(b.x0+b.x1)/2;
+}
+function cutDir(k){var c=state.cuts[k],f=c.flip?-1:1;return k==='l'?{x:0,y:f}:{x:-f,y:0}}
+function drawCuts(){
+  var C0=state.cuts,b=bounds();
+  ['l','t'].forEach(function(k){
+    var c=C0[k];if(!c.on)return;cutInit(k);
+    var a,e,lbl=k==='l'?'A':'B',d=cutDir(k),m=1.2;
+    if(k==='l'){a={x:b.x0-m,y:c.pos};e={x:b.x1+m,y:c.pos}}else{a={x:c.pos,y:b.y0-m};e={x:c.pos,y:b.y1+m}}
+    var A=toS(a.x,a.y),E=toS(e.x,e.y),sc=state.view.s;
+    ctx.save();ctx.strokeStyle='#ff7a70';ctx.fillStyle='#ff7a70';ctx.lineWidth=state.tool==='cut'?2:1.5;ctx.setLineDash([16,4,3,4]);
+    ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(E[0],E[1]);ctx.stroke();ctx.setLineDash([]);
+    [[A,a],[E,e]].forEach(function(q){
+      var P=q[0],ax=P[0],ay=P[1],dx=d.x,dy=-d.y;
+      ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+dx*26,ay+dy*26);ctx.stroke();
+      var tx=ax+dx*26,ty=ay+dy*26,nx=-dy,ny=dx;
+      ctx.beginPath();ctx.moveTo(tx+dx*9,ty+dy*9);ctx.lineTo(tx-dx*3+nx*6,ty-dy*3+ny*6);ctx.lineTo(tx-dx*3-nx*6,ty-dy*3-ny*6);ctx.closePath();ctx.fill();
+      ctx.font='700 13px "IBM Plex Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      var lx=ax-dx*16,ly=ay-dy*16;ctx.lineWidth=4;ctx.strokeStyle=C.bg;ctx.strokeText(lbl,lx,ly);ctx.fillStyle='#ff7a70';ctx.fillText(lbl,lx,ly);ctx.strokeStyle='#ff7a70';
+    });
+    ctx.restore();void sc;
+  });
+}
+function cutDown(w){
+  var tol=16/state.view.s,best=null,bd=1e9,b=bounds();
+  ['l','t'].forEach(function(k){
+    var c=state.cuts[k];if(!c.on)return;cutInit(k);
+    var d=k==='l'?Math.abs(w.y-c.pos):Math.abs(w.x-c.pos);
+    if(d<=tol&&d<bd){bd=d;best=k}
+  });
+  if(best){cutDrag=best;invalidate()}else toast('Ative um corte na barra e arraste a linha pontilhada.');
+  void b;
+}
+function cutMove(w){
+  var k=cutDrag,c=state.cuts[k],g=gridStep(),v=k==='l'?w.y:w.x;
+  if(state.snapGrid)v=Math.round(v/g)*g;c.pos=+v.toFixed(3);cutUI();invalidate();if(state.mode==='3d')applyCut();
 }
 function applyCut(){
   if(!T)return;
   T.group.traverse(function(o){if(o.userData&&o.userData.cap&&o.parent){o.parent.remove(o)}});
-  if(cut.mode==='off'){T.renderer.clippingPlanes=[];invalidate3D();return}
-  var sg=cut.flip?-1:1,pl;
-  if(cut.mode==='h')pl=new THREE.Plane(new THREE.Vector3(0,-sg,0),sg*cut.pos);
-  else if(cut.mode==='x')pl=new THREE.Plane(new THREE.Vector3(-sg,0,0),sg*cut.pos);
-  else pl=new THREE.Plane(new THREE.Vector3(0,0,sg),-sg*(-cut.pos));
-  T.renderer.clippingPlanes=[pl];
-  if(!CUTCAP)CUTCAP=new THREE.MeshBasicMaterial({color:0xc8503c,side:THREE.BackSide});
-  var list=[];T.group.traverse(function(o){if(o.isMesh&&o.material!==T.glass&&!(o.userData&&o.userData.cap))list.push(o)});
-  list.forEach(function(m){var cm=new THREE.Mesh(m.geometry,CUTCAP);cm.userData.cap=true;m.add(cm)});
+  var pls=[],C0=state.cuts;
+  if(C0.h.on){var f=C0.h.flip?-1:1;pls.push(new THREE.Plane(new THREE.Vector3(0,-f,0),f*C0.h.pos))}
+  if(C0.l.on){cutInit('l');var f2=C0.l.flip?-1:1;pls.push(new THREE.Plane(new THREE.Vector3(0,0,-f2),-f2*C0.l.pos))}
+  if(C0.t.on){cutInit('t');var f3=C0.t.flip?-1:1;pls.push(new THREE.Plane(new THREE.Vector3(-f3,0,0),f3*C0.t.pos))}
+  T.renderer.clippingPlanes=pls;
+  if(pls.length){
+    if(!CUTCAP)CUTCAP=new THREE.MeshBasicMaterial({color:0xc8503c,side:THREE.BackSide});
+    var list=[];T.group.traverse(function(o){if(o.isMesh&&o.material!==T.glass&&!(o.userData&&o.userData.cap))list.push(o)});
+    list.forEach(function(m){var cm=new THREE.Mesh(m.geometry,CUTCAP);cm.userData.cap=true;m.add(cm)});
+  }
   invalidate3D();
 }
 function cutUI(){
-  var on=cut.on&&state.mode==='3d';$('#cutBar').hidden=!on;$('#cutBtn').setAttribute('aria-pressed',String(cut.on));
-  if(!on)return;var r=cutRange(),sl=$('#cutPos');sl.min=r[0];sl.max=r[1];sl.value=cut.pos;
-  $('#cutVal').textContent=cut.mode==='off'?'':(cut.mode==='h'?'h = ':(cut.mode==='x'?'x = ':'y = '))+cut.pos.toFixed(2).replace('.',',')+' m';
+  var bar=$('#cutBar'),show=(state.mode==='3d'&&cutOpen)||(state.mode==='2d'&&state.tool==='cut');
+  $('#cutBtn').setAttribute('aria-pressed',String(cutOpen));
+  bar.hidden=!show;if(!show)return;
+  if(bar.dataset.built!=='1'){
+    bar.dataset.built='1';
+    var h=document.createElement('div');h.className='ch';h.id='cutHint';bar.appendChild(h);
+    ['h','l','t'].forEach(function(k){
+      var tg=document.createElement('button');tg.className='btn';tg.id='ct'+k;tg.textContent=CUTN[k];tg.onclick=function(){
+        var c=state.cuts[k];c.on=!c.on;if(c.on)cutInit(k);cutUI();applyCut();save();invalidate()};
+      var sl=document.createElement('input');sl.type='range';sl.id='cs'+k;sl.step='0.05';
+      sl.oninput=function(){state.cuts[k].pos=+sl.value;cutUI();applyCut();invalidate()};sl.onchange=save;
+      var v=document.createElement('span');v.className='cv';v.id='cv'+k;
+      var fl=document.createElement('button');fl.className='btn';fl.id='cf'+k;fl.textContent='⇄ Lado';fl.title='Inverter o sentido do corte';
+      fl.onclick=function(){state.cuts[k].flip=!state.cuts[k].flip;applyCut();save();invalidate()};
+      bar.appendChild(tg);bar.appendChild(sl);bar.appendChild(v);bar.appendChild(fl);
+    });
+  }
+  $('#cutHint').textContent=state.mode==='2d'?'Marque o corte e arraste a linha vermelha na planta. As setas mostram para onde se olha.':'Marque ou desmarque cada corte. Corte vermelho = parte cortada.';
+  ['h','l','t'].forEach(function(k){
+    var c=state.cuts[k];cutInit(k);var r=cutRange(k),sl=$('#cs'+k);
+    $('#ct'+k).setAttribute('aria-pressed',String(c.on));
+    sl.min=r[0];sl.max=r[1];sl.value=c.pos;sl.disabled=!c.on;$('#cf'+k).disabled=!c.on;
+    $('#cv'+k).textContent=c.on?c.pos.toFixed(2).replace('.',',')+' m':'';
+  });
 }
-function cutSetMode(m){
-  cut.mode=m;if(m!=='off'){var r=cutRange();cut.pos=m==='h'?Math.min(1.2,r[1]):(r[0]+r[1])/2;
-    if(m==='h')setView('isom');else if(m==='x')setView('side');else setView('front')}
-  cutUI();applyCut();
-}
-$('#cutBtn').addEventListener('click',function(){
-  cut.on=!cut.on;if(cut.on){$('#cutMode').value=cut.mode==='off'?'h':cut.mode;cutSetMode($('#cutMode').value)}
-  else{cut.mode='off';applyCut()}cutUI();
-});
-$('#cutMode').addEventListener('change',function(){cutSetMode(this.value)});
-$('#cutPos').addEventListener('input',function(){cut.pos=+this.value;cutUI();applyCut()});
-$('#cutFlip').addEventListener('click',function(){cut.flip=!cut.flip;applyCut()});
+$('#cutBtn').addEventListener('click',function(){cutOpen=!cutOpen;cutUI()});
 
 /* ---------- início ---------- */
 loadProjIndex();
