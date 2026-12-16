@@ -50,7 +50,7 @@ button{cursor:pointer}
 #c2,#v3d{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #v3d canvas{display:block;width:100%;height:100%;touch-action:none}
 .hint{position:absolute;left:10px;top:10px;max-width:60%;padding:6px 10px;border-radius:8px;background:rgba(23,28,35,.88);border:1px solid var(--line);color:var(--muted);font-size:13px;pointer-events:none}
-.views{position:absolute;left:10px;top:10px;display:flex;gap:6px}
+.views{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px)}
 .panel{position:absolute;right:10px;top:10px;width:272px;max-height:calc(100% - 20px);overflow-y:auto;padding:12px;border-radius:14px;background:rgba(23,28,35,.97);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .panel h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
@@ -146,7 +146,10 @@ body[data-mode="2d"] .only3d{display:none}
       <div class="views only3d">
         <button class="btn" data-view="top">Topo</button>
         <button class="btn" data-view="front">Frente</button>
+        <button class="btn" data-view="side">Lado</button>
         <button class="btn" data-view="iso">Perspectiva</button>
+        <button class="btn" data-view="isom" title="Isométrica: vista 3D sem distorção de perspectiva">Isométrica</button>
+        <button class="btn" data-view="isoR" title="Girar a isométrica 90°" aria-label="Girar isométrica 90 graus">↻</button>
       </div>
       <aside class="panel" id="panel" hidden></aside>
       <div class="menu" id="menu" hidden>
@@ -272,7 +275,7 @@ function gridStep(){var st=[0.05,0.1,0.25,0.5,1,2,5,10,25,50,100];for(var i=0;i<
 function resize(){
   var st=$('#stage');W=st.clientWidth;H=st.clientHeight;dpr=window.devicePixelRatio||1;
   c2.width=Math.round(W*dpr);c2.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-  if(T){T.renderer.setPixelRatio(Math.min(dpr,2));T.renderer.setSize(W,H);T.camera.aspect=W/H;T.camera.updateProjectionMatrix();invalidate3D()}
+  if(T){T.renderer.setPixelRatio(Math.min(dpr,2));T.renderer.setSize(W,H);T.persp.aspect=W/H;T.persp.updateProjectionMatrix();invalidate3D()}
   invalidate();
 }
 
@@ -1328,7 +1331,7 @@ function init3D(){
   var dl2=new THREE.DirectionalLight(0xffffff,0.75);dl2.position.set(6,12,8);scene.add(dl2);
   var grid=new THREE.GridHelper(200,200,0x2b3744,0x1b222b);scene.add(grid);
   var group=new THREE.Group();scene.add(group);
-  T={mats:{},glass:new THREE.MeshStandardMaterial({color:0x8fd0ff,transparent:true,opacity:0.35,roughness:0.2,depthWrite:false}),renderer:r,scene:scene,camera:cam,group:group,orb:{yaw:-0.7,pitch:0.6,dist:12,tx:0,ty:0,tz:0},raf:0,fitted:false,
+  T={mats:{},glass:new THREE.MeshStandardMaterial({color:0x8fd0ff,transparent:true,opacity:0.35,roughness:0.2,depthWrite:false}),renderer:r,scene:scene,camera:cam,persp:cam,ortho:new THREE.OrthographicCamera(-1,1,1,-1,0.01,5000),group:group,isoK:0,orb:{yaw:-0.7,pitch:0.6,dist:12,tx:0,ty:0,tz:0},raf:0,fitted:false,
     wall:new THREE.MeshStandardMaterial({color:0xd5dbe3,roughness:.9,metalness:0}),
     block:new THREE.MeshStandardMaterial({color:0xd9b27c,roughness:.9,metalness:0}),
     edge:new THREE.LineBasicMaterial({color:0x0b0e12}),flat:new THREE.LineBasicMaterial({color:0xd3dce8})};
@@ -1386,6 +1389,7 @@ function build3D(){
 }
 function camUpdate(){
   var o=T.orb,cp=Math.cos(o.pitch);
+  if(T.camera===T.ortho){var hh=o.dist*Math.tan(22.5*Math.PI/180),as=W/H;T.ortho.left=-hh*as;T.ortho.right=hh*as;T.ortho.top=hh;T.ortho.bottom=-hh;T.ortho.updateProjectionMatrix()}
   T.camera.position.set(o.tx+o.dist*cp*Math.sin(o.yaw),o.ty+o.dist*Math.sin(o.pitch),o.tz+o.dist*cp*Math.cos(o.yaw));
   T.camera.lookAt(o.tx,o.ty,o.tz);
 }
@@ -1398,7 +1402,13 @@ function fit3D(){
 }
 function setView(v){
   var o=T.orb;
-  if(v==='top'){o.pitch=1.5;o.yaw=0}else if(v==='front'){o.pitch=0.03;o.yaw=0}else{o.pitch=0.6;o.yaw=-0.7}
+  if(v==='isoR'){T.camera=T.ortho;T.isoK=(T.isoK+1)%4;o.pitch=Math.atan(1/Math.SQRT2);o.yaw=-Math.PI/4-T.isoK*Math.PI/2}
+  else if(v==='isom'){T.camera=T.ortho;T.isoK=0;o.pitch=Math.atan(1/Math.SQRT2);o.yaw=-Math.PI/4}
+  else if(v==='top'){T.camera=T.ortho;o.pitch=1.5;o.yaw=0}
+  else if(v==='front'){T.camera=T.ortho;o.pitch=0.03;o.yaw=0}
+  else if(v==='side'){T.camera=T.ortho;o.pitch=0.03;o.yaw=Math.PI/2}
+  else{T.camera=T.persp;o.pitch=0.6;o.yaw=-0.7}
+  var act=v==='isoR'?'isom':v;$$('[data-view]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.view===act))});
   invalidate3D();
 }
 $$('[data-view]').forEach(function(b){b.addEventListener('click',function(){if(T)setView(b.dataset.view)})});
