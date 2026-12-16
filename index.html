@@ -103,6 +103,11 @@ select.fld{text-align:left;font-family:var(--font);width:140px;padding:0 6px}
 body[data-mode="3d"] .sheet{display:none}
 body[data-mode="3d"] .rail,body[data-mode="3d"] .only2d{display:none}
 body[data-mode="2d"] .only3d{display:none}
+body.ui-s .status .btn,body.ui-s .views .btn,body.ui-s .cutbar .btn,body.ui-s .sheet .sbar .btn{min-height:22px;min-width:22px;padding:0 6px;font-size:11px;border-radius:5px}
+body.ui-s .status .fld{min-height:22px;font-size:11px;padding:0 4px;width:60px}body.ui-s .status .mini{min-height:22px;min-width:22px}
+body.ui-s .status{padding:2px 6px;gap:3px 6px;font-size:11px}body.ui-s .status .grp{padding:1px 4px;gap:3px}body.ui-s .cap{font-size:8.5px}body.ui-s .status .coords{min-width:84px;font-size:11px}
+body.ui-s .rail{width:46px;padding:4px 3px;gap:2px}body.ui-s .tool{min-height:34px;font-size:9px;gap:0}body.ui-s .tool svg{width:17px;height:17px}
+body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!important}
 @media (max-width:640px){.rail{width:52px}.panel{width:230px}.hint{max-width:80%}}
 .menu{max-height:calc(100% - 70px);overflow-y:auto}
 .menu h4{margin:8px 0 0;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
@@ -168,6 +173,7 @@ body[data-mode="2d"] .only3d{display:none}
         <h4>Desenho</h4>
         <button class="btn" id="mProj">Projetos…</button>
         <button class="btn" id="mLay">Camadas…</button>
+        <button class="btn" id="mUi">Tamanho dos botões: normal</button>
         <button class="btn" id="mBg">Imagem de fundo…</button>
         <h4>Editar</h4>
         <button class="btn" id="mCopy">Copiar (Ctrl+C)</button>
@@ -2211,6 +2217,9 @@ function cutUI(){
 }
 $('#cutBtn').addEventListener('click',function(){cutOpen=!cutOpen;cutUI()});
 
+var uiS=false;try{var u0=localStorage.getItem('rascunho-ui');uiS=u0===null?(window.matchMedia&&matchMedia('(pointer:coarse)').matches):u0==='s'}catch(e){}
+function applyUi(){document.body.classList.toggle('ui-s',uiS);$('#mUi').textContent='Tamanho dos botões: '+(uiS?'pequeno':'normal');if(typeof resize==='function')try{resize()}catch(e){}}
+$('#mUi').addEventListener('click',function(){uiS=!uiS;try{localStorage.setItem('rascunho-ui',uiS?'s':'n')}catch(e){}applyUi()});applyUi();
 /* ---------- início ---------- */
 loadProjIndex();
 var had=loadStored();loadBgImg();updProjName();
