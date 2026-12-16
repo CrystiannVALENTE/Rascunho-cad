@@ -563,9 +563,9 @@ S('tomada_b','ele','Tomada baixa',0.3,0.28,[['g'].concat(TRI)]);
 S('tomada_m','ele','Tomada média',0.3,0.28,[['g'].concat(TRI),['l',-0.07,0.01,0.07,0.01]]);
 S('tomada_a','ele','Tomada alta',0.3,0.28,[['G'].concat(TRI)]);
 S('tomada_220','ele','Tomada 220 V',0.3,0.42,[['g'].concat(TRI),['t','220',0,-0.23,0.1]]);
-S('interr','ele','Interruptor',0.26,0.26,[['c',0,0,0.1],['t','S',0,0,0.13]]);
-S('interr2','ele','Interruptor duplo',0.26,0.26,[['c',0,0,0.1],['t','S2',0,0,0.1]]);
-S('interr3','ele','Interruptor paralelo',0.26,0.26,[['c',0,0,0.1],['t','S3',0,0,0.1]]);
+S('interr','ele','Interruptor 1 tecla',0.26,0.26,[['c',0,0,0.1],['t','S',0,0,0.13]]);
+S('interr2','ele','Interruptor 2 teclas',0.26,0.26,[['c',0,0,0.1],['t','S2',0,0,0.1]]);
+S('interr3','ele','Interruptor 3 teclas',0.26,0.26,[['c',0,0,0.1],['t','S3',0,0,0.1]]);
 S('dimmer','ele','Dimmer',0.26,0.26,[['c',0,0,0.1],['t','D',0,0,0.13]]);
 S('luz_teto','ele','Ponto de luz (teto)',0.3,0.3,[['c',0,0,0.13],['l',-0.09,-0.09,0.09,0.09],['l',-0.09,0.09,0.09,-0.09]]);
 S('arandela','ele','Arandela (parede)',0.3,0.3,[['c',0,0.04,0.08],['l',-0.15,-0.06,0.15,-0.06]]);
@@ -1167,8 +1167,10 @@ function renderPanel(){
       if(ELV[s.key].t!=='cmd')p.appendChild(row('Potência (VA)',numField(function(){return s.va!==undefined?s.va:ELV[s.key].va},function(v){s.va=v})));
       if(ELV[s.key].t==='cmd'||ELV[s.key].t==='ilu'){
         var lr=document.createElement('div');lr.className='row';lr.innerHTML='<label>'+(ELV[s.key].t==='cmd'?'Letras do comando: 1 por tecla (ex.: a, b)':'Comandada pelo interruptor (letra)')+'</label>';
-        var li=document.createElement('input');li.className='fld';li.maxLength=14;li.style.width='96px';li.placeholder=ELV[s.key].t==='cmd'?'a, b':'a';li.value=s.cmd||'';
-        li.oninput=function(){var v=li.value.trim().toLowerCase();s.cmd=v||undefined;invalidate()};li.onchange=function(){pushHist()};lr.appendChild(li);p.appendChild(lr);
+        var li=document.createElement('input');li.className='fld';li.maxLength=14;li.style.width='96px';li.placeholder=({interr:'a',interr2:'a, b',interr3:'a, b, c',dimmer:'a'})[s.key]||'a';li.value=s.cmd||'';
+        var TK={interr:1,interr2:2,interr3:3,dimmer:1}[s.key],nt=document.createElement('div');nt.className='row';nt.style.display='none';
+        function chkT(){if(!TK){return}var n=cmdL(s).length;nt.style.display='';nt.innerHTML='<label style="font-size:12px;color:'+(n===TK?'var(--muted)':'var(--warm)')+'">'+TK+' tecla'+(TK>1?'s':'')+': informe '+TK+' letra'+(TK>1?'s':'')+' ('+n+' informada'+(n===1?'':'s')+')</label>'}
+        li.oninput=function(){var v=li.value.trim().toLowerCase();s.cmd=v||undefined;chkT();invalidate()};li.onchange=function(){pushHist()};lr.appendChild(li);p.appendChild(lr);p.appendChild(nt);chkT();
       }
     }
     p.appendChild(row('Escala (x)',numField(function(){return s.sc||1},function(v){if(v>0.1)s.sc=v})));
