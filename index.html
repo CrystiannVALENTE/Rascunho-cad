@@ -187,6 +187,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" id="cnt">Contar símbolos, vãos e áreas</button>
         <button class="btn" id="mQuadro">Quadro de cargas (elétrica)…</button>
         <button class="btn" id="mRede">Rede e CFTV (cabeamento estruturado)…</button>
+        <button class="btn" id="mAut">Automação (lista e infraestrutura)…</button>
         <button class="btn" id="mAudio">Lista de canais e cabos (som)…</button>
         <button class="btn" id="exPng">Imagem PNG (vista atual)</button>
         <button class="btn" id="exSvg">Desenho SVG (2D)</button>
@@ -202,7 +203,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
       </div>
       <div class="sheet" id="flBar" hidden>
         <div class="sbar"><span id="flInfo">Toque dentro de uma sala fechada</span><span class="spacer"></span>
-          <select class="fld" id="dSis" hidden style="width:auto" aria-label="Sistema"><option value="ele">Elétrica</option><option value="som">Sonorização</option><option value="rede">Rede e CFTV</option></select>
+          <select class="fld" id="dSis" hidden style="width:auto" aria-label="Sistema"><option value="ele">Elétrica</option><option value="som">Sonorização</option><option value="rede">Rede e CFTV</option><option value="aut">Automação</option></select>
           <select class="fld" id="dTp" hidden style="width:auto" aria-label="Tipo do eletroduto"><option value="cor">Corrugado (flexível)</option><option value="rig">Rígido PVC</option></select>
           <select class="fld" id="dIns" hidden style="width:auto" aria-label="Instalação"><option value="pe">Embutido na parede</option><option value="pa">Aparente na parede</option><option value="so">Embutido no solo/piso</option><option value="ae">Aéreo (teto/forro)</option></select>
           <button class="btn" id="flMode" aria-pressed="true">Automático</button>
@@ -556,8 +557,8 @@ function drawWalls(polys){
   polys.forEach(function(p){if(isSel(p.id)){poly(p.poly,true);ctx.fillStyle=FILL.accent;ctx.fill();ctx.strokeStyle=C.accent;ctx.lineWidth=2.4;ctx.stroke()}});
 }
 /* ---------- banco de símbolos (escala real, só 2D) ---------- */
-var SYMC={ele:'#f2d04b',hid:'#4c8dff',cli:'#5fd0c8',av:'#a78bfa',seg:'#ef6b61',mob:'#9aa7b8',red:'#34d399'};
-var SYMCAT=[['ele','Elétrica'],['hid','Hidráulica'],['cli','Climatização'],['av','Som e imagem'],['red','Rede e CFTV'],['seg','Segurança'],['mob','Mobiliário']];
+var SYMC={ele:'#f2d04b',hid:'#4c8dff',cli:'#5fd0c8',av:'#a78bfa',seg:'#ef6b61',mob:'#9aa7b8',red:'#34d399',aut:'#f472b6'};
+var SYMCAT=[['ele','Elétrica'],['hid','Hidráulica'],['cli','Climatização'],['av','Som e imagem'],['red','Rede e CFTV'],['aut','Automação'],['seg','Segurança'],['mob','Mobiliário']];
 var SYMS=[],SYMD={};
 var SYMK=0.6;
 function S(k,c,n,w,h,ops){
@@ -611,6 +612,10 @@ S('rack','red','Rack / gabinete',0.5,0.6,[['r',0,0,0.44,0.54],['l',-0.22,-0.12,0
 S('cam_dome','red','Câmera dome',0.3,0.3,[['c',0,0,0.13],['c',0,0,0.05],['t','D',0,-0.19,0.08]]);
 S('cam_bullet','red','Câmera bullet',0.36,0.26,[['r',-0.02,0,0.26,0.13],['l',0.11,-0.05,0.2,-0.1],['l',0.11,0.05,0.2,0.1]]);
 S('cam_ptz','red','Câmera PTZ',0.34,0.34,[['c',0,0,0.14],['C',0,0,0.04],['t','PTZ',0,-0.2,0.08]]);
+[[1,1],[2,2],[3,3],[4,4],[6,6],[8,8]].forEach(function(a){S('ai'+a[0],'aut','Interruptor inteligente '+a[0]+(a[0]>1?' botões':' botão')+' (touch)',0.3,0.3,[['r',0,0,0.22,0.22],['t',String(a[0]),0,0,0.14]])});
+[['am_rele1','Módulo relé 1 canal','R1'],['am_rele2','Módulo relé 2 canais','R2'],['am_dim','Módulo dimmer 1 canal','D1'],['am_dim2','Módulo dimmer 2 canais','D2'],['am_cort','Módulo de cortina/persiana','CT']].forEach(function(a){S(a[0],'aut',a[1],0.34,0.2,[['r',0,0,0.3,0.16],['t',a[2],0,0,0.09]])});
+[['s_porta','Sensor de porta/janela','SA'],['s_mov','Sensor de movimento (PIR)','PIR'],['s_pres','Sensor de presença (mmWave)','PR'],['s_lux','Sensor de luminosidade','LX'],['s_chuva','Sensor de chuva','CH'],['s_temp','Sensor de temperatura e umidade','T/U'],['s_fumaca','Sensor de fumaça','FU'],['s_gas','Sensor de gás','GÁS'],['s_agua','Sensor de vazamento de água','H2O'],['s_vib','Sensor de vibração','VB'],['s_co2','Sensor de qualidade do ar (CO₂)','CO2'],['s_energia','Medidor de energia','kWh'],['s_sirene','Sirene','SIR'],['s_vento','Sensor de vento','VT']].forEach(function(a){S(a[0],'aut',a[1],0.3,0.3,[['c',0,0,0.13],['t',a[2],0,0,a[2].length>2?0.075:0.1]])});
+[['ir_emissor','Emissor IR / controle universal','IR'],['fechadura','Fechadura digital','FD'],['hub','Hub / gateway (Zigbee/Matter)','HUB'],['ha_srv','Servidor Home Assistant','HA'],['motor_cort','Motor de cortina/persiana','M'],['botao','Botão sem fio (bateria)','BT']].forEach(function(a){S(a[0],'aut',a[1],0.34,0.24,[['r',0,0,0.3,0.2],['t',a[2],0,0,a[2].length>2?0.09:0.12]])});
 S('tv','av','Ponto de TV',0.6,0.25,[['r',0,0,0.5,0.08],['t','TV',0,0.1,0.1]]);
 S('hdmi','av','Ponto HDMI',0.24,0.24,[['r',0,0,0.18,0.18],['t','H',0,0,0.11]]);
 S('dados','red','Ponto de dados (RJ45)',0.3,0.28,[['g',-0.14,0.11,0.14,0.11,0,-0.13],['t','D',0,0.03,0.09]]);
@@ -654,7 +659,7 @@ function drawSymOps(c,def,px,py,ppm,rotDeg,color,lw){
   });
 }
 function drawSymShape(s,sel){
-  var _nid=(NETK[s.key])?netId(s):'';
+  var _nid=(NETK[s.key])?netId(s):'';if(isAut(s.key))_nid=(_nid?_nid+' ':'')+autTag(s);
   var def=SYMD[s.key];if(!def)return;
   var c=toS(s.a.x,s.a.y),sc=s.sc||1,ppm=state.view.s*sc,col=sel?C.accent:(s.color||SYMC[def.cat]);
   drawSymOps(ctx,def,c[0],c[1],ppm,s.rot||0,col,sel?2.2:1.6);
@@ -663,7 +668,7 @@ function drawSymShape(s,sel){
   if(s.label){ctx.font='500 11px "IBM Plex Sans",sans-serif';ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(s.label,c[0],c[1]+rad+4)}
   if(s.ckt&&ELV[s.key]){var cc=cktColor(s.ckt);ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle=C.bg;var tg='C'+s.ckt+(s.cmd?' '+s.cmd:'');ctx.strokeText(tg,c[0]+rad*0.7,c[1]-rad*0.5);ctx.fillStyle=cc;ctx.fillText(tg,c[0]+rad*0.7,c[1]-rad*0.5)}
   if(RXK[s.key]||((SPK[s.key]||s.key==='atenuador')&&(s.ch||s.zn))){var tg2=RXK[s.key]?rxTag(s):(s.ch||s.zn||'');ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(tg2,c[0]+rad*0.7,c[1]-rad*0.5);ctx.fillStyle=SYMC.av;ctx.fillText(tg2,c[0]+rad*0.7,c[1]-rad*0.5)}
-  if(_nid){ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(_nid,c[0]+rad*0.7,c[1]-rad*0.5);ctx.fillStyle=SYMC.red;ctx.fillText(_nid,c[0]+rad*0.7,c[1]-rad*0.5)}
+  if(_nid){ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(_nid,c[0]+rad*0.7,c[1]-rad*0.5);ctx.fillStyle=SYMC[def.cat];ctx.fillText(_nid,c[0]+rad*0.7,c[1]-rad*0.5)}
   if(sel){ctx.save();ctx.strokeStyle=C.accent;ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.strokeRect(c[0]-rad-4,c[1]-rad-4,rad*2+8,rad*2+8);ctx.restore()}
 }
 function symDist(s,w,tol){
@@ -1165,7 +1170,7 @@ function renderPanel(){
     sel.onchange=function(){s.mode=sel.value;pushHist();invalidate()};p.appendChild(row('Em 3D',sel));
   }
   if(s.type==='duct'){
-    var ssel=selEl([['ele','Elétrica'],['som','Sonorização'],['rede','Rede e CFTV']],dSis(s));ssel.onchange=function(){s.sis=ssel.value;if(s.sis!=='ele')delete s.ckt;pushHist();syncPanel();invalidate()};p.appendChild(row('Sistema',ssel));
+    var ssel=selEl([['ele','Elétrica'],['som','Sonorização'],['rede','Rede e CFTV'],['aut','Automação']],dSis(s));ssel.onchange=function(){s.sis=ssel.value;if(s.sis!=='ele')delete s.ckt;pushHist();syncPanel();invalidate()};p.appendChild(row('Sistema',ssel));
     if(dSis(s)==='ele')p.appendChild(row('Circuito (opcional; ligado ao quadro é automático)',numField(function(){return s.ckt||0},function(v){s.ckt=v>0?Math.round(v):undefined})));
     p.appendChild(row(ductManual(s)?'Diâmetro (mm) — manual':'Diâmetro (mm) — automático',numField(function(){return ductDia(s)},function(v){if(v>0){s.dia=v;s.diaSet=true}})));
     var tsel=selEl([['cor','Corrugado (flexível)'],['rig','Rígido PVC']],dTp(s));tsel.onchange=function(){s.tp=tsel.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Tipo',tsel));
@@ -1204,6 +1209,17 @@ function renderPanel(){
         if(rl.length>1){var ro=[['','Automático (mais próximo)']].concat(rl.map(function(z,i){return [String(z.id),(z.key==='mesa'?'Mesa ':'Receiver ')+(i+1)+(z.label?' · '+z.label:'')]}));var rs=selEl(ro,s.rx?String(s.rx):'');rs.onchange=function(){s.rx=rs.value?+rs.value:undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Ligada em',rs))}}
     }
     if(s.key==='trafo_linha'||s.key==='trafo_tronco')p.appendChild(row('Potência (W)',numField(function(){return s.w||(s.key==='trafo_tronco'?240:30)},function(v){if(v>0)s.w=v})));
+    if(isAut(s.key)){
+      var apr=selEl([['','Padrão do projeto ('+PRN[state.elet.apr||'zigbee']+')'],['wifi','Wi-Fi'],['zigbee','Zigbee'],['matter','Matter']],s.pr||'');apr.onchange=function(){s.pr=apr.value||undefined;pushHist();invalidate()};p.appendChild(row('Protocolo',apr));
+      if(AINT[s.key]){
+        var bts=selEl([['1','1 botão'],['2','2 botões'],['3','3 botões'],['4','4 botões'],['6','6 botões'],['8','8 botões']],String(s.bt||AINT[s.key]));bts.onchange=function(){s.bt=+bts.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Botões (touch, com neutro)',bts));
+        var cxs=selEl([['','Automática ('+autCx(Object.assign({},s,{cx:undefined}))+')'],['4x2','Caixa 4x2'],['4x4','Caixa 4x4'],['dupla','Caixa dupla (2 × 4x2)']],s.cx||'');cxs.onchange=function(){s.cx=cxs.value||undefined;pushHist();invalidate()};p.appendChild(row('Caixa de embutir',cxs));
+      }
+      if(AMOD[s.key]){var chs=selEl([['1','1 canal'],['2','2 canais']],String(s.ch||AMOD[s.key].ch));chs.onchange=function(){s.ch=+chs.value;pushHist();invalidate()};p.appendChild(row('Canais',chs));
+        var lcs=selEl([['','Atrás do interruptor'],['forro','No forro / teto'],['quadro','No quadro'],['luminaria','Dentro da luminária']],s.loc||'');lcs.onchange=function(){s.loc=lcs.value||undefined;pushHist();invalidate()};p.appendChild(row('Onde instalar',lcs))}
+      if(ASEN[s.key]||s.key==='fechadura'||s.key==='botao'||s.key==='ir_emissor'){var als=selEl([['','Automática ('+(autBat(Object.assign({},s,{al:undefined}))?'bateria':'alimentado')+')'],['bateria','Bateria'],['rede','Alimentado (fonte/tomada/PoE)']],s.al||'');als.onchange=function(){s.al=als.value||undefined;pushHist();invalidate()};p.appendChild(row('Alimentação',als))}
+      if(s.key==='hub'||s.key==='ha_srv'){var hn=document.createElement('div');hn.className='row';hn.innerHTML='<label style="font-size:12px">Cabo de dados até o rack: entra na lista de Rede e CFTV (porta no patch panel).</label>';p.appendChild(hn)}
+    }
     if(NETK[s.key]){
       var cb=selEl([['','Padrão do projeto'],['6','Cat 6'],['6a','Cat 6A'],['7','Cat 7']],s.cb||'');cb.onchange=function(){s.cb=cb.value||undefined;pushHist();invalidate()};p.appendChild(row('Cabo deste ponto',cb));
       if(s.key==='dados')p.appendChild(row('Tomadas RJ45 no ponto',numField(function(){return s.pt||2},function(v){if(v>=1&&v<=4)s.pt=Math.round(v)})));
@@ -1584,11 +1600,11 @@ $('#m3').addEventListener('click',function(){setMode('3d')});
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 /* ---------- camadas ---------- */
-var LAYERS=[['dim','Cotas'],['text','Textos'],['ele','Símbolos: elétrica'],['hid','Símbolos: hidráulica'],['cli','Símbolos: climatização'],['av','Símbolos: som e imagem'],['red','Símbolos: rede e CFTV'],['seg','Símbolos: segurança'],['mob','Símbolos: mobiliário'],['area','Áreas dos ambientes'],['bg','Imagem de fundo'],['grid','Grade e eixos']];
+var LAYERS=[['dim','Cotas'],['text','Textos'],['ele','Símbolos: elétrica'],['hid','Símbolos: hidráulica'],['cli','Símbolos: climatização'],['av','Símbolos: som e imagem'],['red','Símbolos: rede e CFTV'],['aut','Símbolos: automação'],['seg','Símbolos: segurança'],['mob','Símbolos: mobiliário'],['area','Áreas dos ambientes'],['bg','Imagem de fundo'],['grid','Grade e eixos']];
 function layerOn(k){return state.layers[k]!==false}
 function vis(s){
   if(s.type==='dim')return layerOn('dim');
-  if(s.type==='duct')return layerOn(({ele:'ele',som:'av',rede:'red'})[dSis(s)]||'ele');
+  if(s.type==='duct')return layerOn(({ele:'ele',som:'av',rede:'red',aut:'aut'})[dSis(s)]||'ele');
   if(s.type==='text')return layerOn('text');
   if(s.type==='sym'){var d=SYMD[s.key];return !d||layerOn(d.cat)}
   return true;
@@ -2392,7 +2408,7 @@ function buildTopo(){
 }
 var COD={1.5:3.0,2.5:3.7,4:4.3,6:4.9,10:6.4,16:8.0,25:10,35:11.5};
 var EDR=[[20,16],[25,21],[32,27],[40,35],[50,44],[60,53],[75,66],[85,75],[110,100]],EDC=[[20,16],[25,21],[32,27],[40,35],[50,44]];
-var DDEF={tp:'cor',ins:'pe',sis:'ele'},SISN={ele:'Elétrica',som:'Sonorização',rede:'Rede e CFTV'},SISC={ele:'#c8a060',som:'#a78bfa',rede:'#34d399'};
+var DDEF={tp:'cor',ins:'pe',sis:'ele'},SISN={ele:'Elétrica',som:'Sonorização',rede:'Rede e CFTV',aut:'Automação'},SISC={ele:'#c8a060',som:'#a78bfa',rede:'#34d399',aut:'#f472b6'};
 function dSis(d){return d.sis||'ele'}
 var DDEFX=0,INSN={pe:'embutido na parede',pa:'aparente na parede',so:'embutido no solo/piso',ae:'aéreo (teto/forro)'},TPN={cor:'Corrugado',rig:'Rígido PVC'};
 function insTp(i){return (i==='pa'||i==='ae')?'rig':'cor'}
@@ -2447,7 +2463,7 @@ function drawDucts(){
     q.forEach(function(z,i){var c=toS(z.x,z.y);if(i)ctx.lineTo(c[0],c[1]);else ctx.moveTo(c[0],c[1])});ctx.stroke();ctx.setLineDash([]);
     var bi=0,bl=0;for(var i=0;i<q.length-1;i++){var l=Math.hypot(q[i+1].x-q[i].x,q[i+1].y-q[i].y);if(l>bl){bl=l;bi=i}}
     if(q.length>1&&bl*state.view.s>46){var m=toS((q[bi].x+q[bi+1].x)/2,(q[bi].y+q[bi+1].y)/2);
-      ctx.font='600 10.5px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='bottom';var tx=(d.ckt?'C'+d.ckt+' ':'')+(dSis(d)==='som'?'SOM ':dSis(d)==='rede'?'REDE ':'')+'Ø'+ductDia(d)+((dTp(d)!=='cor'||dIns(d)!=='pe')?' '+(dTp(d)==='cor'?'cor':'rig')+'·'+({pe:'emb',pa:'apar',so:'solo',ae:'aér'})[dIns(d)]:'');
+      ctx.font='600 10.5px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='bottom';var tx=(d.ckt?'C'+d.ckt+' ':'')+(dSis(d)==='som'?'SOM ':dSis(d)==='rede'?'REDE ':dSis(d)==='aut'?'AUT ':'')+'Ø'+ductDia(d)+((dTp(d)!=='cor'||dIns(d)!=='pe')?' '+(dTp(d)==='cor'?'cor':'rig')+'·'+({pe:'emb',pa:'apar',so:'solo',ae:'aér'})[dIns(d)]:'');
       ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(tx,m[0],m[1]-3);ctx.fillStyle=col;ctx.fillText(tx,m[0],m[1]-3)}
     ctx.restore();
   });
@@ -2741,7 +2757,8 @@ function exportAudio(kind){
 }
 
 /* ---------- rede: cabeamento estruturado, Wi-Fi e CFTV ---------- */
-var NETK={dados:{n:'Ponto de dados',pre:'D',w:0},wifi:{n:'Wi-Fi',pre:'W',w:15.4},cam_dome:{n:'Câmera dome',pre:'C',w:12},cam_bullet:{n:'Câmera bullet',pre:'C',w:12},cam_ptz:{n:'Câmera PTZ',pre:'C',w:30}};
+function isDat(p){return p.key==='dados'||p.key==='hub'||p.key==='ha_srv'}
+var NETK={hub:{n:'Hub / gateway',pre:'H',w:0},ha_srv:{n:'Servidor Home Assistant',pre:'S',w:0},dados:{n:'Ponto de dados',pre:'D',w:0},wifi:{n:'Wi-Fi',pre:'W',w:15.4},cam_dome:{n:'Câmera dome',pre:'C',w:12},cam_bullet:{n:'Câmera bullet',pre:'C',w:12},cam_ptz:{n:'Câmera PTZ',pre:'C',w:30}};
 var CATR={'6':1,'6a':2,'7':3},CATN={'6':'Cat 6 (U/UTP)','6a':'Cat 6A (U/UTP ou F/UTP)','7':'Cat 7 (S/FTP)'},CATOD={'6':6,'6a':7.5,'7':8.2};
 var BRT={2:2,4:4,5:5,8:8};
 var NET=null,NETK2='';
@@ -2759,7 +2776,7 @@ function calcNet(){
   racks.forEach(function(r){res.racks.push({s:r,pts:[],warn:[]})});
   pts.forEach(function(p){if(!res.racks.length){res.orphans.push(p);return}var b=null,bd=Infinity;res.racks.forEach(function(R){var d=Math.hypot(R.s.a.x-p.a.x,R.s.a.y-p.a.y);if(d<bd){bd=d;b=R}});b.pts.push(p)});
   var ord={wifi:0,cam_dome:1,cam_bullet:1,cam_ptz:1,dados:2},cn={D:0,W:0,C:0};
-  pts.slice().sort(function(a,b){return a.id-b.id}).forEach(function(p){var pre=NETK[p.key].pre;cn[pre]++;res.ids[p.id]=pre+cn[pre]});
+  pts.slice().sort(function(a,b){return a.id-b.id}).forEach(function(p){var pre=NETK[p.key].pre;cn[pre]=(cn[pre]||0)+1;res.ids[p.id]=pre+cn[pre]});
   var rn={},sn={};if(net.ok){res.racks.forEach(function(R){rn[R.s.id]=net.attach(R.s.a)});pts.forEach(function(p){sn[p.id]=net.attach(p.a)})}
   res.racks.forEach(function(R,ri){
     var dj=(net.ok&&rn[R.s.id]>=0)?net.dj(rn[R.s.id]):null;
@@ -2773,9 +2790,9 @@ function calcNet(){
       if(p.key==='wifi'&&(p.std||'7')==='7'&&p.cb&&CATR[p.cb]<2)R.warn.push(res.ids[p.id]+': Wi-Fi 7 pede Cat 6A; usei 6A em vez de '+p.cb.toUpperCase()+'.');
     });
     var ports=0,nw=0,nc=0,nd=0,poeW=0,mg=0,mbps=0,order=[];
-    ['wifi','cam','dados'].forEach(function(g){R.pts.slice().sort(function(a,b){return a.id-b.id}).forEach(function(p){var k=p.key==='wifi'?'wifi':p.key==='dados'?'dados':'cam';if(k!==g)return;order.push(p)})});
+    ['wifi','cam','dados'].forEach(function(g){R.pts.slice().sort(function(a,b){return a.id-b.id}).forEach(function(p){var k=p.key==='wifi'?'wifi':isDat(p)?'dados':'cam';if(k!==g)return;order.push(p)})});
     var seq=0;order.forEach(function(p){var a=seq+1;seq+=p._np;var f=function(q){return 'PP'+(Math.floor((q-1)/24)+1)+'-'+('0'+(((q-1)%24)+1)).slice(-2)};p._pp=p._np>1?f(a)+'/'+f(seq).slice(-2):f(a)});
-    R.pts.forEach(function(p){ports+=p._np;if(p.key==='wifi'){nw++;poeW+=(p.std||'7')==='7'?30:15.4;if((p.std||'7')==='7'||p.std==='6E')mg++}else if(p.key==='dados')nd+=p._np;else{nc++;poeW+=NETK[p.key].w;mbps+=BRT[p.mp||4]||4}});
+    R.pts.forEach(function(p){ports+=p._np;if(p.key==='wifi'){nw++;poeW+=(p.std||'7')==='7'?30:15.4;if((p.std||'7')==='7'||p.std==='6E')mg++}else if(isDat(p))nd+=p._np;else{nc++;poeW+=NETK[p.key].w;mbps+=BRT[p.mp||4]||4}});
     R.order=order;R.ports=ports;R.nw=nw;R.nc=nc;R.nd=nd;R.mg=mg;
     var poeN=nw+nc,T=nd+poeN,pn=Math.ceil(poeN*1.25),dn=Math.ceil(nd*1.25),sw=[];
     if(T>0){if(poeN>0&&Math.ceil(T*1.25)<=48){sw.push({poe:true,p:pickSw(Math.ceil(T*1.25))[0]})}else{pickSw(pn).forEach(function(x){sw.push({poe:true,p:x})});pickSw(dn).forEach(function(x){sw.push({poe:false,p:x})})}}
@@ -2785,7 +2802,7 @@ function calcNet(){
     var u=R.pp*2+sw.length+(R.nvr?1:0)+(ri===0?1:0)+2+1+(ri>0?1:0);
     R.u=u;var us=[6,9,12,16,20,24,32,36,44];R.uRec=us.filter(function(x){return x>=Math.ceil(u*1.2)})[0]||44;
     if((R.s.u||12)<u)R.warn.push('Rack de '+(R.s.u||12)+'U pequeno: o conteúdo ocupa cerca de '+u+'U. Recomendo '+R.uRec+'U.');
-    R.mat={cab:{},pc:ports,uc:nd,key:nd+nw,esp:R.pts.filter(function(p){return p.key==='dados'||p.key==='wifi'}).length,conv:R.pts.filter(function(p){return p._L>90}).length*2};
+    R.mat={cab:{},pc:ports,uc:nd,key:nd+nw,esp:R.pts.filter(function(p){return isDat(p)||p.key==='wifi'}).length,conv:R.pts.filter(function(p){return p._L>90}).length*2};
     R.pts.forEach(function(p){R.mat.cab[p._cat]=(R.mat.cab[p._cat]||0)+p._L*p._np*1.1});
   });
   if(res.racks.length>1)res.warn.push(res.racks.length+' racks: faça o backbone em fibra óptica entre eles (DIO + conversores/SFP em cada ponta).');
@@ -2883,6 +2900,72 @@ function exportNet(kind){
     else cv.toBlob(function(bb){if(!bb)return;bb.arrayBuffer().then(function(buf){saveFile(nm+'.pdf',makePdf(new Uint8Array(buf),cv.width,cv.height,297,210))})},'image/jpeg',0.92)});
 }
 
+/* ---------- automação ---------- */
+var PRN={wifi:'Wi-Fi',zigbee:'Zigbee',matter:'Matter'},PRL={wifi:'W',zigbee:'Z',matter:'M'};
+var AINT={ai1:1,ai2:2,ai3:3,ai4:4,ai6:6,ai8:8};
+var AMOD={am_rele1:{t:'Relé',ch:1},am_rele2:{t:'Relé',ch:2},am_dim:{t:'Dimmer',ch:1},am_dim2:{t:'Dimmer',ch:2},am_cort:{t:'Cortina/persiana',ch:1}};
+var ASEN={s_porta:'Sensor de porta/janela',s_mov:'Sensor de movimento (PIR)',s_pres:'Sensor de presença (mmWave)',s_lux:'Sensor de luminosidade',s_chuva:'Sensor de chuva',s_temp:'Sensor de temperatura e umidade',s_fumaca:'Sensor de fumaça',s_gas:'Sensor de gás',s_agua:'Sensor de vazamento de água',s_vib:'Sensor de vibração',s_co2:'Sensor de qualidade do ar (CO₂)',s_energia:'Medidor de energia',s_sirene:'Sirene',s_vento:'Sensor de vento'};
+var AOTH={ir_emissor:'Emissor IR / controle universal',fechadura:'Fechadura digital',hub:'Hub / gateway',ha_srv:'Servidor Home Assistant',motor_cort:'Motor de cortina/persiana',botao:'Botão sem fio (bateria)'};
+function autName(k){return AINT[k]?'Interruptor inteligente '+AINT[k]+' botão(ões)':AMOD[k]?'Módulo '+AMOD[k].t.toLowerCase()+' '+AMOD[k].ch+' canal(is)':ASEN[k]||AOTH[k]||k}
+function isAut(k){return !!(AINT[k]||AMOD[k]||ASEN[k]||AOTH[k])}
+function autPr(z){return z.pr||state.elet.apr||'zigbee'}
+function autCx(z){if(!AINT[z.key])return '';return z.cx||((z.bt||AINT[z.key])>4?'4x4':'4x2')}
+function autTag(z){
+  var t=PRL[autPr(z)];
+  if(AINT[z.key])t+='·'+(z.bt||AINT[z.key])+'B·'+autCx(z);
+  else if(AMOD[z.key])t+='·'+AMOD[z.key].t.charAt(0)+(z.ch||AMOD[z.key].ch);
+  return t;
+}
+function autBat(z){var a=z.al;if(a)return a==='bateria';return !!(ASEN[z.key]&&z.key!=='s_energia'&&z.key!=='s_sirene')||z.key==='botao'||z.key==='fechadura'}
+function calcAut(){
+  var L=state.shapes.filter(function(z){return z.type==='sym'&&isAut(z.key)&&vis(z)}),r={sw:{},md:{},sn:{},ot:{},px:{wifi:0,zigbee:0,matter:0},nSw:0,nMd:0,neutro:0,cx:{},bat:0,warn:[],hub:0,ha:0,total:L.length};
+  function inc(o,k){o[k]=(o[k]||0)+1}
+  L.forEach(function(z){var p=autPr(z);r.px[p]++;
+    if(AINT[z.key]){var bt=z.bt||AINT[z.key],cx=autCx(z);inc(r.sw,bt+'|'+p+'|'+cx);r.nSw++;r.neutro++;inc(r.cx,cx)}
+    else if(AMOD[z.key]){var ch=z.ch||AMOD[z.key].ch;inc(r.md,AMOD[z.key].t+'|'+ch+'|'+p);r.nMd++;r.neutro++}
+    else if(ASEN[z.key]){inc(r.sn,ASEN[z.key]+'|'+p+'|'+(autBat(z)?'bateria':'rede'));if(autBat(z))r.bat++}
+    else{inc(r.ot,AOTH[z.key]+'|'+p+'|'+(autBat(z)?'bateria':'rede'));if(z.key==='hub')r.hub++;if(z.key==='ha_srv')r.ha++;if(autBat(z))r.bat++}
+  });
+  var n=getNet(),nAP=0;n.racks.forEach(function(R){nAP+=R.nw});
+  if(r.px.zigbee+r.px.matter>0&&!r.hub&&!r.ha)r.warn.push('Há dispositivos Zigbee/Matter, mas nenhum Hub ou Servidor Home Assistant no desenho (coordenador).');
+  if(r.px.wifi>0&&!nAP)r.warn.push(r.px.wifi+' dispositivo(s) Wi-Fi e nenhum access point desenhado.');
+  else if(nAP&&r.px.wifi/nAP>40)r.warn.push('Cerca de '+Math.round(r.px.wifi/nAP)+' dispositivos Wi-Fi por access point: acima de 40, considere Zigbee/Matter ou mais APs.');
+  state.shapes.forEach(function(z){if(z.type==='sym'&&(z.key==='hub'||z.key==='ha_srv')&&!n.racks.length)r.warn.push('Hub/servidor sem Rack: coloque um rack para receber o cabo de dados.')});
+  var dm={};state.shapes.forEach(function(d){if(d.type==='duct'&&dSis(d)==='aut'){var k=dTp(d)+'|'+(ductManual(d)?d.dia:20)+'|'+dIns(d);dm[k]=(dm[k]||0)+ductLen(d)}});r.dm=dm;
+  return r;
+}
+function openAut(){
+  var r=calcAut(),n=getNet();
+  modal('Automação (lista e infraestrutura)',function(b){
+    var top=document.createElement('div');top.className='row';
+    var sp=selEl([['zigbee','Protocolo padrão: Zigbee'],['wifi','Protocolo padrão: Wi-Fi'],['matter','Protocolo padrão: Matter']],state.elet.apr||'zigbee');sp.style.width='auto';sp.onchange=function(){state.elet.apr=sp.value;save();invalidate();closeModal();openAut()};top.appendChild(sp);b.appendChild(top);
+    var x='';
+    if(!r.total)x='<div style="margin-top:8px;color:var(--warm)">Nenhum item de automação. Use Símbolos → Automação (interruptores, módulos, sensores, fechadura, hub).</div>';
+    else{
+      x+='<div style="margin-top:8px"><b>Protocolos:</b> '+Object.keys(PRN).map(function(k){return PRN[k]+' '+r.px[k]}).join(' · ')+'</div>';
+      function list(t,o,f){var k=Object.keys(o).sort();if(!k.length)return;x+='<div style="margin-top:6px"><b>'+t+'</b>';k.forEach(function(q){x+='<br>&nbsp;• '+o[q]+' × '+f(q.split('|'))});x+='</div>'}
+      list('Interruptores touch (todos com neutro)',r.sw,function(a){return a[0]+' botão(ões) · '+PRN[a[1]]+' · caixa '+a[2]});
+      list('Módulos',r.md,function(a){return a[0]+' '+a[1]+' canal(is) · '+PRN[a[2]]});
+      list('Sensores',r.sn,function(a){return a[0]+' · '+PRN[a[1]]+' · '+(a[2]==='bateria'?'bateria':'alimentado')});
+      list('Outros',r.ot,function(a){return a[0]+' · '+PRN[a[1]]+' · '+(a[2]==='bateria'?'bateria':'alimentado')});
+      x+='<div style="margin-top:8px"><b>Infraestrutura:</b>';
+      x+='<br>&nbsp;• '+r.neutro+' ponto(s) que exigem <b>neutro</b> na caixa (interruptores e módulos)';
+      var ck=Object.keys(r.cx);if(ck.length)x+='<br>&nbsp;• Caixas de embutir dos interruptores: '+ck.map(function(k){return r.cx[k]+' × '+k}).join(' · ');
+      var hubs=0;n.racks.forEach(function(R){R.pts.forEach(function(p){if(p.key==='hub'||p.key==='ha_srv')hubs+=p._L})});
+      if(r.hub+r.ha)x+='<br>&nbsp;• '+(r.hub+r.ha)+' cabo(s) de dados para hub/servidor (ver "Rede e CFTV"'+(hubs?': '+Math.ceil(hubs*1.1)+' m':'')+')';
+      if(r.bat)x+='<br>&nbsp;• '+r.bat+' dispositivo(s) a bateria (planejar a troca de pilhas)';
+      var dk=Object.keys(r.dm).sort();if(dk.length)x+='<br>&nbsp;• Eletrodutos de automação:'+dk.map(function(k){var a=k.split('|');return '<br>&nbsp;&nbsp;&nbsp;– '+TPN[a[0]]+' Ø'+a[1]+' '+INSN[a[2]]+' = '+f1(r.dm[k])+' m'}).join('');
+      x+='</div>';
+    }
+    r.warn.forEach(function(m){x+='<div style="color:var(--warm);margin-top:4px">'+m+'</div>'});
+    x+='<div style="margin-top:8px"><small style="color:var(--muted)">Todos os interruptores e módulos exigem neutro. Zigbee e Matter (Thread) precisam de coordenador/border router (hub ou Home Assistant). Dispositivos Zigbee alimentados reforçam a malha.</small></div>';
+    var t=document.createElement('div');t.style.cssText='font-size:13px;line-height:1.5';t.innerHTML=x;b.appendChild(t);
+  },[{t:'Exportar CSV',cls:'primary',fn:function(){
+    var o=['Item;Detalhe;Protocolo;Qtd'];
+    ['sw','md','sn','ot'].forEach(function(g){Object.keys(r[g]).sort().forEach(function(k){var a=k.split('|'),pr=g==='sw'?a[1]:g==='md'?a[2]:a[1],det=g==='sw'?a[0]+' botoes caixa '+a[2]:g==='md'?a[0]+' '+a[1]+' canais':a[2];o.push([g==='sw'?'Interruptor touch':g==='md'?'Modulo '+a[0]:a[0],det,PRN[pr],r[g][k]].join(';'))})});
+    saveFile('automacao.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
+}
+
 /* ---------- diagrama unifilar ---------- */
 function unifilarCanvas(r){
   var PX=6,W=297*PX,H=210*PX,cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
@@ -2933,6 +3016,7 @@ function exportUnifilar(kind){
 }
 $('#mQuadro').addEventListener('click',openQuadro);
 $('#mAudio').addEventListener('click',openAudio);
+$('#mAut').addEventListener('click',openAut);
 $('#mRede').addEventListener('click',openRede);
 /* ---------- início ---------- */
 loadProjIndex();
