@@ -1221,6 +1221,15 @@ function renderPanel(){
       if(AMOD[s.key]){var chs=selEl([['1','1 canal'],['2','2 canais']],String(s.ch||AMOD[s.key].ch));chs.onchange=function(){s.ch=+chs.value;pushHist();invalidate()};p.appendChild(row('Canais',chs));
         var lcs=selEl([['','Atrás do interruptor'],['forro','No forro / teto'],['quadro','No quadro'],['luminaria','Dentro da luminária']],s.loc||'');lcs.onchange=function(){s.loc=lcs.value||undefined;pushHist();invalidate()};p.appendChild(row('Onde instalar',lcs))}
       if(ASEN[s.key]||s.key==='fechadura'||s.key==='botao'||s.key==='ir_emissor'){var als=selEl([['','Automática ('+(autBat(Object.assign({},s,{al:undefined}))?'bateria':'alimentado')+')'],['bateria','Bateria'],['rede','Alimentado (fonte/tomada/PoE)']],s.al||'');als.onchange=function(){s.al=als.value||undefined;pushHist();invalidate()};p.appendChild(row('Alimentação',als))}
+      (function(){
+        function tin(get,set,ph,lst){var e=document.createElement('input');e.className='fld';e.style.cssText='width:150px';e.placeholder=ph||'';e.value=get()||'';if(lst)e.setAttribute('list',lst);e.oninput=function(){set(e.value.trim());invalidate()};e.onchange=function(){pushHist()};return e}
+        var dl=document.getElementById('ambList');if(!dl){dl=document.createElement('datalist');dl.id='ambList';document.body.appendChild(dl)}
+        dl.innerHTML=autAmbs().map(function(a){return '<option value="'+a.replace(/"/g,'&quot;')+'">'}).join('');
+        p.appendChild(row('Ambiente',tin(function(){return s.amb},function(v){s.amb=v||undefined},'ex.: Sala de estar','ambList')));
+        p.appendChild(row('ID (vazio = automático)',tin(function(){return s.aid},function(v){s.aid=v||undefined},autIds()[s.id]||'')));
+        var nb=AINT[s.key]?(s.bt||AINT[s.key]):AMOD[s.key]?(s.ch||AMOD[s.key].ch):1;s.bl=s.bl||[];
+        for(var bi=0;bi<nb;bi++)(function(bi){p.appendChild(row(AINT[s.key]?'Tecla '+(bi+1)+' aciona':AMOD[s.key]?'Canal '+(bi+1)+' aciona':'Função / observação',tin(function(){return s.bl[bi]},function(v){s.bl[bi]=v},AINT[s.key]||AMOD[s.key]?'retorno / carga':'')))})(bi);
+      })();
       if(s.key==='hub'||s.key==='ha_srv'){var hn=document.createElement('div');hn.className='row';hn.innerHTML='<label style="font-size:12px">Cabo de dados até o rack: entra na lista de Rede e CFTV (porta no patch panel).</label>';p.appendChild(hn)}
     }
     if(NETK[s.key]){
@@ -2941,12 +2950,65 @@ var AINT={ai1:1,ai2:2,ai3:3,ai4:4,ai6:6,ai8:8};
 var AMOD={am_rele1:{t:'Relé',ch:1},am_rele2:{t:'Relé',ch:2},am_dim:{t:'Dimmer',ch:1},am_dim2:{t:'Dimmer',ch:2},am_cort:{t:'Cortina/persiana',ch:1}};
 var ASEN={s_porta:'Sensor de porta/janela',s_mov:'Sensor de movimento (PIR)',s_pres:'Sensor de presença (mmWave)',s_lux:'Sensor de luminosidade',s_chuva:'Sensor de chuva',s_temp:'Sensor de temperatura e umidade',s_fumaca:'Sensor de fumaça',s_gas:'Sensor de gás',s_agua:'Sensor de vazamento de água',s_vib:'Sensor de vibração',s_co2:'Sensor de qualidade do ar (CO₂)',s_energia:'Medidor de energia',s_sirene:'Sirene',s_vento:'Sensor de vento'};
 var AOTH={ir_emissor:'Emissor IR / controle universal',fechadura:'Fechadura digital',hub:'Hub / gateway',ha_srv:'Servidor Home Assistant',motor_cort:'Motor de cortina/persiana',botao:'Botão sem fio (bateria)'};
+function autPref(k){return AINT[k]?'A':AMOD[k]?'M':ASEN[k]?'S':'X'}
+function autIds(){
+  var L=state.shapes.filter(function(z){return z.type==='sym'&&isAut(z.key)}),used={},cnt={},o={};
+  L.forEach(function(z){if(z.aid)used[z.aid]=1});
+  L.forEach(function(z){if(z.aid){o[z.id]=z.aid;return}var p=autPref(z.key),n;do{n=(cnt[p]=(cnt[p]||0)+1)}while(used[p+n]);o[z.id]=p+n;used[p+n]=1});
+  return o;
+}
+function autAmbs(){var m={};state.shapes.forEach(function(z){if(z.type==='sym'&&z.amb)m[z.amb]=1});return Object.keys(m).sort()}
+function autRows(){
+  var ids=autIds(),L=state.shapes.filter(function(z){return z.type==='sym'&&isAut(z.key)&&vis(z)});
+  var rows=L.map(function(z){var k=z.key,nb=AINT[k]?(z.bt||AINT[k]):AMOD[k]?(z.ch||AMOD[k].ch):1,bl=z.bl||[],cmds=[];
+    if(AINT[k]||AMOD[k])for(var i=0;i<nb;i++)cmds.push(bl[i]||'');else cmds.push(bl[0]||'');
+    var cfg=AINT[k]?nb+' tecla'+(nb>1?'s':'')+' touch · caixa '+autCx(z)+' · neutro':AMOD[k]?AMOD[k].t+' '+nb+' canal(is)'+(z.loc?' · '+({forro:'forro',quadro:'quadro',luminaria:'luminária'})[z.loc]:''):(autBat(z)?'bateria':'alimentado');
+    return {z:z,id:ids[z.id],amb:z.amb||'',nome:autName(k),cfg:cfg,pr:PRN[autPr(z)],cmds:cmds,sw:!!AINT[k],md:!!AMOD[k],pref:autPref(k)}});
+  function nat(a,b){return a.localeCompare(b,'pt',{numeric:true})}
+  rows.sort(function(a,b){return nat(a.amb||'\uffff',b.amb||'\uffff')||nat(a.id,b.id)});
+  return rows;
+}
+function autTable(byKey){
+  var rows=autRows(),H=['Ambiente','ID','Dispositivo','Configuração','Protocolo','Aciona'],out=[];
+  rows.forEach(function(r){
+    if(byKey&&(r.sw||r.md))r.cmds.forEach(function(c,i){out.push([r.amb||'—',r.id,r.nome,r.cfg,r.pr,(r.sw?'Tecla ':'Canal ')+(i+1)+': '+(c||'—')])});
+    else{var t=(r.sw||r.md)?r.cmds.map(function(c,i){return (i+1)+': '+(c||'—')}).join(' · '):(r.cmds[0]||'—');out.push([r.amb||'—',r.id,r.nome,r.cfg,r.pr,t])}
+  });
+  return {H:H,rows:out};
+}
+function autTableCanvas(byKey){
+  var T0=autTable(byKey),PX=6,W=297*PX,Hh=210*PX,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;var c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,W,Hh);c.fillStyle='#111';c.strokeStyle='#111';
+  function T(t,x,y,sz,bold,al){c.font=(bold?'700 ':'400 ')+sz+'px "IBM Plex Sans",Arial,sans-serif';c.textAlign=al||'left';c.textBaseline='middle';c.fillText(t,x,y)}
+  T('TABELA DE AUTOMAÇÃO — INTERRUPTORES, MÓDULOS E DISPOSITIVOS',60,52,30,true);
+  T('Projeto: '+(curProj().name||'—')+' · Protocolo padrão: '+PRN[state.elet.apr||'zigbee'],60,88,17);
+  var cw=[190,80,330,420,100,0],x0=60,tw=W-120;cw[5]=tw-cw.slice(0,5).reduce(function(a,b){return a+b},0);
+  var top=130,bot=Hh-130,n=T0.rows.length,rh=Math.max(20,Math.min(36,(bot-top-34)/Math.max(1,n))),fs=Math.min(15,rh*0.5);
+  var cx=[x0];cw.forEach(function(w,i){cx.push(cx[i]+w)});
+  c.lineWidth=1.5;c.fillStyle='#e8e8e8';c.fillRect(x0,top,tw,34);c.fillStyle='#111';c.strokeRect(x0,top,tw,34);
+  T0.H.forEach(function(h,i){T(h,cx[i]+8,top+17,15,true)});
+  var y=top+34,shown=0,prevAmb=null;
+  T0.rows.forEach(function(r){if(y+rh>bot+20)return;shown++;
+    if(prevAmb!==null&&r[0]!==prevAmb){c.lineWidth=2;c.beginPath();c.moveTo(x0,y);c.lineTo(x0+tw,y);c.stroke()}
+    prevAmb=r[0];c.lineWidth=0.8;c.strokeRect(x0,y,tw,rh);
+    r.forEach(function(t,i){var mx=cw[i]-14;c.font='400 '+fs+'px "IBM Plex Sans",Arial,sans-serif';var s2=String(t);while(c.measureText(s2).width>mx&&s2.length>3)s2=s2.slice(0,-2);if(s2!==String(t))s2=s2.replace(/\s*$/,'')+'…';c.fillStyle='#111';T(s2,cx[i]+8,y+rh/2,fs,i===1)});
+    y+=rh});
+  c.lineWidth=0.8;for(var i=1;i<cx.length-1;i++){c.beginPath();c.moveTo(cx[i],top);c.lineTo(cx[i],y);c.stroke()}
+  c.fillStyle='#111';if(shown<n)T('… mais '+(n-shown)+' linha(s): veja o CSV.',x0,y+22,14);
+  c.lineWidth=1.5;c.strokeRect(40,Hh-100,W-80,70);T('Rascunho de estudo, conferir em obra',56,Hh-65,15);T('Data: '+new Date().toLocaleDateString('pt-BR'),W-300,Hh-65,15);
+  return cv;
+}
+function exportAutTable(kind,byKey){
+  var cv=autTableCanvas(byKey),nm=((curProj().name||'projeto').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'projeto')+' tabela automacao';
+  if(kind==='png')cv.toBlob(function(bb){if(bb)saveFile(nm+'.png',bb)},'image/png');
+  else cv.toBlob(function(bb){if(!bb)return;bb.arrayBuffer().then(function(buf){saveFile(nm+'.pdf',makePdf(new Uint8Array(buf),cv.width,cv.height,297,210))})},'image/jpeg',0.92);
+}
 function autName(k){return AINT[k]?'Interruptor inteligente '+AINT[k]+' botão(ões)':AMOD[k]?'Módulo '+AMOD[k].t.toLowerCase()+' '+AMOD[k].ch+' canal(is)':ASEN[k]||AOTH[k]||k}
 function isAut(k){return !!(AINT[k]||AMOD[k]||ASEN[k]||AOTH[k])}
 function autPr(z){return z.pr||state.elet.apr||'zigbee'}
 function autCx(z){if(!AINT[z.key])return '';return z.cx||((z.bt||AINT[z.key])>4?'4x4':'4x2')}
 function autTag(z){
-  var t=PRL[autPr(z)];
+  var t=PRL[autPr(z)];var _i=autIds()[z.id];if(_i)t=_i+' '+t;
   if(AINT[z.key])t+='·'+(z.bt||AINT[z.key])+'B·'+autCx(z);
   else if(AMOD[z.key])t+='·'+AMOD[z.key].t.charAt(0)+(z.ch||AMOD[z.key].ch);
   return t;
@@ -2974,6 +3036,9 @@ function openAut(){
   modal('Automação (lista e infraestrutura)',function(b){
     var top=document.createElement('div');top.className='row';
     var sp=selEl([['zigbee','Protocolo padrão: Zigbee'],['wifi','Protocolo padrão: Wi-Fi'],['matter','Protocolo padrão: Matter']],state.elet.apr||'zigbee');sp.style.width='auto';sp.onchange=function(){state.elet.apr=sp.value;save();invalidate();closeModal();openAut()};top.appendChild(sp);b.appendChild(top);
+    var tk=chk('Uma linha por tecla/canal',!!state.elet.autRow);tk.cb.onchange=function(){state.elet.autRow=tk.cb.checked;save();closeModal();openAut()};tk.style.marginTop='8px';b.appendChild(tk);
+    var AT=autTable(!!state.elet.autRow);
+    if(AT.rows.length){var tb='<table style="border-collapse:collapse;font-size:12px;margin-top:8px;width:100%"><tr>'+AT.H.map(function(h){return '<th style="border:1px solid rgba(128,128,128,.5);padding:3px 5px;text-align:left">'+h+'</th>'}).join('')+'</tr>'+AT.rows.map(function(q){return '<tr>'+q.map(function(v,i){return '<td style="border:1px solid rgba(128,128,128,.4);padding:3px 5px'+(i===1?';font-weight:700':'')+'">'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td>'}).join('')+'</tr>'}).join('')+'</table><div style="font-size:12px;color:var(--muted);margin-top:4px">Edite Ambiente, ID e o que cada tecla aciona no painel do símbolo (selecione o interruptor na planta).</div>';var tt=document.createElement('div');tt.style.cssText='overflow-x:auto';tt.innerHTML=tb;b.appendChild(tt)}
     var x='';
     if(!r.total)x='<div style="margin-top:8px;color:var(--warm)">Nenhum item de automação. Use Símbolos → Automação (interruptores, módulos, sensores, fechadura, hub).</div>';
     else{
@@ -2995,7 +3060,7 @@ function openAut(){
     r.warn.forEach(function(m){x+='<div style="color:var(--warm);margin-top:4px">'+m+'</div>'});
     x+='<div style="margin-top:8px"><small style="color:var(--muted)">Todos os interruptores e módulos exigem neutro. Zigbee e Matter (Thread) precisam de coordenador/border router (hub ou Home Assistant). Dispositivos Zigbee alimentados reforçam a malha.</small></div>';
     var t=document.createElement('div');t.style.cssText='font-size:13px;line-height:1.5';t.innerHTML=x;b.appendChild(t);
-  },[{t:'Exportar CSV',cls:'primary',fn:function(){
+  },[{t:'Tabela PDF',cls:'primary',fn:function(){exportAutTable('pdf',!!state.elet.autRow);return false}},{t:'Tabela PNG',fn:function(){exportAutTable('png',!!state.elet.autRow);return false}},{t:'Tabela CSV',fn:function(){var q=autTable(!!state.elet.autRow),o=[q.H.join(';')];q.rows.forEach(function(w){o.push(w.map(function(v){return String(v).replace(/;/g,',')}).join(';'))});saveFile('tabela-automacao.csv','﻿'+o.join('\n'));return false}},{t:'Lista CSV',fn:function(){
     var o=['Item;Detalhe;Protocolo;Qtd'];
     ['sw','md','sn','ot'].forEach(function(g){Object.keys(r[g]).sort().forEach(function(k){var a=k.split('|'),pr=g==='sw'?a[1]:g==='md'?a[2]:a[1],det=g==='sw'?a[0]+' botoes caixa '+a[2]:g==='md'?a[0]+' '+a[1]+' canais':a[2];o.push([g==='sw'?'Interruptor touch':g==='md'?'Modulo '+a[0]:a[0],det,PRN[pr],r[g][k]].join(';'))})});
     saveFile('automacao.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
