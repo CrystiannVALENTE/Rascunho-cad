@@ -578,6 +578,7 @@ S('luz_teto','ele','Ponto de luz (teto)',0.3,0.3,[['c',0,0,0.13],['l',-0.09,-0.0
 S('arandela','ele','Arandela (parede)',0.3,0.3,[['c',0,0.04,0.08],['l',-0.15,-0.06,0.15,-0.06]]);
 S('spot','ele','Spot embutido',0.25,0.25,[['c',0,0,0.11],['C',0,0,0.04]]);
 S('lum_linear','ele','Luminária linear',0.7,0.14,[['r',0,0,0.6,0.1],['l',-0.3,0,0.3,0]]);
+S('dps','ele','DPS (protetor de surtos)',0.3,0.3,[['r',0,0,0.22,0.22],['t','DPS',0,0,0.09]]);
 S('quadro','ele','Quadro elétrico',0.5,0.6,[['r',0,0,0.4,0.5],['t','QD',0,0,0.14]]);
 S('cxpass','ele','Caixa de passagem',0.3,0.3,[['r',0,0,0.26,0.26],['l',-0.13,-0.13,0.13,0.13],['l',-0.13,0.13,0.13,-0.13]]);
 S('carregador_ve','ele','Carregador veicular (wallbox)',0.3,0.3,[['r',0,0,0.22,0.22],['t','EV',0,0,0.13]]);
@@ -2532,7 +2533,9 @@ function calcQuadro(){
     return {id:id,circs:a.map(function(c){return c.n}),ib:ib,In:o.In||In,poles:o.poles||poles,ma:o.ma||30,cls:o.cls||(ev?'A-EV':'A'),ev:ev,ov:Object.keys(o).length>0,fases:Object.keys(phs).sort().join('+')}});
   var Gg=E.drG||{},Ig=Math.max.apply(0,ph)/(E.v||127),DGg=DJ.filter(function(x){return x>=Ig})[0]||100;if(DGg<25)DGg=25;
   var drG={on:Gg.on!==false,ma:Gg.ma||300,cls:Gg.cls||'A',sel:Gg.sel!==false,poles:Gg.poles||(F===3?4:F===2?3:2),In:Gg.In||(DRA.filter(function(x){return x>=DGg})[0]||125),DG:DGg};
-  return {dr:dr,drG:drG,drPer:per,list:list,ph:ph,sem:sem,dm:dm,dmx:dmx,dd:dd,mt:mt,noQD:tp.ducts>0&&!tp.hasQD,drop:dropM,F:F,tot:list.reduce(function(s,c){return s+c.va},0)};
+  var Dp=E.dps||{},dcl=Dp.cls||'II',d1=dcl!=='II',peMin=d1?16:4,
+    dps={on:Dp.on!==false,cls:dcl,uc:Dp.uc||275,ka:Dp.ka||(d1?12.5:20),poles:Dp.poles||(F===3?4:F===2?3:2),prot:Dp.prot||32,pe:Dp.pe||peMin,peMin:peMin,sch:(F===1?'1F+N':F===2?'2F+N':'3F+N')};
+  return {dps:dps,dr:dr,drG:drG,drPer:per,list:list,ph:ph,sem:sem,dm:dm,dmx:dmx,dd:dd,mt:mt,noQD:tp.ducts>0&&!tp.hasQD,drop:dropM,F:F,tot:list.reduce(function(s,c){return s+c.va},0)};
 }
 function fmtVA(v){return Math.round(v).toLocaleString('pt-BR')}
 function fioTxt(c){return (c.v===220&&state.elet.f>=2?'2F':'F')+(c.v===220?'':' N')+' T'+(c.R&&c.R.length?' + '+c.R.map(function(L){return 'R'+L}).join(' '):'')}
@@ -2584,6 +2587,7 @@ function openQuadro(){
   },[{t:'Unifilar PDF',cls:'primary',fn:function(){exportUnifilar('pdf');return false}},{t:'Unifilar PNG',fn:function(){exportUnifilar('png');return false}},{t:'Exportar CSV',fn:function(){
       var o=['Circuito;Tipo;Pontos;VA;V;I(A);Disjuntor(A);Cabo(mm2);Condutores;Comprimento(m);QuedaV(%);Fase;DR'];
       r.list.forEach(function(c){o.push(['C'+c.n,TNAME[c.tipo],c.pts,Math.round(c.va),c.v,c.ib.toFixed(2),c.dj||'',c.sec||'',fioTxt(c),c.L>0?c.L.toFixed(1):'',c.dv!=null?c.dv.toFixed(2):'',c.fase,c.dr?'DR'+c.dr:''].join(';'))});
+      if(r.dps&&r.dps.on)o.push('','DPS;classe '+r.dps.cls+';'+r.dps.sch+';Uc '+r.dps.uc+' V;'+r.dps.ka+' kA;disjuntor '+r.dps.prot+' A;terra '+r.dps.pe+' mm2');
       saveFile('quadro-de-cargas.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
 }
 
@@ -3018,6 +3022,19 @@ function drEditUI(box,r,refresh){
     if(g.ev&&(g.cls==='AC'||g.cls==='A'||g.cls==='F'))w.push('carregador veicular pede classe A-EV (ou B)');
     if(w.length){var wd=document.createElement('div');wd.style.cssText='color:var(--warm);font-size:12px';wd.textContent='DR '+g.id+': '+w.join('; ');wrap.appendChild(wd)}});
   if(!r.dr.length){var e=document.createElement('div');e.style.cssText='color:var(--muted);font-size:12px;margin-top:4px';e.textContent='Sem grupos de DR (nenhum circuito de tomadas/uso específico com circuito).';wrap.appendChild(e)}
+  var P=r.dps;if(P){var h2=document.createElement('div');h2.style.cssText='font-weight:700;margin-top:12px';h2.textContent='DPS (protetor de surtos)';wrap.appendChild(h2);
+    var d2=line(),l2=chk('DPS no quadro (após o DR geral)',P.on);l2.cb.onchange=function(){E.dps=E.dps||{};E.dps.on=l2.cb.checked;save();refresh()};d2.appendChild(l2);wrap.appendChild(d2);
+    if(P.on){var d3=line();function dv(k,v){E.dps=E.dps||{};E.dps[k]=v}
+      d3.appendChild(sel([['I','Classe I (10/350)'],['II','Classe II (8/20)'],['I+II','Classe I+II']],P.cls,function(v){dv('cls',v);delete E.dps.ka;delete E.dps.pe}));
+      d3.appendChild(sel(P.cls==='II'?[['10','In 10 kA'],['20','In 20 kA'],['40','In 40 kA']]:[['6.25','Iimp 6,25 kA'],['12.5','Iimp 12,5 kA'],['25','Iimp 25 kA']],P.ka,function(v){dv('ka',+v)}));
+      d3.appendChild(sel([['175','Uc 175 V'],['275','Uc 275 V'],['385','Uc 385 V']],P.uc,function(v){dv('uc',+v)}));
+      d3.appendChild(sel([['2','1F+N (2P)'],['3','2F+N (3P)'],['4','3F+N (4P)']],P.poles,function(v){dv('poles',+v)}));wrap.appendChild(d3);
+      var d4=line(),t4=document.createElement('span');t4.textContent='Proteção:';d4.appendChild(t4);
+      d4.appendChild(sel([16,25,32,40,63].map(function(x){return [String(x),'Disj. '+x+' A']}),P.prot,function(v){dv('prot',+v)}));
+      var t5=document.createElement('span');t5.textContent='Terra:';d4.appendChild(t5);
+      d4.appendChild(sel([4,6,10,16,25].map(function(x){return [String(x),x+' mm²']}),P.pe,function(v){dv('pe',+v)}));wrap.appendChild(d4);
+      var nt=document.createElement('div');nt.style.cssText='color:var(--muted);font-size:12px;margin-top:4px';nt.textContent='Classe I: entrada com SPDA/rede aérea. Classe II: padrão em quadros. Cabo do DPS ao barramento de terra o mais curto possível (ideal ≤ 0,5 m).';wrap.appendChild(nt);
+      if(P.pe<P.peMin){var wd=document.createElement('div');wd.style.cssText='color:var(--warm);font-size:12px';wd.textContent='DPS: condutor de terra abaixo do mínimo ('+P.peMin+' mm² p/ classe '+P.cls+').';wrap.appendChild(wd)}}}
   box.appendChild(wrap);
 }
 
@@ -3039,6 +3056,10 @@ function unifilarCanvas(r){
   var y0=140;T('REDE',100,y0,16,'center',false,true);L(100,y0+14,100,y0+40,3);c.beginPath();c.moveTo(92,y0+34);c.lineTo(108,y0+34);c.lineTo(100,y0+46);c.closePath();c.fill();
   L(100,y0+46,100,y0+70,2);brk(100,y0+70);T('Disjuntor geral '+DG+' A',124,y0+78,15);
   var GD=r.drG,hasD=r.dr&&r.dr.length;L(100,y0+102,100,y0+140,2);if(GD&&GD.on){c.strokeRect(84,y0+140,32,34);T('DR geral '+GD.ma+' mA'+(GD.sel?' (seletivo S)':'')+' · classe '+GD.cls+' · '+GD.poles+'P · '+GD.In+' A',124,y0+157,15);if(hasD)T('DR por grupo nos circuitos (tracejado abaixo)',124,y0+180,12)}else if(!hasD){c.strokeRect(84,y0+140,32,34);T('DR 30 mA, '+DG+' A',124,y0+157,15);T('(conferir o DR geral/por circuito)',124,y0+176,12)}else{T('DR por grupo (tracejado abaixo)',124,y0+150,14)}
+  var DP=r.dps;if(DP&&DP.on){var yd=y0+200;c.fillStyle='#111';c.beginPath();c.arc(100,yd,4,0,7);c.fill();L(100,yd,140,yd,2);c.strokeRect(140,yd-12,32,24);L(140,yd+12,172,yd-12,2);L(172,yd,222,yd,2);
+    L(222,yd-10,222,yd+10,2.4);L(228,yd-7,228,yd+7,2.4);L(234,yd-4,234,yd+4,2.4);
+    T('DPS classe '+DP.cls+' · '+DP.sch+' · Uc '+DP.uc+' V · '+(DP.cls==='II'?'In '+DP.ka+' kA':'Iimp '+String(DP.ka).replace('.',',')+' kA'),262,yd-4,13);
+    T('Proteção: disj. '+DP.prot+' A · terra '+DP.pe+' mm² (barra PE)',262,yd+14,12)}
   var by=y0+240;L(100,((r.drG&&r.drG.on)||!(r.dr&&r.dr.length))?y0+174:y0+140,100,by,2);
   var lst=r.list.slice().sort(function(a,b){return (a.dr||999)-(b.dr||999)||a.n-b.n}),hasG=r.dr&&r.dr.length;
   var n=r.list.length,x0=240,avail=W-x0-70,sp=Math.max(46,Math.min(110,n?avail/n:110)),xEnd=x0+Math.max(1,n)*sp-sp/2+20;
