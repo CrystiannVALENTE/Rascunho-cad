@@ -580,6 +580,7 @@ S('spot','ele','Spot embutido',0.25,0.25,[['c',0,0,0.11],['C',0,0,0.04]]);
 S('lum_linear','ele','Luminária linear',0.7,0.14,[['r',0,0,0.6,0.1],['l',-0.3,0,0.3,0]]);
 S('quadro','ele','Quadro elétrico',0.5,0.6,[['r',0,0,0.4,0.5],['t','QD',0,0,0.14]]);
 S('cxpass','ele','Caixa de passagem',0.3,0.3,[['r',0,0,0.26,0.26],['l',-0.13,-0.13,0.13,0.13],['l',-0.13,0.13,0.13,-0.13]]);
+S('carregador_ve','ele','Carregador veicular (wallbox)',0.3,0.3,[['r',0,0,0.22,0.22],['t','EV',0,0,0.13]]);
 S('forca','ele','Ponto de força',0.26,0.26,[['c',0,0,0.1],['t','F',0,0,0.13]]);
 S('ventilador','ele','Ventilador de teto',0.6,0.6,[['c',0,0,0.27],['C',0,0,0.04],['l',-0.2,-0.2,0.2,0.2],['l',-0.2,0.2,0.2,-0.2]]);
 S('af','hid','Ponto de água fria',0.28,0.28,[['c',0,0,0.11],['t','AF',0,0,0.1]]);
@@ -1227,6 +1228,7 @@ function renderPanel(){
       if(s.key==='wifi'){var wsd=selEl([['7','Wi-Fi 7'],['6E','Wi-Fi 6E'],['6','Wi-Fi 6'],['5','Wi-Fi 5']],s.std||'7');wsd.onchange=function(){s.std=wsd.value;pushHist();invalidate()};p.appendChild(row('Padrão do access point',wsd))}
       if(s.key.indexOf('cam_')===0){var mps=selEl([['2','2 MP'],['4','4 MP'],['5','5 MP'],['8','8 MP (4K)']],String(s.mp||4));mps.onchange=function(){s.mp=+mps.value;pushHist();invalidate()};p.appendChild(row('Resolução',mps))}
     }
+    if(s.key==='quadro'&&!SKETCH){var qb=document.createElement('div');drEditUI(qb,getQ(),function(){syncPanel();invalidate()});p.appendChild(qb)}
     if(s.key==='rack')p.appendChild(row('Altura do rack (U)',numField(function(){return s.u||12},function(v){if(v>=2&&v<=50)s.u=Math.round(v)})));
     if(s.key==='cxpass'){
       p.appendChild(row('Largura (cm)',numField(function(){return s.cw||15},function(v){if(v>0)s.cw=v})));
@@ -2476,7 +2478,7 @@ function drawDucts(){
 /* ---------- elétrica: circuitos e quadro de cargas ---------- */
 var ELV={tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},
   interr:{t:'cmd'},interr2:{t:'cmd'},interr3:{t:'cmd'},dimmer:{t:'cmd'},luz_teto:{t:'ilu',va:100},arandela:{t:'ilu',va:60},spot:{t:'ilu',va:15},
-  lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},ventilador:{t:'tug',va:100}};
+  lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},carregador_ve:{t:'tue',va:7400,v:220,ev:true},ventilador:{t:'tug',va:100}};
 var CKCOL=['#ff9f5a','#6fd3ff','#9be37c','#e58bff','#ffd75e','#ff7a70','#5fe3c0','#b4a0ff'];
 function cktColor(n){return CKCOL[(n-1)%CKCOL.length]}
 var DJ=[10,16,20,25,32,40,50,63,70,80,90,100],SEC=[1.5,2.5,4,6,10,16,25,35],IZ=[17.5,24,32,41,57,76,101,125];
@@ -2487,7 +2489,7 @@ function calcQuadro(){
     if(z.type!=='sym')return;var d=ELV[z.key];if(!d||d.t==='cmd')return;
     if(!z.ckt){sem++;return}
     var c=cs[z.ckt]||(cs[z.ckt]={n:z.ckt,va:0,pts:0,types:{},v220:false});
-    c.va+=z.va!==undefined?z.va:d.va;c.pts++;c.types[d.t]=(c.types[d.t]||0)+1;if(d.v===220)c.v220=true;
+    c.va+=z.va!==undefined?z.va:d.va;c.pts++;c.types[d.t]=(c.types[d.t]||0)+1;if(d.v===220)c.v220=true;if(d.ev)c.ev=true;
   });
   var dropM=E.drop===undefined?1.5:E.drop,dm={},dmx={},tp=getTopo();
   state.shapes.forEach(function(z){if(z.type!=='duct'||dSis(z)!=='ele')return;var L=ductLen(z);if(z.ckt&&cs[z.ckt])cs[z.ckt].len=(cs[z.ckt].len||0)+L});
@@ -2519,14 +2521,18 @@ function calcQuadro(){
   list.forEach(function(c){var m=drm[c.n];c.drAuto=m===undefined;if(m>0&&m>maxM)maxM=m});
   list.forEach(function(c){var m=drm[c.n],need=c.tipo!=='ilu'||!!E.drIlu;
     if(m===-1)c.dr=0;else if(m>0)c.dr=m;else if(need)auto.push(c);else c.dr=0});
+  var evs=auto.filter(function(c){return c.ev});auto=auto.filter(function(c){return !c.ev});
   auto.sort(function(a,b){return (String(a.fase).indexOf('+')>=0?1:0)-(String(b.fase).indexOf('+')>=0?1:0)||String(a.fase).localeCompare(String(b.fase))||a.n-b.n});
   auto.forEach(function(c,i){c.dr=maxM+1+Math.floor(i/per)});
+  evs.forEach(function(c,i){c.dr=maxM+1+Math.ceil(auto.length/per)+i});
   list.forEach(function(c){if(c.dr>0)(gs[c.dr]||(gs[c.dr]=[])).push(c)});
-  var DRA=[25,40,63,80,100],dr=Object.keys(gs).map(Number).sort(function(a,b){return a-b}).map(function(id){
+  var drg=E.drg||{},DRA=[25,40,63,80,100,125],dr=Object.keys(gs).map(Number).sort(function(a,b){return a-b}).map(function(id){
     var a=gs[id],ib=0,dj=0,phs={},hasN=false;a.forEach(function(c){ib+=c.ib;dj=Math.max(dj,c.dj||0);String(c.fase).split('+').forEach(function(q){phs[q]=1});if(c.v!==220)hasN=true});
-    var np=Object.keys(phs).length,poles=np>=2?4:2,need=Math.max(ib,dj),In=DRA.filter(function(x){return x>=need})[0]||null;
-    return {id:id,circs:a.map(function(c){return c.n}),ib:ib,In:In,poles:poles,fases:Object.keys(phs).sort().join('+')}});
-  return {dr:dr,drPer:per,list:list,ph:ph,sem:sem,dm:dm,dmx:dmx,dd:dd,mt:mt,noQD:tp.ducts>0&&!tp.hasQD,drop:dropM,F:F,tot:list.reduce(function(s,c){return s+c.va},0)};
+    var np=Object.keys(phs).length,poles=np>=2?4:2,need=Math.max(ib,dj),In=DRA.filter(function(x){return x>=need})[0]||null,o=drg[id]||{},ev=a.some(function(c){return c.ev});
+    return {id:id,circs:a.map(function(c){return c.n}),ib:ib,In:o.In||In,poles:o.poles||poles,ma:o.ma||30,cls:o.cls||(ev?'A-EV':'A'),ev:ev,ov:Object.keys(o).length>0,fases:Object.keys(phs).sort().join('+')}});
+  var Gg=E.drG||{},Ig=Math.max.apply(0,ph)/(E.v||127),DGg=DJ.filter(function(x){return x>=Ig})[0]||100;if(DGg<25)DGg=25;
+  var drG={on:Gg.on!==false,ma:Gg.ma||300,cls:Gg.cls||'A',sel:Gg.sel!==false,poles:Gg.poles||(F===3?4:F===2?3:2),In:Gg.In||(DRA.filter(function(x){return x>=DGg})[0]||125),DG:DGg};
+  return {dr:dr,drG:drG,drPer:per,list:list,ph:ph,sem:sem,dm:dm,dmx:dmx,dd:dd,mt:mt,noQD:tp.ducts>0&&!tp.hasQD,drop:dropM,F:F,tot:list.reduce(function(s,c){return s+c.va},0)};
 }
 function fmtVA(v){return Math.round(v).toLocaleString('pt-BR')}
 function fioTxt(c){return (c.v===220&&state.elet.f>=2?'2F':'F')+(c.v===220?'':' N')+' T'+(c.R&&c.R.length?' + '+c.R.map(function(L){return 'R'+L}).join(' '):'')}
@@ -2560,7 +2566,6 @@ function openQuadro(){
     var t=document.createElement('div');t.style.cssText='margin-top:8px;font-size:13px;line-height:1.5';
     var tx='<b>Carga instalada: '+fmtVA(r.tot)+' VA</b><br>';
     r.ph.forEach(function(v,i){tx+='F'+(i+1)+': '+fmtVA(v)+' VA ('+(v/state.elet.v).toFixed(1).replace('.',',')+' A) &nbsp; '});
-    if(r.dr.length){tx+='<br><b>DR 30 mA por grupo:</b>'+r.dr.map(function(g){return '<br>&nbsp;• DR '+g.id+': '+g.circs.map(function(n){return 'C'+n}).join(', ')+' · '+(g.In?g.In+' A':'acima de 100 A')+' · '+g.poles+'P · 30 mA ('+g.fases+'; soma '+g.ib.toFixed(1).replace('.',',')+' A)'}).join('')}
     r.list.forEach(function(c){if(c.tipo!=='ilu'&&!c.dr)tx+='<br><span style="color:var(--warm)">C'+c.n+': tomadas sem DR. A NBR 5410 (5.1.3.2) exige DR de até 30 mA em circuitos de tomadas.</span>'});
     var dk=Object.keys(r.dmx).sort();if(dk.length){tx+='<br>Eletrodutos (planta):'+dk.map(function(k){var a=k.split('|');return '<br>&nbsp;• '+TPN[a[0]]+' Ø'+a[1]+' '+INSN[a[2]]+' = '+r.dmx[k].toFixed(1).replace('.',',')+' m'}).join('')}
     var cxs={};state.shapes.forEach(function(z){if(z.type==='sym'&&z.key==='cxpass'&&vis(z)){var kk=(z.cw||15)+'×'+(z.ch||15);cxs[kk]=(cxs[kk]||0)+1}});
@@ -2574,6 +2579,7 @@ function openQuadro(){
     if(r.sem)tx+='<br><span style="color:var(--warm)">'+r.sem+' ponto(s) sem circuito ficaram fora do quadro.</span>';
     tx+='<br><small style="color:var(--muted)">Premissas: cobre PVC 70 °C, método B1 (eletroduto embutido), 2 condutores carregados (NBR 5410, tab. 36); seção mínima 1,5 mm² (iluminação) e 2,5 mm² (tomadas); disjuntor ≥ corrente do circuito e ≤ capacidade do cabo. Queda de tensão máx. 4% (ρ = 0,0225 Ω·mm²/m, carga no fim do trecho, só calculada com eletroduto ligado ao circuito); agrupamento e a corrente do DR (≥ soma das correntes e do maior disjuntor do grupo, protegido a montante) precisam ser conferidos por você; o DR por grupo segue a regra de circuitos por DR acima.</small>';
     t.innerHTML=tx;b.appendChild(t);
+    drEditUI(b,r,function(){closeModal();openQuadro()});
     b._r=r;
   },[{t:'Unifilar PDF',cls:'primary',fn:function(){exportUnifilar('pdf');return false}},{t:'Unifilar PNG',fn:function(){exportUnifilar('png');return false}},{t:'Exportar CSV',fn:function(){
       var o=['Circuito;Tipo;Pontos;VA;V;I(A);Disjuntor(A);Cabo(mm2);Condutores;Comprimento(m);QuedaV(%);Fase;DR'];
@@ -2991,6 +2997,30 @@ function openAut(){
     saveFile('automacao.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
 }
 
+function drEditUI(box,r,refresh){
+  var E=state.elet;E.drg=E.drg||{};E.drG=E.drG||{};
+  var wrap=document.createElement('div');wrap.style.cssText='margin-top:10px;font-size:13px';
+  var h=document.createElement('div');h.style.fontWeight='700';h.textContent='Dispositivos DR (editáveis)';wrap.appendChild(h);
+  var MA=[['10','10 mA'],['30','30 mA'],['100','100 mA'],['300','300 mA'],['500','500 mA']],MAG=[['100','100 mA'],['300','300 mA'],['500','500 mA']],PO=[['2','2P'],['3','3P'],['4','4P']],CL=[['AC','Classe AC'],['A','Classe A'],['F','Classe F'],['B','Classe B'],['A-EV','Classe A-EV (carregador)']],IN=[25,40,63,80,100,125].map(function(x){return [String(x),x+' A']});
+  function sel(o,v,fn){var e=selEl(o,String(v));e.style.cssText='width:auto;font-size:12px;padding:3px 4px';e.onchange=function(){fn(e.value);save();refresh()};return e}
+  function line(){var d=document.createElement('div');d.style.cssText='display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px';return d}
+  var G=r.drG;
+  if(G){var d0=line(),l0=chk('DR geral (seletivo à montante)',G.on);l0.cb.onchange=function(){E.drG.on=l0.cb.checked;save();refresh()};d0.appendChild(l0);
+    if(G.on){d0.appendChild(sel(MAG,G.ma,function(v){E.drG.ma=+v}));d0.appendChild(sel(CL,G.cls,function(v){E.drG.cls=v}));d0.appendChild(sel(PO,G.poles,function(v){E.drG.poles=+v}));d0.appendChild(sel(IN,G.In,function(v){E.drG.In=+v}));
+      var ls=chk('tipo S (seletivo)',G.sel);ls.cb.onchange=function(){E.drG.sel=ls.cb.checked;save();refresh()};d0.appendChild(ls)}
+    wrap.appendChild(d0)}
+  r.dr.forEach(function(g){var d=line(),lb=document.createElement('span');lb.style.cssText='min-width:96px;font-weight:600';lb.textContent='DR '+g.id+': '+g.circs.map(function(n){return 'C'+n}).join(', ');d.appendChild(lb);
+    function ov(k,v){E.drg[g.id]=E.drg[g.id]||{};E.drg[g.id][k]=v}
+    d.appendChild(sel(MA,g.ma,function(v){ov('ma',+v)}));d.appendChild(sel(CL,g.cls,function(v){ov('cls',v)}));d.appendChild(sel(PO,g.poles,function(v){ov('poles',+v)}));d.appendChild(sel(IN,g.In||125,function(v){ov('In',+v)}));
+    if(g.ov){var rb=document.createElement('button');rb.className='btn mini';rb.textContent='Auto';rb.onclick=function(){delete E.drg[g.id];save();refresh()};d.appendChild(rb)}
+    wrap.appendChild(d);
+    var w=[];if(g.ma>30&&g.circs.some(function(n){var c=r.list.filter(function(q){return q.n===n})[0];return c&&c.tipo!=='ilu'}))w.push('sensibilidade acima de 30 mA em circuito de tomadas (a NBR 5410 pede ≤ 30 mA)');
+    if(g.ev&&(g.cls==='AC'||g.cls==='A'||g.cls==='F'))w.push('carregador veicular pede classe A-EV (ou B)');
+    if(w.length){var wd=document.createElement('div');wd.style.cssText='color:var(--warm);font-size:12px';wd.textContent='DR '+g.id+': '+w.join('; ');wrap.appendChild(wd)}});
+  if(!r.dr.length){var e=document.createElement('div');e.style.cssText='color:var(--muted);font-size:12px;margin-top:4px';e.textContent='Sem grupos de DR (nenhum circuito de tomadas/uso específico com circuito).';wrap.appendChild(e)}
+  box.appendChild(wrap);
+}
+
 /* ---------- diagrama unifilar ---------- */
 function unifilarCanvas(r){
   var PX=6,W=297*PX,H=210*PX,cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
@@ -3008,8 +3038,8 @@ function unifilarCanvas(r){
   /* entrada */
   var y0=140;T('REDE',100,y0,16,'center',false,true);L(100,y0+14,100,y0+40,3);c.beginPath();c.moveTo(92,y0+34);c.lineTo(108,y0+34);c.lineTo(100,y0+46);c.closePath();c.fill();
   L(100,y0+46,100,y0+70,2);brk(100,y0+70);T('Disjuntor geral '+DG+' A',124,y0+78,15);
-  L(100,y0+102,100,y0+140,2);if(!(r.dr&&r.dr.length)){c.strokeRect(84,y0+140,32,34);T('DR 30 mA, '+DG+' A',124,y0+157,15);T('(conferir o DR geral/por circuito)',124,y0+176,12)}else{T('DR 30 mA por grupo (tracejado abaixo)',124,y0+150,14)}
-  var by=y0+240;L(100,(r.dr&&r.dr.length)?y0+140:y0+174,100,by,2);
+  var GD=r.drG,hasD=r.dr&&r.dr.length;L(100,y0+102,100,y0+140,2);if(GD&&GD.on){c.strokeRect(84,y0+140,32,34);T('DR geral '+GD.ma+' mA'+(GD.sel?' (seletivo S)':'')+' · classe '+GD.cls+' · '+GD.poles+'P · '+GD.In+' A',124,y0+157,15);if(hasD)T('DR por grupo nos circuitos (tracejado abaixo)',124,y0+180,12)}else if(!hasD){c.strokeRect(84,y0+140,32,34);T('DR 30 mA, '+DG+' A',124,y0+157,15);T('(conferir o DR geral/por circuito)',124,y0+176,12)}else{T('DR por grupo (tracejado abaixo)',124,y0+150,14)}
+  var by=y0+240;L(100,((r.drG&&r.drG.on)||!(r.dr&&r.dr.length))?y0+174:y0+140,100,by,2);
   var lst=r.list.slice().sort(function(a,b){return (a.dr||999)-(b.dr||999)||a.n-b.n}),hasG=r.dr&&r.dr.length;
   var n=r.list.length,x0=240,avail=W-x0-70,sp=Math.max(46,Math.min(110,n?avail/n:110)),xEnd=x0+Math.max(1,n)*sp-sp/2+20;
   L(100,by,xEnd,by,5);slashes(160,by,Math.min(3,F+1));T((F===1?'F+N+PE':F===2?'2F+N+PE':'3F+N+PE'),180,by-16,14);
@@ -3028,7 +3058,7 @@ function unifilarCanvas(r){
   });
   (r.dr||[]).forEach(function(g){var idx=[];lst.forEach(function(q,i){if(q.dr===g.id)idx.push(i)});if(!idx.length)return;
     var xa=x0+idx[0]*sp-sp*0.45,xb=x0+idx[idx.length-1]*sp+sp*0.45;c.save();c.setLineDash([8,5]);c.lineWidth=2;c.strokeRect(xa,by+74,xb-xa,52);c.setLineDash([]);
-    var lb='DR '+g.id+' · '+(g.In?g.In+' A':'>100 A')+' · 30 mA · '+g.poles+'P',tw=lb.length*7.4+10;c.fillStyle='#fff';c.fillRect(xa+4,by+127,tw,20);c.fillStyle='#111';c.restore();T(lb,xa+8,by+137,13,'left',false,true)});
+    var lb='DR '+g.id+' · '+g.In+' A · '+g.ma+' mA · '+g.poles+'P · cl. '+g.cls,tw=lb.length*7.4+10;c.fillStyle='#fff';c.fillRect(xa+4,by+127,tw,20);c.fillStyle='#111';c.restore();T(lb,xa+8,by+137,13,'left',false,true)});
   if(!n)T('Sem circuitos. Atribua o número do circuito aos pontos na planta.',x0,by+60,18);
   /* carimbo */
   var ty=H-110;c.lineWidth=2;c.strokeRect(40,ty,W-80,80);L(W*0.55,ty,W*0.55,ty+80,1.5);L(W*0.78,ty,W*0.78,ty+80,1.5);
