@@ -189,6 +189,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" id="mQuadro">Quadro de cargas (elétrica)…</button>
         <button class="btn" id="mRede">Rede e CFTV (cabeamento estruturado)…</button>
         <button class="btn" id="mAut">Automação (lista e infraestrutura)…</button>
+        <button class="btn" id="mMemo">Memorial descritivo (geral e por disciplina)…</button>
         <button class="btn" id="mAudio">Lista de canais e cabos (som)…</button>
         <button class="btn" id="exPng">Imagem PNG (vista atual)</button>
         <button class="btn" id="exSvg">Desenho SVG (2D)</button>
@@ -2342,7 +2343,7 @@ function cutUI(){
 }
 $('#cutBtn').addEventListener('click',function(){cutOpen=!cutOpen;cutUI()});
 
-function applyModo(){['mQuadro','mRede','mAut','mAudio'].forEach(function(i){var e=$('#'+i);if(e)e.hidden=SKETCH});$('#mModo').textContent='Modo: '+(SKETCH?'esboço (tablet): sem cálculos':'completo (PC): com cálculos e diagramas');invalidate()}
+function applyModo(){['mQuadro','mRede','mAut','mAudio','mMemo'].forEach(function(i){var e=$('#'+i);if(e)e.hidden=SKETCH});$('#mModo').textContent='Modo: '+(SKETCH?'esboço (tablet): sem cálculos':'completo (PC): com cálculos e diagramas');invalidate()}
 $('#mModo').addEventListener('click',function(){SKETCH=!SKETCH;try{localStorage.setItem('rascunho-modo',SKETCH?'s':'c')}catch(e){}applyModo();toast(SKETCH?'Modo esboço: só desenho e símbolos':'Modo completo: cálculos e diagramas')});
 var uiS=false;try{var u0=localStorage.getItem('rascunho-ui');uiS=u0===null?(window.matchMedia&&matchMedia('(pointer:coarse)').matches):u0==='s'}catch(e){}
 function applyUi(){document.body.classList.toggle('ui-s',uiS);$('#mUi').textContent='Tamanho dos botões: '+(uiS?'pequeno':'normal');if(typeof resize==='function')try{resize()}catch(e){}}
@@ -3065,6 +3066,104 @@ function openAut(){
     ['sw','md','sn','ot'].forEach(function(g){Object.keys(r[g]).sort().forEach(function(k){var a=k.split('|'),pr=g==='sw'?a[1]:g==='md'?a[2]:a[1],det=g==='sw'?a[0]+' botoes caixa '+a[2]:g==='md'?a[0]+' '+a[1]+' canais':a[2];o.push([g==='sw'?'Interruptor touch':g==='md'?'Modulo '+a[0]:a[0],det,PRN[pr],r[g][k]].join(';'))})});
     saveFile('automacao.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
 }
+
+/* ---------- memorial descritivo ---------- */
+var MEMD=[['geral','Geral'],['ele','Elétrica'],['som','Sonorização'],['rede','Rede e CFTV'],['aut','Automação'],['all','Completo']];
+function memoState(){var E=state.elet;E.memo=E.memo||{};E.memo.t=E.memo.t||{};E.memo.info=E.memo.info||{};return E.memo}
+function memoNum(x){return String(x).replace('.',',')}
+function memoInfo(){var m=memoState(),pf={};try{pf=JSON.parse(localStorage.getItem('rascunho-folha-v1'))||{}}catch(e){}
+  return {proj:(curProj().name||'Projeto'),cli:pf.cliente||'',loc:m.info.loc||'',resp:m.info.resp||'',data:new Date().toLocaleDateString('pt-BR')}}
+function memoEleHas(){return state.shapes.some(function(z){return (z.type==='sym'&&ELV[z.key])||(z.type==='duct'&&dSis(z)==='ele')})}
+function memoDuctsTxt(sis,dd){var o={};state.shapes.forEach(function(d){if(d.type!=='duct'||dSis(d)!==sis)return;var dia=ductManual(d)?d.dia:(dd&&dd[d.id])||20,k=dTp(d)+'|'+dia+'|'+dIns(d);o[k]=(o[k]||0)+ductLen(d)});
+  return Object.keys(o).sort().map(function(k){var a=k.split('|');return '- '+TPN[a[0]]+' Ø'+a[1]+' mm, '+INSN[a[2]]+': '+f1(o[k])+' m'})}
+function memoGen(d){
+  var I=memoInfo(),L=[];
+  if(d==='ele'){
+    if(!memoEleHas())return '# MEMORIAL DESCRITIVO — INSTALAÇÕES ELÉTRICAS\n\nSem itens de elétrica no desenho.';
+    var r=getQ(),F=r.F,v=state.elet.v,mx=Math.max.apply(0,r.ph),Ig=mx/v,DG=DJ.filter(function(x){return x>=Ig})[0]||100;if(DG<25)DG=25;
+    L.push('# MEMORIAL DESCRITIVO — INSTALAÇÕES ELÉTRICAS','','## 1. Objeto','Este memorial descreve as instalações elétricas de baixa tensão do projeto '+I.proj+(I.cli?', cliente '+I.cli:'')+', conforme planta, quadro de cargas e diagrama unifilar.','','## 2. Normas de referência','- ABNT NBR 5410 — Instalações elétricas de baixa tensão');
+    if(r.dps&&r.dps.on)L.push('- ABNT NBR 5419 — Proteção contra descargas atmosféricas (referência para o DPS)');
+    L.push('- ABNT NBR 14136 — Plugues e tomadas para uso doméstico e análogo','- ABNT NBR NM 60898 — Disjuntores para proteção de sobrecorrentes','','## 3. Alimentação e quadro de distribuição');
+    L.push('Sistema '+(F===1?'monofásico (F+N)':F===2?'bifásico (2F+N)':'trifásico (3F+N)')+', tensão '+(v===127?'127/220 V':'220 V')+'. Carga instalada de '+Math.round(r.tot).toLocaleString('pt-BR')+' VA em '+r.list.length+' circuito(s). Disjuntor geral de '+DG+' A.');
+    if(F>1)L.push('Distribuição por fase: '+r.ph.map(function(x,i){return 'F'+(i+1)+' '+Math.round(x).toLocaleString('pt-BR')+' VA'}).join(' · ')+'.');
+    var G=r.drG;if(G&&G.on)L.push('DR geral de '+G.ma+' mA'+(G.sel?' (seletivo, tipo S)':'')+', classe '+G.cls+', '+G.poles+' polos, '+G.In+' A, instalado a montante dos grupos.');
+    if(r.dr.length){L.push('DR por grupo de circuitos:');r.dr.forEach(function(g){L.push('- DR '+g.id+': circuitos '+g.circs.map(function(n){return 'C'+n}).join(', ')+' — '+g.ma+' mA, classe '+g.cls+', '+g.poles+' polos, '+g.In+' A')})}
+    var P=r.dps;if(P&&P.on)L.push('DPS classe '+P.cls+', '+P.sch+', Uc '+P.uc+' V, '+(P.cls==='II'?'In '+P.ka:'Iimp '+memoNum(P.ka))+' kA, protegido por disjuntor de '+P.prot+' A, com condutor de aterramento de '+P.pe+' mm² ligado à barra PE.');
+    L.push('','## 4. Circuitos');r.list.slice().sort(function(a,b){return a.n-b.n}).forEach(function(c){L.push('- C'+c.n+' — '+TNAME[c.tipo]+' — '+Math.round(c.va)+' VA — '+c.v+' V — '+c.fase+' — '+(c.sec?memoNum(c.sec)+' mm²':'cabo a definir')+' — disjuntor '+(c.dj?c.dj+' A':'a definir')+(c.dr?' — DR '+c.dr:''))});
+    var dt=memoDuctsTxt('ele',r.dd);L.push('','## 5. Eletrodutos e condutores');
+    if(dt.length){L.push('Eletrodutos previstos na planta:');dt.forEach(function(x){L.push(x)})}else L.push('Eletrodutos conforme planta.');
+    var mk=Object.keys(r.mt).map(Number).sort(function(a,b){return a-b});if(mk.length){L.push('Condutores (somatório por seção, sem sobras):');mk.forEach(function(k){L.push('- '+memoNum(k)+' mm²: '+Math.ceil(r.mt[k])+' m')})}
+    L.push('','## 6. Execução','- Cores dos condutores conforme NBR 5410: neutro azul-claro, proteção (PE) verde ou verde-amarelo, fases em cores distintas das anteriores.','- Emendas somente em caixas de passagem ou de derivação; nunca dentro de eletrodutos.','- Aterramento: todas as massas e os pontos de tomada ligados ao condutor de proteção (PE).','- Os materiais devem ter certificação do INMETRO.','','## 7. Observações','Rascunho de estudo: o dimensionamento deve ser conferido e validado por profissional habilitado antes da execução.');
+  }else if(d==='som'){
+    var a=getAud();if(!a.rx.length)return '# MEMORIAL DESCRITIVO — SONORIZAÇÃO\n\nSem receiver ou mesa de som no desenho.';
+    L.push('# MEMORIAL DESCRITIVO — SONORIZAÇÃO E ÁUDIO','','## 1. Objeto','Descrição do sistema de áudio do projeto '+I.proj+', com amplificação, caixas acústicas, cabeamento e infraestrutura.','','## 2. Equipamentos de amplificação');
+    a.rx.forEach(function(R,i){var nm=(R.s.key==='mesa'?'Mesa de som ':'Receiver ')+(i+1)+(R.s.label?' ('+R.s.label+')':'');
+      L.push('- '+nm+': '+(R.mode==='ht'?'home theater '+R.fmt+', '+R.chans.length+' canais':'sonorização ambiente por zonas, saída '+(R.out?'em linha de '+R.out+' V':'direta')));if(R.s.ent)L.push('  Entradas: '+R.s.ent)});
+    var ns=function(k){return state.shapes.filter(function(z){return z.type==='sym'&&z.key===k}).length};
+    L.push('','## 3. Caixas acústicas e acessórios','- Caixas embutidas: '+ns('cx_embutida'),'- Caixas de sobrepor: '+ns('cx_parede'),'- Subwoofers: '+ns('sub'));
+    if(a.att)L.push('- Atenuadores (controle de volume em parede): '+a.att);if(a.tl)L.push('- Transformadores de linha (um por caixa): '+a.tl);if(a.tt)L.push('- Transformadores de tronco (elevador para linha 70/100 V): '+a.tt);
+    L.push('','## 4. Cabeamento e infraestrutura');var ck=Object.keys(a.cab);if(ck.length){L.push('Cabo de caixa (com 10% de sobra):');ck.forEach(function(k){L.push('- '+memoNum(k)+' mm²: '+Math.ceil(a.cab[k])+' m')})}
+    if(a.rca)L.push('- Cabos RCA/coaxiais: '+Math.ceil(a.rca)+' m');var da=memoDuctsTxt('som',a.dd);if(da.length){L.push('Eletrodutos de som:');da.forEach(function(x){L.push(x)})}
+    L.push('Cabos de áudio devem correr separados dos cabos de força, cruzando-os a 90° quando necessário.','','## 5. Observações','Bitola e distância máxima calculadas conforme a impedância das caixas e a queda de tensão adotada ('+memoNum(a.drop)+'%). Conferir em obra.');
+  }else if(d==='rede'){
+    var n=getNet();if(!n.racks.length&&!Object.keys(n.ids).length)return '# MEMORIAL DESCRITIVO — REDE E CFTV\n\nSem rack nem pontos de rede no desenho.';
+    L.push('# MEMORIAL DESCRITIVO — CABEAMENTO ESTRUTURADO E CFTV','','## 1. Objeto','Descrição do cabeamento estruturado, rede Wi-Fi e sistema de câmeras do projeto '+I.proj+'.','','## 2. Normas de referência','- ABNT NBR 14565 — Cabeamento estruturado para edifícios comerciais e data centers','- ABNT NBR 16415 — Caminhos e espaços para cabeamento estruturado','- ANSI/TIA-568 — Cabeamento de telecomunicações','','## 3. Racks e pontos');
+    n.racks.forEach(function(R,i){var c={};R.pts.forEach(function(p){var k=p.key==='wifi'?'Wi-Fi':p.key==='dados'?'Dados':(p.key==='hub'||p.key==='ha_srv')?'Hub/servidor':'Câmeras';c[k]=(c[k]||0)+1});
+      L.push('- Rack '+(i+1)+(R.s.label?' ('+R.s.label+')':'')+': '+Object.keys(c).map(function(k){return c[k]+' ponto(s) de '+k}).join(', ')+'; altura sugerida '+R.uRec+' U; '+R.pp+' patch panel(s) de 24 portas'+(R.nvr?'; NVR de '+R.nvr+' canais':'')+'.');
+      R.sw.forEach(function(s,j){L.push('  • '+swTxt(s))});if(R.mat&&R.mat.cab)L.push('  • Cabos: '+Object.keys(R.mat.cab).map(function(k){return 'Cat '+k.toUpperCase()+' '+Math.ceil(R.mat.cab[k])+' m'}).join(' · '))});
+    var dr2=memoDuctsTxt('rede',null);if(dr2.length){L.push('','## 4. Infraestrutura','Eletrodutos de rede:');dr2.forEach(function(x){L.push(x)})}
+    L.push('','## 5. Execução','- Comprimento máximo de 90 m por lance permanente (canal de 100 m).','- Todos os cabos identificados nas duas pontas e certificados após a instalação.','- Cabos de dados separados da fiação de força.','','## 6. Observações','Rascunho de estudo: conferir quantidades e a topologia em obra.');
+  }else if(d==='aut'){
+    var u=calcAut();if(!u.total)return '# MEMORIAL DESCRITIVO — AUTOMAÇÃO\n\nSem itens de automação no desenho.';
+    L.push('# MEMORIAL DESCRITIVO — AUTOMAÇÃO RESIDENCIAL','','## 1. Objeto','Descrição do sistema de automação do projeto '+I.proj+': interruptores inteligentes, módulos, sensores e integração.','','## 2. Visão geral','- Interruptores touch (todos com neutro): '+u.nSw,'- Módulos (relé, dimmer, cortina): '+u.nMd,'- Protocolos: '+Object.keys(PRN).filter(function(k){return u.px[k]}).map(function(k){return PRN[k]+' '+u.px[k]}).join(' · '));
+    if(u.hub+u.ha)L.push('- Coordenação: '+(u.ha?u.ha+' servidor(es) Home Assistant':'')+(u.ha&&u.hub?' e ':'')+(u.hub?u.hub+' hub(s)/gateway(s)':'')+' com cabo de dados até o rack.');
+    L.push('- Pontos que exigem neutro na caixa: '+u.neutro);if(u.bat)L.push('- Dispositivos a bateria: '+u.bat+' (prever troca periódica de pilhas)');
+    var rows=autRows().filter(function(q){return q.sw||q.md});if(rows.length){L.push('','## 3. Interruptores e módulos por ambiente');rows.forEach(function(q){L.push('- '+(q.amb||'Sem ambiente')+' — '+q.id+': '+q.cfg+' ('+q.pr+') — '+q.cmds.map(function(c,i){return (i+1)+': '+(c||'—')}).join(' · '))})}
+    var sr=autRows().filter(function(q){return !q.sw&&!q.md});if(sr.length){L.push('','## 4. Sensores e demais dispositivos');sr.forEach(function(q){L.push('- '+(q.amb||'Sem ambiente')+' — '+q.id+': '+q.nome+' ('+q.pr+', '+q.cfg+')'+(q.cmds[0]?' — '+q.cmds[0]:''))})}
+    L.push('','## 5. Observações','Zigbee e Matter exigem coordenador (hub ou Home Assistant). A tabela de comandos acompanha este memorial.');
+  }else if(d==='geral'){
+    var pres=['ele','som','rede','aut'].filter(function(k){return memoHas(k)}),NN={ele:'Instalações elétricas',som:'Sonorização e áudio',rede:'Cabeamento estruturado e CFTV',aut:'Automação residencial'};
+    L.push('# MEMORIAL DESCRITIVO GERAL','','- Projeto: '+I.proj);if(I.cli)L.push('- Cliente: '+I.cli);if(I.loc)L.push('- Local: '+I.loc);if(I.resp)L.push('- Responsável técnico: '+I.resp);L.push('- Data: '+I.data,'','## 1. Objeto','Este memorial apresenta as diretrizes gerais do projeto '+I.proj+' e reúne os memoriais das disciplinas abaixo.','','## 2. Disciplinas contempladas');
+    if(pres.length)pres.forEach(function(k){L.push('- '+NN[k])});else L.push('- Nenhuma disciplina com itens no desenho.');
+    L.push('','## 3. Premissas gerais','- As instalações seguem as normas da ABNT aplicáveis a cada disciplina, citadas nos respectivos memoriais.','- Materiais e equipamentos com certificação do INMETRO, quando aplicável.','- A execução cabe a profissionais habilitados, com a compatibilização das disciplinas feita em obra antes de fechar forros e paredes.','- Qualquer alteração em relação ao projeto deve ser registrada e aprovada pelo responsável técnico.','','## 4. Documentos que acompanham','- Plantas e símbolos do desenho');
+    if(pres.indexOf('ele')>=0)L.push('- Quadro de cargas e diagrama unifilar');if(pres.indexOf('som')>=0)L.push('- Lista de canais e cabos e diagrama de som');if(pres.indexOf('rede')>=0)L.push('- Lista de pontos e diagrama de rede');if(pres.indexOf('aut')>=0)L.push('- Tabela de automação (ambiente, ID, teclas, protocolo)');
+    L.push('','## 5. Observações','Rascunho de estudo gerado a partir do desenho. Conferir as informações antes da execução.');
+  }
+  return L.join('\n');
+}
+function memoHas(k){return k==='ele'?memoEleHas():k==='som'?getAud().rx.length>0:k==='rede'?(getNet().racks.length>0||Object.keys(getNet().ids).length>0):k==='aut'?calcAut().total>0:true}
+function memoText(d){var m=memoState();if(d==='all')return ['geral','ele','som','rede','aut'].filter(memoHas).map(memoText).join('\n\n\f\n\n');return m.t[d]!==undefined?m.t[d]:memoGen(d)}
+function memoHtml(txt,I){
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  var out=[],ul=false;function cl(){if(ul){out.push('</ul>');ul=false}}
+  txt.split('\n').forEach(function(l){
+    if(l==='\f'){cl();out.push('<p style="page-break-before:always"></p>');return}
+    if(/^# /.test(l)){cl();out.push('<h1>'+esc(l.slice(2))+'</h1>')}else if(/^## /.test(l)){cl();out.push('<h2>'+esc(l.slice(3))+'</h2>')}
+    else if(/^\s*[-•] /.test(l)){var sub=/^\s{2,}/.test(l);if(!ul){out.push('<ul>');ul=true}out.push('<li'+(sub?' style="margin-left:18px"':'')+'>'+esc(l.replace(/^\s*[-•] /,''))+'</li>')}
+    else if(!l.trim())cl();else{cl();out.push('<p>'+esc(l)+'</p>')}});cl();
+  return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Memorial descritivo — '+esc(I.proj)+'</title><style>@page{size:A4;margin:2.2cm}body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.45;color:#111}h1{font-size:16pt;margin:18pt 0 8pt}h2{font-size:12.5pt;margin:14pt 0 4pt}p{margin:4pt 0}ul{margin:4pt 0 4pt 18pt;padding:0}li{margin:2pt 0}</style></head><body>'+out.join('\n')+'</body></html>';
+}
+function memoExport(kind,d){
+  var I=memoInfo(),txt=memoText(d),nm=(I.proj.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'projeto')+' memorial '+(MEMD.filter(function(x){return x[0]===d})[0][1].toLowerCase());
+  if(kind==='txt')saveFile(nm+'.txt','﻿'+txt.replace(/\f/g,'\n\n----------\n\n'));
+  else if(kind==='doc')saveFile(nm+'.doc',new Blob(['﻿'+memoHtml(txt,I)],{type:'application/msword'}));
+  else{var fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);var dc=fr.contentWindow.document;dc.open();dc.write(memoHtml(txt,I));dc.close();setTimeout(function(){try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast('Não foi possível imprimir')}setTimeout(function(){fr.remove()},2000)},300)}
+}
+function openMemo(d0){
+  var cur=d0||'geral',m=memoState();
+  modal('Memorial descritivo',function(b){
+    var bar=document.createElement('div');bar.style.cssText='display:flex;flex-wrap:wrap;gap:5px';
+    MEMD.forEach(function(x){var bt=document.createElement('button');bt.className='btn'+(x[0]===cur?' primary':'');bt.textContent=x[1];bt.onclick=function(){closeModal();openMemo(x[0])};bar.appendChild(bt)});b.appendChild(bar);
+    var ir=document.createElement('div');ir.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
+    var l1=inp(m.info.loc,'Local da obra'),l2=inp(m.info.resp,'Responsável técnico (nome, CREA/CAU)');l1.style.width='46%';l2.style.width='46%';
+    l1.oninput=function(){m.info.loc=l1.value;save()};l2.oninput=function(){m.info.resp=l2.value;save()};ir.appendChild(l1);ir.appendChild(l2);b.appendChild(ir);
+    var ta=document.createElement('textarea');ta.className='fld';ta.style.cssText='width:100%;min-height:46vh;margin-top:8px;font-size:13px;line-height:1.45;resize:vertical;box-sizing:border-box';ta.value=memoText(cur);
+    if(cur==='all'){ta.readOnly=true}else ta.oninput=function(){m.t[cur]=ta.value;save()};b.appendChild(ta);
+    var nt=document.createElement('div');nt.style.cssText='font-size:12px;color:var(--muted);margin-top:4px';nt.textContent=cur==='all'?'O completo junta o geral e as disciplinas do desenho, cada uma em uma página. Edite cada aba separadamente.':'Texto gerado a partir do desenho e editável. Linhas com # são títulos e com - são itens.'+(m.t[cur]!==undefined?' (editado)':'');b.appendChild(nt);
+    if(cur!=='all'&&m.t[cur]!==undefined){var rg=document.createElement('button');rg.className='btn';rg.style.marginTop='6px';rg.textContent='Regerar texto automático (descarta a edição)';rg.onclick=function(){delete m.t[cur];save();closeModal();openMemo(cur)};b.appendChild(rg)}
+  },[{t:'Word (.doc)',cls:'primary',fn:function(){memoExport('doc',cur);return false}},{t:'PDF / imprimir',fn:function(){memoExport('pdf',cur);return false}},{t:'Texto (.txt)',fn:function(){memoExport('txt',cur);return false}},{t:'Fechar'}]);
+}
+$('#mMemo').addEventListener('click',function(){closeMenu();openMemo('geral')});
 
 function drEditUI(box,r,refresh){
   var E=state.elet;E.drg=E.drg||{};E.drG=E.drG||{};
