@@ -176,6 +176,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <h4>Desenho</h4>
         <button class="btn" id="mProj">Projetos…</button>
         <button class="btn" id="mLay">Camadas…</button>
+        <button class="btn" id="mModo">Modo: completo (PC)</button>
         <button class="btn" id="mUi">Tamanho dos botões: normal</button>
         <button class="btn" id="mBg">Imagem de fundo…</button>
         <h4>Editar</h4>
@@ -659,7 +660,7 @@ function drawSymOps(c,def,px,py,ppm,rotDeg,color,lw){
   });
 }
 function drawSymShape(s,sel){
-  var _nid=(NETK[s.key])?netId(s):'';if(isAut(s.key))_nid=(_nid?_nid+' ':'')+autTag(s);
+  var _nid='';if(!SKETCH){_nid=(NETK[s.key])?netId(s):'';if(isAut(s.key))_nid=(_nid?_nid+' ':'')+autTag(s)}
   var def=SYMD[s.key];if(!def)return;
   var c=toS(s.a.x,s.a.y),sc=s.sc||1,ppm=state.view.s*sc,col=sel?C.accent:(s.color||SYMC[def.cat]);
   drawSymOps(ctx,def,c[0],c[1],ppm,s.rot||0,col,sel?2.2:1.6);
@@ -2329,9 +2330,11 @@ function cutUI(){
 }
 $('#cutBtn').addEventListener('click',function(){cutOpen=!cutOpen;cutUI()});
 
+function applyModo(){['mQuadro','mRede','mAut','mAudio'].forEach(function(i){var e=$('#'+i);if(e)e.hidden=SKETCH});$('#mModo').textContent='Modo: '+(SKETCH?'esboço (tablet): sem cálculos':'completo (PC): com cálculos e diagramas');invalidate()}
+$('#mModo').addEventListener('click',function(){SKETCH=!SKETCH;try{localStorage.setItem('rascunho-modo',SKETCH?'s':'c')}catch(e){}applyModo();toast(SKETCH?'Modo esboço: só desenho e símbolos':'Modo completo: cálculos e diagramas')});
 var uiS=false;try{var u0=localStorage.getItem('rascunho-ui');uiS=u0===null?(window.matchMedia&&matchMedia('(pointer:coarse)').matches):u0==='s'}catch(e){}
 function applyUi(){document.body.classList.toggle('ui-s',uiS);$('#mUi').textContent='Tamanho dos botões: '+(uiS?'pequeno':'normal');if(typeof resize==='function')try{resize()}catch(e){}}
-$('#mUi').addEventListener('click',function(){uiS=!uiS;try{localStorage.setItem('rascunho-ui',uiS?'s':'n')}catch(e){}applyUi()});applyUi();
+$('#mUi').addEventListener('click',function(){uiS=!uiS;try{localStorage.setItem('rascunho-ui',uiS?'s':'n')}catch(e){}applyUi()});applyUi();applyModo();
 
 
 
@@ -2408,6 +2411,7 @@ function buildTopo(){
 }
 var COD={1.5:3.0,2.5:3.7,4:4.3,6:4.9,10:6.4,16:8.0,25:10,35:11.5};
 var EDR=[[20,16],[25,21],[32,27],[40,35],[50,44],[60,53],[75,66],[85,75],[110,100]],EDC=[[20,16],[25,21],[32,27],[40,35],[50,44]];
+var SKETCH=false;try{var m0=localStorage.getItem('rascunho-modo');SKETCH=m0===null?(window.matchMedia&&matchMedia('(pointer:coarse)').matches):m0==='s'}catch(e){}
 var DDEF={tp:'cor',ins:'pe',sis:'ele'},SISN={ele:'Elétrica',som:'Sonorização',rede:'Rede e CFTV',aut:'Automação'},SISC={ele:'#c8a060',som:'#a78bfa',rede:'#34d399',aut:'#f472b6'};
 function dSis(d){return d.sis||'ele'}
 var DDEFX=0,INSN={pe:'embutido na parede',pa:'aparente na parede',so:'embutido no solo/piso',ae:'aéreo (teto/forro)'},TPN={cor:'Corrugado',rig:'Rígido PVC'};
@@ -2425,9 +2429,10 @@ function ductSuggestWith(d,tp,sec){
 }
 var QC=null,QCK='';
 function getQ(){getTopo();var k=TOPOSIG+'#'+JSON.stringify(state.elet);if(!QC||QCK!==k){QC=calcQuadro();QCK=k}return QC}
-function ductDia(d){if(dSis(d)!=='ele'){if(ductManual(d))return d.dia;return (dSis(d)==='rede'?getNet():getAud()).dd[d.id]||20}var q=getQ();return (q.dd&&q.dd[d.id])||20}
+function ductDia(d){if(SKETCH)return d.dia>0?d.dia:20;if(dSis(d)!=='ele'){if(ductManual(d))return d.dia;return (dSis(d)==='rede'?getNet():getAud()).dd[d.id]||20}var q=getQ();return (q.dd&&q.dd[d.id])||20}
 function ductManual(d){return d.dia>0&&(d.diaSet||d.dia!==20)}
 function ductSuggest(d){
+  if(SKETCH)return null;
   if(dSis(d)!=='ele'){var g=(dSis(d)==='rede'?getNet():getAud()).sug[d.id];if(!g)return null;return {dia:g.dia,txt:g.txt+' → Ø'+g.dia+' mm (ocupação até 40%)'+(g.over?' ⚠ passa do máximo; use rígido maior':'')}}
   var q=getQ(),sec={};q.list.forEach(function(c){sec[c.n]=c.sec||2.5});
   var sg=ductSuggestWith(d,getTopo(),sec);if(!sg)return null;
