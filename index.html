@@ -186,6 +186,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" id="mSheet">Folha para imprimir (PDF ou PNG)…</button>
         <button class="btn" id="cnt">Contar símbolos, vãos e áreas</button>
         <button class="btn" id="mQuadro">Quadro de cargas (elétrica)…</button>
+        <button class="btn" id="mAudio">Lista de canais e cabos (som)…</button>
         <button class="btn" id="exPng">Imagem PNG (vista atual)</button>
         <button class="btn" id="exSvg">Desenho SVG (2D)</button>
         <button class="btn" id="exDxf">DXF para CAD (salvo como .txt)</button>
@@ -200,6 +201,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
       </div>
       <div class="sheet" id="flBar" hidden>
         <div class="sbar"><span id="flInfo">Toque dentro de uma sala fechada</span><span class="spacer"></span>
+          <select class="fld" id="dSis" hidden style="width:auto" aria-label="Sistema"><option value="ele">Elétrica</option><option value="som">Sonorização</option></select>
           <select class="fld" id="dTp" hidden style="width:auto" aria-label="Tipo do eletroduto"><option value="cor">Corrugado (flexível)</option><option value="rig">Rígido PVC</option></select>
           <select class="fld" id="dIns" hidden style="width:auto" aria-label="Instalação"><option value="pe">Embutido na parede</option><option value="pa">Aparente na parede</option><option value="so">Embutido no solo/piso</option><option value="ae">Aéreo (teto/forro)</option></select>
           <button class="btn" id="flMode" aria-pressed="true">Automático</button>
@@ -597,8 +599,9 @@ S('ponto_ac','cli','Ponto elétrico do ar',0.28,0.28,[['c',0,0,0.11],['t','AC',0
 S('exaustor','cli','Exaustor',0.5,0.5,[['c',0,0,0.22],['C',0,0,0.04],['l',-0.15,-0.15,0.15,0.15],['l',-0.15,0.15,0.15,-0.15]]);
 S('grelha','cli','Grelha / difusor',0.35,0.35,[['r',0,0,0.3,0.3],['l',-0.15,-0.15,0.15,0.15],['l',-0.15,0.15,0.15,-0.15]]);
 S('cx_embutida','av','Caixa de som embutida',0.28,0.28,[['c',0,0,0.12],['c',0,0,0.06],['C',0,0,0.02]]);
-S('cx_parede','av','Caixa de som (parede)',0.26,0.4,[['r',0,0,0.2,0.34],['c',0,0.07,0.06],['c',0,-0.07,0.045]]);
+S('cx_parede','av','Caixa de som (sobrepor)',0.26,0.4,[['r',0,0,0.2,0.34],['c',0,0.07,0.06],['c',0,-0.07,0.045]]);
 S('sub','av','Subwoofer',0.45,0.45,[['r',0,0,0.4,0.4],['c',0,0,0.15],['c',0,0,0.06]]);
+S('receiver','av','Receiver / amplificador',0.5,0.3,[['r',0,0,0.44,0.24],['c',-0.14,0,0.06],['c',0.14,0,0.06],['t','AV',0,0,0.1]]);
 S('tv','av','Ponto de TV',0.6,0.25,[['r',0,0,0.5,0.08],['t','TV',0,0.1,0.1]]);
 S('hdmi','av','Ponto HDMI',0.24,0.24,[['r',0,0,0.18,0.18],['t','H',0,0,0.11]]);
 S('dados','av','Ponto de dados',0.3,0.28,[['g',-0.14,0.11,0.14,0.11,0,-0.13],['t','D',0,0.03,0.09]]);
@@ -649,6 +652,7 @@ function drawSymShape(s,sel){
   if(s.key==='cxpass'&&((s.cw||15)!==15||(s.ch||15)!==15)&&!s.label){ctx.font='600 10px "IBM Plex Mono",monospace';ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((s.cw||15)+'×'+(s.ch||15),c[0],c[1]+rad+3)}
   if(s.label){ctx.font='500 11px "IBM Plex Sans",sans-serif';ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(s.label,c[0],c[1]+rad+4)}
   if(s.ckt&&ELV[s.key]){var cc=cktColor(s.ckt);ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle=C.bg;var tg='C'+s.ckt+(s.cmd?' '+s.cmd:'');ctx.strokeText(tg,c[0]+rad*0.7,c[1]-rad*0.5);ctx.fillStyle=cc;ctx.fillText(tg,c[0]+rad*0.7,c[1]-rad*0.5)}
+  if((SPK[s.key]&&s.ch)||s.key==='receiver'){var tg2=s.key==='receiver'?(s.fmt||'5.1'):s.ch;ctx.font='700 11px "IBM Plex Mono",monospace';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(tg2,c[0]+rad*0.7,c[1]-rad*0.5);ctx.fillStyle=SYMC.av;ctx.fillText(tg2,c[0]+rad*0.7,c[1]-rad*0.5)}
   if(sel){ctx.save();ctx.strokeStyle=C.accent;ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.strokeRect(c[0]-rad-4,c[1]-rad-4,rad*2+8,rad*2+8);ctx.restore()}
 }
 function symDist(s,w,tol){
@@ -1150,7 +1154,8 @@ function renderPanel(){
     sel.onchange=function(){s.mode=sel.value;pushHist();invalidate()};p.appendChild(row('Em 3D',sel));
   }
   if(s.type==='duct'){
-    p.appendChild(row('Circuito (opcional; ligado ao quadro é automático)',numField(function(){return s.ckt||0},function(v){s.ckt=v>0?Math.round(v):undefined})));
+    var ssel=selEl([['ele','Elétrica'],['som','Sonorização']],dSis(s));ssel.onchange=function(){s.sis=ssel.value;if(s.sis!=='ele')delete s.ckt;pushHist();syncPanel();invalidate()};p.appendChild(row('Sistema',ssel));
+    if(dSis(s)==='ele')p.appendChild(row('Circuito (opcional; ligado ao quadro é automático)',numField(function(){return s.ckt||0},function(v){s.ckt=v>0?Math.round(v):undefined})));
     p.appendChild(row(ductManual(s)?'Diâmetro (mm) — manual':'Diâmetro (mm) — automático',numField(function(){return ductDia(s)},function(v){if(v>0){s.dia=v;s.diaSet=true}})));
     var tsel=selEl([['cor','Corrugado (flexível)'],['rig','Rígido PVC']],dTp(s));tsel.onchange=function(){s.tp=tsel.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Tipo',tsel));
     var isel=selEl([['pe','Embutido na parede'],['pa','Aparente na parede'],['so','Embutido no solo/piso'],['ae','Aéreo (teto/forro)']],dIns(s));isel.onchange=function(){s.ins=isel.value;s.tp=insTp(s.ins);pushHist();syncPanel();invalidate()};p.appendChild(row('Instalação',isel));
@@ -1168,6 +1173,16 @@ function renderPanel(){
     p.appendChild(row('Giro (graus)',numField(function(){return s.rot||0},function(v){s.rot=v%360})));
     var rb=document.createElement('div');rb.className='nudge';
     [['↺ 90°',-90],['↻ 90°',90]].forEach(function(k){var b=document.createElement('button');b.className='btn';b.style.flex='1';b.textContent=k[0];b.onclick=function(){s.rot=((s.rot||0)+k[1]+360)%360;pushHist();syncPanel();invalidate()};rb.appendChild(b)});p.appendChild(rb);
+    if(s.key==='receiver'){
+      var fs=selEl(FMTS.map(function(x){return [x,x]}),s.fmt||'5.1');fs.onchange=function(){s.fmt=fs.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Formato (canais)',fs));
+    }
+    if(SPK[s.key]){
+      var rr=rxFor(s),cl=rr?chanList(rr.fmt||'5.1'):Object.keys(CHN),co=[['','— sem canal']].concat(cl.map(function(c){return [c,c+' · '+CHN[c]]}));
+      if(s.ch&&cl.indexOf(s.ch)<0)co.push([s.ch,s.ch+' (fora do formato)']);
+      var cs2=selEl(co,s.ch||'');cs2.onchange=function(){s.ch=cs2.value||undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Canal',cs2));
+      var rl=state.shapes.filter(function(z){return z.type==='sym'&&z.key==='receiver'});
+      if(rl.length>1){var ro=[['','Automático (mais próximo)']].concat(rl.map(function(z,i){return [String(z.id),'Receiver '+(i+1)+(z.label?' · '+z.label:'')]}));var rs=selEl(ro,s.rx?String(s.rx):'');rs.onchange=function(){s.rx=rs.value?+rs.value:undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Receiver',rs))}
+    }
     if(s.key==='cxpass'){
       p.appendChild(row('Largura (cm)',numField(function(){return s.cw||15},function(v){if(v>0)s.cw=v})));
       p.appendChild(row('Altura (cm)',numField(function(){return s.ch||15},function(v){if(v>0)s.ch=v})));
@@ -1545,7 +1560,7 @@ var LAYERS=[['dim','Cotas'],['text','Textos'],['ele','Símbolos: elétrica'],['h
 function layerOn(k){return state.layers[k]!==false}
 function vis(s){
   if(s.type==='dim')return layerOn('dim');
-  if(s.type==='duct')return layerOn('ele');
+  if(s.type==='duct')return layerOn(dSis(s)==='ele'?'ele':'av');
   if(s.type==='text')return layerOn('text');
   if(s.type==='sym'){var d=SYMD[s.key];return !d||layerOn(d.cat)}
   return true;
@@ -2078,7 +2093,7 @@ function drawFloorDraft(){
   f.pts.forEach(function(z){var c=toS(z.x,z.y);ctx.beginPath();ctx.arc(c[0],c[1],4,0,7);ctx.fill()});ctx.restore();
 }
 function flBarUpd(){
-  var b=$('#flBar');if(!b)return;var on=(state.tool==='floor'||state.tool==='duct')&&state.mode==='2d';b.hidden=!on;if(!on)return;var dc=state.tool==='duct';$('#flMode').hidden=dc;$('#dTp').hidden=!dc;$('#dIns').hidden=!dc;$('#dTp').value=DDEF.tp;$('#dIns').value=DDEF.ins;
+  var b=$('#flBar');if(!b)return;var on=(state.tool==='floor'||state.tool==='duct')&&state.mode==='2d';b.hidden=!on;if(!on)return;var dc=state.tool==='duct';$('#flMode').hidden=dc;$('#dTp').hidden=!dc;$('#dSis').hidden=!dc;$('#dSis').value=DDEF.sis;$('#dIns').hidden=!dc;$('#dTp').value=DDEF.tp;$('#dIns').value=DDEF.ins;
   var f=state.fl,n=f?f.pts.length:0;
   $('#flMode').setAttribute('aria-pressed',String(state.floorAuto));$('#flMode').textContent=state.floorAuto?'Automático':'Manual';
   $('#flInfo').textContent=n?('Piso: '+n+' ponto'+(n>1?'s':'')+(n>=3?'. Toque no primeiro ponto ou em Concluir':'')):(state.floorAuto?'Toque dentro de uma sala fechada (ou marque pontos fora das salas)':'Toque os cantos do piso');
@@ -2173,6 +2188,7 @@ function roomPolyAt(w){
   return R.map(function(p){return {x:+(x0+p.x*res).toFixed(3),y:+(y1-p.y*res).toFixed(3)}});
 }
 $('#dIns').addEventListener('change',function(){DDEF.ins=this.value;DDEF.tp=insTp(this.value);flBarUpd()});
+$('#dSis').addEventListener('change',function(){DDEF.sis=this.value});
 $('#dTp').addEventListener('change',function(){DDEF.tp=this.value});
 $('#flMode').addEventListener('click',function(){state.floorAuto=!state.floorAuto;flBarUpd()});
 $('#flUndo').addEventListener('click',function(){var f=state.fl;if(f&&f.pts.length){f.pts.pop();flBarUpd();invalidate()}});
@@ -2279,7 +2295,7 @@ $('#mUi').addEventListener('click',function(){uiS=!uiS;try{localStorage.setItem(
 var TOPO=null,TOPOSIG='';
 function cmdL(z){var t=String(z.cmd||'').toLowerCase().replace(/[^a-z0-9,;\s]/g,'').split(/[,;\s]+/).filter(Boolean);if(t.length===1&&/^[a-z]{2,}$/.test(t[0]))t=t[0].split('');return t.filter(function(v,i){return t.indexOf(v)===i})}
 function topoSig(){
-  return state.shapes.filter(function(z){return z.type==='duct'||(z.type==='sym'&&(ELV[z.key]||z.key==='quadro'))}).map(function(z){
+  return state.shapes.filter(function(z){return (z.type==='duct'&&dSis(z)==='ele')||(z.type==='sym'&&(ELV[z.key]||z.key==='quadro'))}).map(function(z){
     return z.type==='duct'?('d'+z.id+':'+(z.dia||0)+(z.diaSet?'m':'')+dTp(z)+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+':'+z.a.x+','+z.a.y+':'+(z.ckt||0)+(z.cmd||'')+(z.va===undefined?'':z.va))}).join('|');
 }
 function getTopo(){var sg=topoSig();if(sg!==TOPOSIG||!TOPO){TOPOSIG=sg;TOPO=buildTopo()}return TOPO}
@@ -2289,7 +2305,7 @@ function buildTopo(){
     var b=-1,bd=tol;for(var i=0;i<nodes.length;i++){var d=hyp(nodes[i].x-p.x,nodes[i].y-p.y);if(d<bd){bd=d;b=i}}
     if(b>=0||!create)return b;nodes.push({x:p.x,y:p.y});return nodes.length-1;
   }
-  var ducts=state.shapes.filter(function(z){return z.type==='duct'}),syms=state.shapes.filter(function(z){return z.type==='sym'&&(ELV[z.key]||z.key==='quadro')});
+  var ducts=state.shapes.filter(function(z){return z.type==='duct'&&dSis(z)==='ele'}),syms=state.shapes.filter(function(z){return z.type==='sym'&&(ELV[z.key]||z.key==='quadro')});
   if(!ducts.length)return {ok:false,hasQD:false,pieces:[],circ:{},ducts:0};
   var ends=[];
   ducts.forEach(function(d){var q=fpts(d),prev=-1;q.forEach(function(pt,i){var n=getNode(pt,true,TOL);if(prev>=0&&prev!==n)edges.push({a:prev,b:n,duct:d.id,len:hyp(pt.x-q[i-1].x,pt.y-q[i-1].y)});prev=n});ends.push(getNode(q[0],false,TOL));ends.push(getNode(q[q.length-1],false,TOL))});
@@ -2348,7 +2364,9 @@ function buildTopo(){
 }
 var COD={1.5:3.0,2.5:3.7,4:4.3,6:4.9,10:6.4,16:8.0,25:10,35:11.5};
 var EDR=[[20,16],[25,21],[32,27],[40,35],[50,44],[60,53],[75,66],[85,75],[110,100]],EDC=[[20,16],[25,21],[32,27],[40,35],[50,44]];
-var DDEF={tp:'cor',ins:'pe'},INSN={pe:'embutido na parede',pa:'aparente na parede',so:'embutido no solo/piso',ae:'aéreo (teto/forro)'},TPN={cor:'Corrugado',rig:'Rígido PVC'};
+var DDEF={tp:'cor',ins:'pe',sis:'ele'},SISN={ele:'Elétrica',som:'Sonorização'},SISC={ele:'#c8a060',som:'#a78bfa'};
+function dSis(d){return d.sis||'ele'}
+var DDEFX=0,INSN={pe:'embutido na parede',pa:'aparente na parede',so:'embutido no solo/piso',ae:'aéreo (teto/forro)'},TPN={cor:'Corrugado',rig:'Rígido PVC'};
 function insTp(i){return (i==='pa'||i==='ae')?'rig':'cor'}
 function dIns(d){return d.ins||'pe'}
 function dTp(d){return d.tp||insTp(dIns(d))}
@@ -2363,9 +2381,10 @@ function ductSuggestWith(d,tp,sec){
 }
 var QC=null,QCK='';
 function getQ(){getTopo();var k=TOPOSIG+'#'+JSON.stringify(state.elet);if(!QC||QCK!==k){QC=calcQuadro();QCK=k}return QC}
-function ductDia(d){var q=getQ();return (q.dd&&q.dd[d.id])||20}
+function ductDia(d){if(dSis(d)!=='ele'){if(ductManual(d))return d.dia;return getAud().dd[d.id]||20}var q=getQ();return (q.dd&&q.dd[d.id])||20}
 function ductManual(d){return d.dia>0&&(d.diaSet||d.dia!==20)}
 function ductSuggest(d){
+  if(dSis(d)!=='ele'){var g=getAud().sug[d.id];if(!g)return null;return {dia:g.dia,txt:g.txt+' → Ø'+g.dia+' mm (ocupação até 40%)'+(g.over?' ⚠ passa do máximo; use rígido maior':'')}}
   var q=getQ(),sec={};q.list.forEach(function(c){sec[c.n]=c.sec||2.5});
   var sg=ductSuggestWith(d,getTopo(),sec);if(!sg)return null;
   sg.txt=sg.txt+' → Ø'+sg.dia+' mm (ocupação até 40%)'+(sg.over?' ⚠ passa do máximo do '+TPN[dTp(d)].toLowerCase()+'; divida os circuitos ou use rígido maior':'');return sg;
@@ -2390,17 +2409,17 @@ function addDuct(q){
   var a=q[0],ck;
   var near=function(pt){var best=null,bd=0.35;state.shapes.forEach(function(z){if(z.type==='sym'&&z.ckt&&ELV[z.key]){var d=Math.hypot(z.a.x-pt.x,z.a.y-pt.y);if(d<bd){bd=d;best=z.ckt}}});return best};
   ck=near(q[q.length-1])||near(q[0]);
-  state.shapes.push({id:state.nextId++,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),ckt:ck||undefined,tp:DDEF.tp,ins:DDEF.ins,h:0,t:0});
+  state.shapes.push({id:state.nextId++,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),ckt:DDEF.sis==='ele'?(ck||undefined):undefined,sis:DDEF.sis,tp:DDEF.tp,ins:DDEF.ins,h:0,t:0});
   pushHist();invalidate();
 }
 function drawDucts(){
   state.shapes.forEach(function(d){
-    if(d.type!=='duct'||!vis(d))return;var q=fpts(d),sel=isSel(d.id),col=sel?C.accent:(d.ckt?cktColor(d.ckt):'#c8a060');
+    if(d.type!=='duct'||!vis(d))return;var q=fpts(d),sel=isSel(d.id),col=sel?C.accent:(dSis(d)!=='ele'?SISC[dSis(d)]:d.ckt?cktColor(d.ckt):'#c8a060');
     ctx.save();ctx.strokeStyle=col;ctx.lineWidth=(sel?3:2)*Math.min(1.6,Math.max(0.7,ductDia(d)/20));ctx.setLineDash(({pe:[10,4],pa:[],so:[14,3,3,3],ae:[3,4]})[dIns(d)]);ctx.lineJoin='round';ctx.beginPath();
     q.forEach(function(z,i){var c=toS(z.x,z.y);if(i)ctx.lineTo(c[0],c[1]);else ctx.moveTo(c[0],c[1])});ctx.stroke();ctx.setLineDash([]);
     var bi=0,bl=0;for(var i=0;i<q.length-1;i++){var l=Math.hypot(q[i+1].x-q[i].x,q[i+1].y-q[i].y);if(l>bl){bl=l;bi=i}}
     if(q.length>1&&bl*state.view.s>46){var m=toS((q[bi].x+q[bi+1].x)/2,(q[bi].y+q[bi+1].y)/2);
-      ctx.font='600 10.5px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='bottom';var tx=(d.ckt?'C'+d.ckt+' ':'')+'Ø'+ductDia(d)+((dTp(d)!=='cor'||dIns(d)!=='pe')?' '+(dTp(d)==='cor'?'cor':'rig')+'·'+({pe:'emb',pa:'apar',so:'solo',ae:'aér'})[dIns(d)]:'');
+      ctx.font='600 10.5px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='bottom';var tx=(d.ckt?'C'+d.ckt+' ':'')+(dSis(d)==='som'?'SOM ':'')+'Ø'+ductDia(d)+((dTp(d)!=='cor'||dIns(d)!=='pe')?' '+(dTp(d)==='cor'?'cor':'rig')+'·'+({pe:'emb',pa:'apar',so:'solo',ae:'aér'})[dIns(d)]:'');
       ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(tx,m[0],m[1]-3);ctx.fillStyle=col;ctx.fillText(tx,m[0],m[1]-3)}
     ctx.restore();
   });
@@ -2422,7 +2441,7 @@ function calcQuadro(){
     c.va+=z.va!==undefined?z.va:d.va;c.pts++;c.types[d.t]=(c.types[d.t]||0)+1;if(d.v===220)c.v220=true;
   });
   var dropM=E.drop===undefined?1.5:E.drop,dm={},dmx={},tp=getTopo();
-  state.shapes.forEach(function(z){if(z.type!=='duct')return;var L=ductLen(z);if(z.ckt&&cs[z.ckt])cs[z.ckt].len=(cs[z.ckt].len||0)+L});
+  state.shapes.forEach(function(z){if(z.type!=='duct'||dSis(z)!=='ele')return;var L=ductLen(z);if(z.ckt&&cs[z.ckt])cs[z.ckt].len=(cs[z.ckt].len||0)+L});
   var list=Object.keys(cs).map(function(k){return cs[k]}).sort(function(a,b){return a.n-b.n});
   var F=Math.max(1,Math.min(3,E.f)),ph=[];for(var i=0;i<F;i++)ph.push(0);
   list.forEach(function(c){
@@ -2439,7 +2458,7 @@ function calcQuadro(){
     c.sec=sec;c.dv=si0>=0?dv(si0):null;c.R=ti?ti.R:[];c.hasCmd=ti?ti.hasCmd:false;
   });
   var secm={};list.forEach(function(c){secm[c.n]=c.sec||2.5});var dd={};
-  state.shapes.forEach(function(z){if(z.type!=='duct')return;var sg=ductSuggestWith(z,tp,secm);dd[z.id]=ductManual(z)?z.dia:(sg?sg.dia:20);dm[dd[z.id]]=(dm[dd[z.id]]||0)+ductLen(z);var kx=dTp(z)+'|'+dd[z.id]+'|'+dIns(z);dmx[kx]=(dmx[kx]||0)+ductLen(z)});
+  state.shapes.forEach(function(z){if(z.type!=='duct'||dSis(z)!=='ele')return;var sg=ductSuggestWith(z,tp,secm);dd[z.id]=ductManual(z)?z.dia:(sg?sg.dia:20);dm[dd[z.id]]=(dm[dd[z.id]]||0)+ductLen(z);var kx=dTp(z)+'|'+dd[z.id]+'|'+dIns(z);dmx[kx]=(dmx[kx]||0)+ductLen(z)});
   var mt={};list.forEach(function(c){if(c.sec&&c.cm>0)mt[c.sec]=(mt[c.sec]||0)+c.cm});
   var ord=list.slice().sort(function(a,b){return b.va-a.va});
   ord.forEach(function(c){
@@ -2493,6 +2512,118 @@ function openQuadro(){
       saveFile('quadro-de-cargas.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
 }
 
+/* ---------- sonorização: canais, caixas e cabos ---------- */
+var CHN={L:'Frontal esquerdo',R:'Frontal direito',C:'Central',SL:'Surround esquerdo',SR:'Surround direito',SBL:'Surround traseiro esq.',SBR:'Surround traseiro dir.',FWL:'Frontal largo esq.',FWR:'Frontal largo dir.',SW:'Subwoofer',SW1:'Subwoofer 1',SW2:'Subwoofer 2',TFL:'Altura frontal esq.',TFR:'Altura frontal dir.',TML:'Altura meio esq.',TMR:'Altura meio dir.',TRL:'Altura traseira esq.',TRR:'Altura traseira dir.'};
+var SPK={cx_embutida:'Embutida',cx_parede:'Sobrepor',sub:'Subwoofer'};
+var FMTS=['2.0','2.1','3.1','5.1','5.2','5.1.2','5.2.2','5.1.4','5.2.4','7.1','7.2','7.1.2','7.2.2','7.1.4','7.2.4','9.1.4','9.2.6'];
+function chanList(fmt){
+  var p=String(fmt).split('.').map(Number),a=p[0]||2,b=p[1]||0,c=p[2]||0,o=['L','R'];
+  if(a>=3)o.push('C');if(a>=5)o.push('SL','SR');if(a>=7)o.push('SBL','SBR');if(a>=9)o.push('FWL','FWR');
+  if(b===1)o.push('SW');else if(b>=2)o.push('SW1','SW2');
+  if(c===2)o.push('TML','TMR');else if(c===4)o.push('TFL','TFR','TRL','TRR');else if(c>=6)o.push('TFL','TFR','TML','TMR','TRL','TRR');
+  return o;
+}
+function rxFor(sp){
+  var rl=state.shapes.filter(function(z){return z.type==='sym'&&z.key==='receiver'});if(!rl.length)return null;
+  if(sp.rx){for(var i=0;i<rl.length;i++)if(rl[i].id===sp.rx)return rl[i]}
+  var b=null,bd=Infinity;rl.forEach(function(r){var d=Math.hypot(r.a.x-sp.a.x,r.a.y-sp.a.y);if(d<bd){bd=d;b=r}});return b;
+}
+function sysNet(sis){
+  var TOL=0.18,nodes=[],edges=[],hyp=Math.hypot;
+  function gn(p,create,tol){var b=-1,bd=tol;for(var i=0;i<nodes.length;i++){var d=hyp(nodes[i].x-p.x,nodes[i].y-p.y);if(d<bd){bd=d;b=i}}if(b>=0||!create)return b;nodes.push({x:p.x,y:p.y});return nodes.length-1}
+  var ducts=state.shapes.filter(function(z){return z.type==='duct'&&dSis(z)===sis}),ends=[];
+  if(!ducts.length)return {ok:false};
+  ducts.forEach(function(d){var q=fpts(d),prev=-1;q.forEach(function(pt,i){var n=gn(pt,true,TOL);if(prev>=0&&prev!==n)edges.push({a:prev,b:n,duct:d.id,len:hyp(pt.x-q[i-1].x,pt.y-q[i-1].y)});prev=n});ends.push(gn(q[0],false,TOL));ends.push(gn(q[q.length-1],false,TOL))});
+  function split(pt,tol,connect){
+    var best=null,bd=tol;
+    edges.forEach(function(e,i){if(e.a===connect||e.b===connect)return;var A=nodes[e.a],B=nodes[e.b],dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy;if(!L2)return;
+      var t=((pt.x-A.x)*dx+(pt.y-A.y)*dy)/L2;if(t<=0.02||t>=0.98)return;var px=A.x+t*dx,py=A.y+t*dy,d=hyp(pt.x-px,pt.y-py);if(d<bd){bd=d;best={i:i,t:t,px:px,py:py}}});
+    if(!best)return -1;var e=edges[best.i];nodes.push({x:best.px,y:best.py});var nn=nodes.length-1;
+    edges.splice(best.i,1,{a:e.a,b:nn,duct:e.duct,len:e.len*best.t},{a:nn,b:e.b,duct:e.duct,len:e.len*(1-best.t)});return nn;
+  }
+  ends.forEach(function(n){if(n<0)return;var nn=split(nodes[n],TOL*1.2,n);if(nn>=0)edges.push({a:n,b:nn,duct:null,len:0})});
+  function attach(p){var n=gn(p,false,0.5);if(n<0)n=split(p,0.5,-1);return n}
+  function dj(root){
+    var N=nodes.length,adj=[],dist=[],pe=[],pn=[],done=[],i;for(i=0;i<N;i++){adj.push([]);dist.push(Infinity);pe.push(-1);pn.push(-1);done.push(false)}
+    edges.forEach(function(e,k){adj[e.a].push([e.b,k]);adj[e.b].push([e.a,k])});dist[root]=0;
+    for(;;){var u=-1;for(i=0;i<N;i++)if(!done[i]&&dist[i]<Infinity&&(u<0||dist[i]<dist[u]))u=i;if(u<0)break;done[u]=true;
+      adj[u].forEach(function(a){var v=a[0],nd=dist[u]+edges[a[1]].len;if(nd<dist[v]){dist[v]=nd;pe[v]=a[1];pn[v]=u}})}
+    return {dist:dist,pe:pe,pn:pn};
+  }
+  return {ok:true,edges:edges,attach:attach,dj:dj};
+}
+var AUD=null,AUDK='';
+function audSig(){
+  return state.shapes.filter(function(z){return (z.type==='duct'&&dSis(z)==='som')||(z.type==='sym'&&(z.key==='receiver'||SPK[z.key]))}).map(function(z){
+    return z.type==='duct'?('d'+z.id+dTp(z)+dIns(z)+(z.dia||0)+(z.diaSet?'m':'')+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+z.a.x+','+z.a.y+(z.ch||'')+(z.fmt||'')+(z.rx||''))}).join('|')+JSON.stringify([state.elet.adrop,state.elet.aohm]);
+}
+function getAud(){var k=audSig();if(!AUD||AUDK!==k){AUD=calcAudio();AUDK=k}return AUD}
+var AGA=[[1.5,12],[2.5,20],[4,32],[6,50],[10,80]],AAR={1.5:20,2.5:28,4:40,6:56,10:90,rca:20};
+function calcAudio(){
+  var E=state.elet,drop=E.adrop===undefined?1.5:E.adrop,ohm=E.aohm||8;
+  var rcs=state.shapes.filter(function(z){return z.type==='sym'&&z.key==='receiver'}),sps=state.shapes.filter(function(z){return z.type==='sym'&&SPK[z.key]&&vis(z)});
+  var net=sysNet('som'),by={},res={rx:[],dd:{},sug:{},cab:{},rca:0,mount:{},orphans:[],dmx:{},noNet:!net.ok,ohm:ohm,drop:drop,est:0},cnt={};
+  rcs.forEach(function(r){by[r.id]={s:r,fmt:r.fmt||'5.1',chans:chanList(r.fmt||'5.1'),rows:[],warn:[],sps:[]};res.rx.push(by[r.id])});
+  sps.forEach(function(sp){var r=rxFor(sp);if(!r)res.orphans.push(sp);else by[r.id].sps.push(sp)});
+  var rn={},sn={};if(net.ok){rcs.forEach(function(r){rn[r.id]=net.attach(r.a)});sps.forEach(function(sp){sn[sp.id]=net.attach(sp.a)})}
+  res.rx.forEach(function(R){
+    var dj=(net.ok&&rn[R.s.id]>=0)?net.dj(rn[R.s.id]):null;
+    R.sps.forEach(function(sp){
+      var L,est=true,n=sn[sp.id];
+      if(dj&&n>=0&&dj.dist[n]<Infinity){L=dj.dist[n]+drop;est=false;var v=n,g=sp.key==='sub'?'rca':gaFor(L,ohm);
+        while(dj.pn[v]>=0){var e=net.edges[dj.pe[v]];if(e.duct){var o=cnt[e.duct]||(cnt[e.duct]={n:0,a:0});o.n++;o.a+=AAR[g]}v=dj.pn[v]}}
+      else{L=Math.abs(sp.a.x-R.s.a.x)+Math.abs(sp.a.y-R.s.a.y)+drop;res.est++}
+      sp._L=L;sp._est=est;sp._g=sp.key==='sub'?'rca':gaFor(L,ohm);
+    });
+    var used={};
+    R.chans.forEach(function(c){var m=R.sps.filter(function(z){return z.ch===c});
+      if(!m.length){R.rows.push({c:c,miss:true});R.warn.push('Canal '+c+' sem caixa.')}
+      else{m.forEach(function(z){R.rows.push({c:c,sp:z});used[z.id]=1});if(m.length>1)R.warn.push('Canal '+c+': '+m.length+' caixas (ligação em paralelo, confira a impedância do amplificador).')}});
+    R.sps.forEach(function(z){if(used[z.id])return;R.rows.push({c:z.ch||'—',sp:z,extra:true});R.warn.push(z.ch?'Caixa com canal '+z.ch+', que não existe no formato '+R.fmt+'.':'Caixa sem canal definido.')});
+    R.rows.forEach(function(r){if(!r.sp)return;var z=r.sp,g=z._g,m=z._L*1.1;if(g==='rca')res.rca+=m;else res.cab[g]=(res.cab[g]||0)+m;var mk=SPK[z.key];res.mount[mk]=(res.mount[mk]||0)+1});
+  });
+  state.shapes.forEach(function(d){if(d.type!=='duct'||dSis(d)!=='som')return;var o=cnt[d.id];
+    if(o){var L=dTp(d)==='cor'?EDC:EDR,dia=L[L.length-1][0],over=true,fill=o.n>2?0.4:(o.n===2?0.31:0.53);
+      for(var i=0;i<L.length;i++){if(o.a<=fill*Math.PI/4*L[i][1]*L[i][1]){dia=L[i][0];over=false;break}}
+      res.sug[d.id]={dia:dia,over:over,txt:o.n+' cabo'+(o.n>1?'s':'')+' de áudio'};res.dd[d.id]=dia}
+    else res.dd[d.id]=20;
+    var dd=ductManual(d)?d.dia:res.dd[d.id];res.dd[d.id]=dd;var kx=dTp(d)+'|'+dd+'|'+dIns(d);res.dmx[kx]=(res.dmx[kx]||0)+ductLen(d)});
+  return res;
+}
+function gaFor(L,ohm){var k=ohm/8;for(var i=0;i<AGA.length;i++)if(L<=AGA[i][1]*k)return AGA[i][0];return 10}
+function openAudio(){
+  var r=getAud();
+  modal('Lista de canais e cabos (som)',function(b){
+    var top=document.createElement('div');top.className='row';top.style.gap='8px';
+    var so=selEl([['8','Caixas de 8 Ω'],['4','Caixas de 4 Ω']],String(state.elet.aohm||8));so.style.width='auto';so.onchange=function(){state.elet.aohm=+so.value;save();closeModal();openAudio()};top.appendChild(so);b.appendChild(top);
+    if(!r.rx.length){var e=document.createElement('div');e.style.cssText='margin-top:8px;font-size:13px;color:var(--warm)';e.textContent='Coloque um símbolo "Receiver / amplificador" (Símbolos → Som e imagem), escolha o formato (5.1, 7.2.2…) e marque o canal de cada caixa.';b.appendChild(e)}
+    r.rx.forEach(function(R,ri){
+      var h=document.createElement('div');h.style.cssText='margin-top:10px;font-weight:700';h.textContent='Receiver '+(ri+1)+(R.s.label?' · '+R.s.label:'')+' · formato '+R.fmt+' ('+R.chans.length+' canais)';b.appendChild(h);
+      var w=document.createElement('div');w.style.cssText='overflow-x:auto;margin-top:4px';
+      var t='<table class="qt"><tr><th>Canal</th><th style="text-align:left">Função</th><th style="text-align:left">Caixa</th><th>Comp. (m)</th><th>Cabo</th></tr>';
+      R.rows.forEach(function(x){
+        if(x.miss){t+='<tr><td style="font-weight:700">'+x.c+'</td><td style="text-align:left">'+CHN[x.c]+'</td><td style="text-align:left;color:var(--warm)">sem caixa</td><td>—</td><td>—</td></tr>';return}
+        var z=x.sp;t+='<tr><td style="font-weight:700">'+x.c+'</td><td style="text-align:left">'+(CHN[x.c]||'')+'</td><td style="text-align:left">'+SYMD[z.key].name+'<br><small>'+SPK[z.key]+(z.label?' · '+z.label:'')+'</small></td><td>'+z._L.toFixed(1).replace('.',',')+(z._est?'*':'')+'</td><td>'+(z._g==='rca'?'RCA/coaxial':'2 × '+String(z._g).replace('.',',')+' mm²')+'</td></tr>'});
+      t+='</table>';w.innerHTML=t;b.appendChild(w);
+      R.warn.forEach(function(m){var d=document.createElement('div');d.style.cssText='font-size:12.5px;color:var(--warm);margin-top:3px';d.textContent=m;b.appendChild(d)});
+    });
+    var dr=inp(String(r.drop).replace('.',','));dr.style.width='70px';dr.onchange=function(){var v=parseNum(dr.value);if(v>=0){state.elet.adrop=v;save();closeModal();openAudio()}};
+    b.appendChild(stk('Descida/subida por caixa (m), somada ao eletroduto',dr));
+    var t=document.createElement('div');t.style.cssText='margin-top:8px;font-size:13px;line-height:1.5';var tx='';
+    var cm=Object.keys(r.mount);if(cm.length)tx+='<b>Caixas:</b> '+cm.map(function(k){return r.mount[k]+' '+k.toLowerCase()}).join(' · ')+'<br>';
+    var ck=Object.keys(r.cab);if(ck.length)tx+='<b>Cabo de caixa (com 10% de sobra):</b> '+ck.map(function(k){return String(k).replace('.',',')+' mm² = '+Math.ceil(r.cab[k])+' m'}).join(' · ')+'<br>';
+    if(r.rca>0)tx+='<b>Cabo de subwoofer (RCA/coaxial):</b> '+Math.ceil(r.rca)+' m<br>';
+    var dk=Object.keys(r.dmx).sort();if(dk.length)tx+='<b>Eletrodutos de som:</b>'+dk.map(function(k){var a=k.split('|');return '<br>&nbsp;• '+TPN[a[0]]+' Ø'+a[1]+' '+INSN[a[2]]+' = '+r.dmx[k].toFixed(1).replace('.',',')+' m'}).join('')+'<br>';
+    if(r.est)tx+='<span style="color:var(--warm)">* '+r.est+' caixa(s) sem eletroduto de som até o receiver: comprimento estimado em linha reta (X+Y) + descida. Desenhe o eletroduto com sistema "Sonorização" ligando receiver e caixas.</span><br>';
+    if(r.orphans.length)tx+='<span style="color:var(--warm)">'+r.orphans.length+' caixa(s) sem receiver no desenho.</span><br>';
+    tx+='<small style="color:var(--muted)">Bitola pelo comprimento e impedância (perda &lt; 5%): 1,5 mm² até 12 m, 2,5 mm² até 20 m, 4 mm² até 32 m, 6 mm² até 50 m (8 Ω; a metade para 4 Ω).</small>';
+    t.innerHTML=tx;b.appendChild(t);
+  },[{t:'Exportar CSV',cls:'primary',fn:function(){
+    var o=['Receiver;Formato;Canal;Funcao;Caixa;Instalacao;Comprimento(m);Cabo'];
+    r.rx.forEach(function(R,ri){R.rows.forEach(function(x){var z=x.sp;o.push(['R'+(ri+1),R.fmt,x.c,CHN[x.c]||'',z?SYMD[z.key].name:'sem caixa',z?SPK[z.key]:'',z?z._L.toFixed(1):'',z?(z._g==='rca'?'RCA':'2x'+z._g+'mm2'):''].join(';'))})});
+    saveFile('canais-e-cabos-som.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
+}
+
 /* ---------- diagrama unifilar ---------- */
 function unifilarCanvas(r){
   var PX=6,W=297*PX,H=210*PX,cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
@@ -2542,6 +2673,7 @@ function exportUnifilar(kind){
   else cv.toBlob(function(bb){if(!bb)return;bb.arrayBuffer().then(function(buf){saveFile(nm+'.pdf',makePdf(new Uint8Array(buf),cv.width,cv.height,297,210))})},'image/jpeg',0.92);
 }
 $('#mQuadro').addEventListener('click',openQuadro);
+$('#mAudio').addEventListener('click',openAudio);
 /* ---------- início ---------- */
 loadProjIndex();
 var had=loadStored();loadBgImg();updProjName();
