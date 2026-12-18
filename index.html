@@ -139,8 +139,9 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
   </header>
   <div class="main">
     <nav class="rail" aria-label="Ferramentas">
-      <button class="tool" data-tool="hand" title="Mover a vista toda"><svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10.5V4.5a1.5 1.5 0 0 1 3 0V10.5M13 10.5V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15c0 3.3-2.2 5-5 5h-1.5c-2 0-3.3-.9-4.4-2.5L5 13.5a1.4 1.4 0 0 1 2.2-1.6L9 13.5"/></svg>Vista</button>
-      <button class="tool" data-tool="select" title="Selecionar e mover só o objeto"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Mover</button>
+      <button class="tool" data-tool="hand" title="Vista: mover a tela toda (H)"><svg viewBox="0 0 24 24"><path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10.5V4.5a1.5 1.5 0 0 1 3 0V10.5M13 10.5V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15c0 3.3-2.2 5-5 5h-1.5c-2 0-3.3-.9-4.4-2.5L5 13.5a1.4 1.4 0 0 1 2.2-1.6L9 13.5"/></svg>Vista</button>
+      <button class="tool" data-tool="pick" title="Selecionar (Espaço): escolhe objetos sem mover"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>Selecionar</button>
+      <button class="tool" data-tool="select" title="Mover só o objeto (M): arraste para mover"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Mover</button>
       <button class="tool" data-tool="wall" title="Parede (vira 3D)"><svg viewBox="0 0 24 24"><path d="M4 15l11-11 5 5-11 11z"/></svg>Parede</button>
       <button class="tool" data-tool="line" title="Linha de marcação, só 2D"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/></svg>Linha</button>
       <button class="tool" data-tool="rect" title="Retângulo de marcação, só 2D"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Retâng.</button>
@@ -562,10 +563,11 @@ function drawWalls(polys){
 var SYMC={ele:'#f2d04b',hid:'#4c8dff',cli:'#5fd0c8',av:'#a78bfa',seg:'#ef6b61',mob:'#9aa7b8',red:'#34d399',aut:'#f472b6'};
 var SYMCAT=[['ele','Elétrica'],['hid','Hidráulica'],['cli','Climatização'],['av','Som e imagem'],['red','Rede e CFTV'],['aut','Automação'],['seg','Segurança'],['mob','Mobiliário']];
 var SYMS=[],SYMD={};
-var SYMK=0.6;
+var SYMK=0.6,REALK={split:1,condensadora:1,cassete:1,exaustor:1,gordura:1,inspecao:1,rack:1,receiver:1,mesa_som:1,sub:1,tv:1};
 function S(k,c,n,w,h,ops){
-  ops=ops.map(function(o){return o.map(function(v,i){if(i===0||typeof v!=='number')return v;if(o[0]==='a'&&i>=4)return v;return +(v*SYMK).toFixed(4)})});
-  var d={key:k,cat:c,name:n,w:w*SYMK,h:h*SYMK,ops:ops};SYMS.push(d);SYMD[k]=d}
+  var KK=(c==='mob'||REALK[k])?1:SYMK;
+  ops=ops.map(function(o){return o.map(function(v,i){if(i===0||typeof v!=='number')return v;if(o[0]==='a'&&i>=4)return v;return +(v*KK).toFixed(4)})});
+  var d={key:k,cat:c,name:n,w:w*KK,h:h*KK,rk:KK,ops:ops};SYMS.push(d);SYMD[k]=d}
 var TRI=[-0.14,-0.11,0.14,-0.11,0,0.13];
 S('tomada_b','ele','Tomada baixa',0.3,0.28,[['g'].concat(TRI)]);
 S('tomada_m','ele','Tomada média',0.3,0.28,[['g'].concat(TRI),['l',-0.07,0.01,0.07,0.01]]);
@@ -661,6 +663,25 @@ function drawSymOps(c,def,px,py,ppm,rotDeg,color,lw){
     var wx=o[2]*cs-o[3]*sn,wy=o[2]*sn+o[3]*cs;
     c.save();c.font='600 '+sz+'px "IBM Plex Mono",monospace';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(o[1],px+wx*ppm,py-wy*ppm);c.restore();
   });
+}
+/* ---------- bloco 3D dos símbolos: [altura do piso, altura do bloco, largura, profundidade] em metros ---------- */
+var PD3=2.7,T3D={
+tomada_b:[0.3,0.08,0.08,0.08],tomada_m:[1.1,0.08,0.08,0.08],tomada_a:[2.0,0.08,0.08,0.08],tomada_220:[1.1,0.1,0.1,0.1],interr:[1.1,0.08,0.08,0.08],interr2:[1.1,0.08,0.08,0.08],interr3:[1.1,0.08,0.08,0.08],dimmer:[1.1,0.08,0.08,0.08],
+luz_teto:[PD3-0.05,0.05,0.2,0.2],arandela:[2.0,0.12,0.12,0.12],spot:[PD3-0.05,0.05,0.1,0.1],lum_linear:[PD3-0.06,0.06,0.7,0.1],dps:[1.5,0.1,0.1,0.1],quadro:[1.2,0.6,0.4,0.15],cxpass:[2.2,0.1,0.15,0.15],carregador_ve:[1.2,0.4,0.3,0.15],forca:[0.3,0.1,0.1,0.1],ventilador:[PD3-0.4,0.4,0.6,0.6],
+af:[0.6,0.1,0.1,0.1],aq:[0.6,0.1,0.1,0.1],torneira:[1.1,0.15,0.1,0.1],chuveiro:[2.1,0.15,0.2,0.2],esgoto:[0,0.1,0.1,0.1],ralo:[0,0.02,0.12,0.12],sifonada:[0,0.05,0.15,0.15],registro:[1.6,0.1,0.1,0.1],gas:[0.6,0.1,0.1,0.1],gordura:[0,0.4],inspecao:[0,0.4],hidrometro:[1.2,0.2,0.2,0.2],
+split:[2.1,0.3],condensadora:[0,0.7],cassete:[PD3-0.25,0.25],dreno:[PD3-0.3,0.05,0.05,0.05],ponto_ac:[2.2,0.08,0.1,0.1],exaustor:[PD3-0.2,0.2],grelha:[PD3-0.05,0.05,0.3,0.3],
+cx_embutida:[PD3-0.05,0.05,0.2,0.2],cx_parede:[2.0,0.35,0.2,0.2],sub:[0,0.45],receiver:[0.5,0.15],mesa_som:[0.8,0.15],atenuador:[1.1,0.08,0.08,0.08],trafo_linha:[PD3-0.1,0.1,0.15,0.1],trafo_tronco:[1.5,0.2,0.3,0.2],tv:[1.1,0.1,0.15,0.1],hdmi:[1.1,0.08,0.08,0.08],
+rack:[0,1.2],cam_dome:[PD3-0.1,0.1,0.15,0.15],cam_bullet:[2.4,0.12,0.1,0.2],cam_ptz:[PD3-0.2,0.2,0.2,0.2],dados:[0.3,0.08,0.08,0.08],wifi:[PD3-0.05,0.04,0.2,0.2],
+cam:[2.4,0.12,0.1,0.2],presenca:[2.4,0.1,0.1,0.1],campainha:[1.2,0.08,0.1,0.1],interfone:[1.4,0.15,0.12,0.1],fechadura:[1.0,0.2,0.06,0.2],alarme:[2.3,0.15,0.15,0.1],
+mesa:[0,0.75],cadeira:[0,0.9],balcao:[0,0.9],geladeira:[0,1.8],fogao:[0,0.9],pia:[0,0.9],vaso:[0,0.4],lavatorio:[0.8,0.15],cama:[0,0.5],sofa:[0,0.85]},
+T3DC={ele:[1.1,0.08,0.1,0.1],hid:[0.6,0.1,0.1,0.1],cli:[2.2,0.1,0.2,0.2],av:[1.1,0.1,0.15,0.15],red:[0.3,0.08,0.1,0.1],seg:[2.0,0.1,0.1,0.1],aut:[1.5,0.06,0.06,0.06],mob:[0,0.9]};
+function sym3D(s){
+  var d=SYMD[s.key];if(!d)return null;var t=T3D[s.key]||T3DC[d.cat]||[1.1,0.1,0.1,0.1],sc=s.sc||1;
+  var rw=d.w/(d.rk||1),rh=d.h/(d.rk||1),w=(t[2]||rw)*sc,dd=(t[3]||rh)*sc,z0=t[0],h=t[1];
+  if(s.key==='rack')h=(s.u||12)*0.0445+0.1;
+  if(s.key==='cxpass'){w=(s.cw||15)/100;dd=(s.ch||15)/100}
+  if(s.zz!==undefined)z0=s.zz;if(s.zh!==undefined&&s.zh>0)h=s.zh;
+  return {z0:z0,h:h,w:w,d:dd,dz0:t[0],dh:(s.key==='rack'?(s.u||12)*0.0445+0.1:t[1])};
 }
 function drawSymShape(s,sel){
   var _nid='';if(!SKETCH){_nid=(NETK[s.key])?netId(s):'';if(isAut(s.key))_nid=(_nid?_nid+' ':'')+autTag(s)}
@@ -1044,8 +1065,8 @@ c2.addEventListener('pointerdown',function(e){
         setMulti(ids);
       }else{
         if(!(state.ms.length>1&&isSel(h.id))){state.sel=h.id;renderPanel()}
-        var items=state.ms.map(function(id){var z=state.shapes.filter(function(q){return q.id===id})[0];return z?{id:id,orig:clone(z)}:null}).filter(Boolean);
-        mv={items:items,start:w,moved:false,restore:function(){mv.items.forEach(function(it){var z=state.shapes.filter(function(q){return q.id===it.id})[0];if(z)Object.assign(z,it.orig)})}};
+        var items=state.pick?[]:state.ms.map(function(id){var z=state.shapes.filter(function(q){return q.id===id})[0];return z?{id:id,orig:clone(z)}:null}).filter(Boolean);
+        if(!state.pick)mv={items:items,start:w,moved:false,restore:function(){mv.items.forEach(function(it){var z=state.shapes.filter(function(q){return q.id===it.id})[0];if(z)Object.assign(z,it.orig)})}};
       }
     }else{
       var base=mk?state.ms.slice():[];if(!mk){state.sel=null;renderPanel()}
@@ -1190,6 +1211,10 @@ function renderPanel(){
     p.appendChild(row('Raio (m)',numField(function(){return s.r},function(v){if(v>0)s.r=v})));
   }
   if(s.type==='sym'){
+    var g3=sym3D(s);if(g3){
+      p.appendChild(row('3D: altura do piso (m)',numField(function(){return s.zz!==undefined?s.zz:g3.dz0},function(v){s.zz=v})));
+      p.appendChild(row('3D: altura do bloco (m)',numField(function(){return s.zh>0?s.zh:g3.dh},function(v){if(v>0)s.zh=v})));
+    }
     p.appendChild(row('Giro (graus)',numField(function(){return s.rot||0},function(v){s.rot=v%360})));
     var rb=document.createElement('div');rb.className='nudge';
     [['↺ 90°',-90],['↻ 90°',90]].forEach(function(k){var b=document.createElement('button');b.className='btn';b.style.flex='1';b.textContent=k[0];b.onclick=function(){s.rot=((s.rot||0)+k[1]+360)%360;pushHist();syncPanel();invalidate()};rb.appendChild(b)});p.appendChild(rb);
@@ -1299,11 +1324,12 @@ var HINTS={hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'
   wall:'Parede: arraste ou toque dois pontos. Digite a medida e confirme.',line:'Linha de marcação, só 2D. Serve para indicar mesas e equipamentos.',
   rect:'Retângulo de marcação, só 2D. Arraste a diagonal ou digite 2 x 1.',cut:'Corte: marque Longitudinal A / Transversal B e arraste a linha vermelha. No 3D o desenho aparece cortado.',floor:'Piso: toque dentro de uma sala fechada para criar o piso dela, ou marque os cantos (Alt força manual).',room:'Sala com paredes: arraste a diagonal ou digite 4 x 3.',
   circle:'Toque o centro e depois um ponto do raio.',sym:'Escolha o símbolo embaixo e toque no desenho para colocar. Gire antes com o botão Girar.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',slide:'Toque em cima de uma parede para colocar uma porta de correr.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
-function updHint(){$('#hint').textContent=HINTS[state.tool]+(state.penSeen&&state.tool!=='hand'?' A caneta desenha, os dedos movem a vista.':'')}
+function updHint(){$('#hint').textContent=(state.tool==='select'&&state.pick?'Toque num objeto para escolher (não move). Arraste no vazio para selecionar vários. Para mover, use Mover (M).':HINTS[state.tool])+(state.penSeen&&state.tool!=='hand'?' A caneta desenha, os dedos movem a vista.':'')}
 function setTool(t){
+  if(t==='pick'){state.pick=true;t='select'}else if(t==='select')state.pick=false;
   state.tool=t;cutDrag=null;cancelDraft();state.fl=(t==='floor'||t==='duct')?{pts:[],cur:null}:null;flBarUpd();cutUI();if(t!=='select')state.sel=null;
   if(t!=='ruler')state.ruler=null;state.marq=null;if(t!=='bg')state.bgCal=null;bgMv=null;
-  $$('.tool').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tool===t))});
+  $$('.tool').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tool===(t==='select'&&state.pick?'pick':t)))});
   renderPanel();updHint();symSheet();invalidate();
 }
 $$('.tool').forEach(function(b){b.addEventListener('click',function(){setTool(b.dataset.tool)})});
@@ -1312,7 +1338,7 @@ tog('#tGrid','snapGrid');tog('#tPts','snapPts');tog('#tOrtho','ortho');function 
 $('#tDims').addEventListener('click',function(){state.dimMode={all:'sel',sel:'none',none:'all'}[state.dimMode];updDims();save();invalidate()});tog('#tOut','dimOut');
 ['#defH','#defT'].forEach(function(id){$(id).addEventListener('input',function(){var v=parseNum(this.value);if(isFinite(v)&&v>=0){state[id==='#defH'?'defH':'defT']=v;save();invalidate()}})});
 $('#symRotBtn').addEventListener('click',function(){state.symRot=(state.symRot+90)%360;updSymSel();invalidate()});
-$('#symDone').addEventListener('click',function(){setTool('select')});
+$('#symDone').addEventListener('click',function(){setTool('pick')});
 $('#cnt').addEventListener('click',function(){
   closeMenu();var m={},nm={};
   state.shapes.forEach(function(o){var k=null,n=null;
@@ -1351,22 +1377,22 @@ document.addEventListener('keydown',function(e){
   if(!$('#dlg').hidden){if(k==='Escape')$('#dlg').hidden=true;return}
   if(k==='Escape'&&state.fl&&state.fl.pts.length){state.fl.pts=[];state.fl.cur=null;flBarUpd();invalidate();return}
   if(k==='Enter'&&(state.tool==='floor'||state.tool==='duct')){floorFinish();return}
-  if(k==='Escape'){cancelDraft();state.ruler=null;state.marq=null;state.bgCal=null;select(null);closeMenu();var ss=$('#symSheet');if(ss)ss.hidden=true;if(is2&&state.tool!=='select')setTool('select');return}
+  if(k==='Escape'){cancelDraft();state.ruler=null;state.marq=null;state.bgCal=null;select(null);closeMenu();var ss=$('#symSheet');if(ss)ss.hidden=true;if(is2&&!(state.tool==='select'&&state.pick))setTool('pick');return}
   if(ctl&&lk==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if(ctl&&lk==='y'){e.preventDefault();redo();return}
-  if(ctl&&is2&&lk==='a'){e.preventDefault();setTool('select');selectAll();return}
+  if(ctl&&is2&&lk==='a'){e.preventDefault();setTool('pick');selectAll();return}
   if(ctl&&is2&&lk==='c'){e.preventDefault();copySel();return}
   if(ctl&&is2&&lk==='x'){e.preventDefault();if(copySel())delSel();return}
   if(ctl&&is2&&lk==='v'){e.preventDefault();pasteClip();return}
   if(ctl&&is2&&lk==='d'){e.preventDefault();dupSel();return}
-  if(k===' '&&is2){e.preventDefault();setTool('hand');return}
+  if(k===' '&&is2){e.preventDefault();setTool('pick');return}
   if((k==='Delete'||k==='Backspace')&&is2&&state.ms.length){delSel();return}
   var AR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
   if(AR[k]&&is2&&selShapes().some(function(z){return z.type!=='opening'})){
     e.preventDefault();var st=state.nudge*(e.shiftKey?10:1);moveSel(AR[k][0]*st,AR[k][1]*st);
     clearTimeout(window._nt);window._nt=setTimeout(pushHist,350);syncPanel();invalidate();return;
   }
-  var map={m:'select',v:'select',p:'wall',w:'wall',l:'line',r:'rect',s:'room',t:'text',o:'slide',j:'window',c:'circle',d:'dim',e:'erase',q:'ruler'};
+  var map={m:'select',v:'pick',h:'hand',p:'wall',w:'wall',l:'line',r:'rect',s:'room',t:'text',o:'slide',j:'window',c:'circle',d:'dim',e:'erase',q:'ruler'};
   if(!ctl&&map[lk]&&is2)setTool(map[lk]);
 });
 
@@ -1541,6 +1567,11 @@ function build3D(){
     if(o.type!=='opening'||o.kind!=='porta'||o.tipo!=='correr')return;var g=openingGeom(o);if(!g)return;
     var sd=o.flip>=0?1:-1,off=sd*g.hh*0.55,m=new THREE.Mesh(new THREE.BoxGeometry(o.w,g.oh,0.04),mat3(null,'#c9b48a'));
     m.position.set(g.cx+g.n.x*off,o.sill+g.oh/2,-(g.cy+g.n.y*off));m.rotation.y=Math.atan2(g.u.y,g.u.x);addEdges(m);T.group.add(m);
+  });
+  state.shapes.forEach(function(o){
+    if(o.type!=='sym'||!vis(o))return;var g=sym3D(o);if(!g||!(g.h>0))return;var dd=SYMD[o.key];
+    var m=new THREE.Mesh(new THREE.BoxGeometry(g.w,g.h,g.d),mat3(o.color||(dd.cat==='mob'?'#b9a98f':SYMC[dd.cat]),'#9aa7b8'));
+    m.position.set(o.a.x,g.z0+g.h/2,-o.a.y);m.rotation.y=(o.rot||0)*Math.PI/180;addEdges(m);T.group.add(m);
   });
   applyCut();invalidate3D();
 }
@@ -2122,7 +2153,7 @@ $('#tLayers').addEventListener('click',openLayers);
 tog('#tAdd','addSel');
 $('#mCopy').addEventListener('click',function(){closeMenu();copySel()});
 $('#mPaste').addEventListener('click',function(){closeMenu();pasteClip()});
-$('#mAll').addEventListener('click',function(){closeMenu();setTool('select');selectAll()});
+$('#mAll').addEventListener('click',function(){closeMenu();setTool('pick');selectAll()});
 $('#mSheet').addEventListener('click',function(){closeMenu();openSheet()});
 $('#mBg').addEventListener('click',function(){closeMenu();if(state.bg&&bgImg)setTool('bg');else $('#bgFile').click()});
 $('#bgFile').addEventListener('change',function(){var f=this.files&&this.files[0];this.value='';if(f)bgFromFile(f)});
