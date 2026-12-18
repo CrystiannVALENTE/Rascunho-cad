@@ -565,7 +565,7 @@ var SYMCAT=[['ele','Elétrica'],['hid','Hidráulica'],['cli','Climatização'],[
 var SYMS=[],SYMD={};
 var SYMK=0.6,REALK={split:1,condensadora:1,cassete:1,exaustor:1,gordura:1,inspecao:1,rack:1,receiver:1,mesa_som:1,sub:1,tv:1};
 function S(k,c,n,w,h,ops){
-  var KK=(c==='mob'||REALK[k])?1:SYMK;
+  var KK=SYMK;
   ops=ops.map(function(o){return o.map(function(v,i){if(i===0||typeof v!=='number')return v;if(o[0]==='a'&&i>=4)return v;return +(v*KK).toFixed(4)})});
   var d={key:k,cat:c,name:n,w:w*KK,h:h*KK,rk:KK,ops:ops};SYMS.push(d);SYMD[k]=d}
 var TRI=[-0.14,-0.11,0.14,-0.11,0,0.13];
@@ -677,7 +677,7 @@ mesa:[0,0.75],cadeira:[0,0.9],balcao:[0,0.9],geladeira:[0,1.8],fogao:[0,0.9],pia
 T3DC={ele:[1.1,0.08,0.1,0.1],hid:[0.6,0.1,0.1,0.1],cli:[2.2,0.1,0.2,0.2],av:[1.1,0.1,0.15,0.15],red:[0.3,0.08,0.1,0.1],seg:[2.0,0.1,0.1,0.1],aut:[1.5,0.06,0.06,0.06],mob:[0,0.9]};
 function sym3D(s){
   var d=SYMD[s.key];if(!d)return null;var t=T3D[s.key]||T3DC[d.cat]||[1.1,0.1,0.1,0.1],sc=s.sc||1;
-  var rw=d.w/(d.rk||1),rh=d.h/(d.rk||1),w=(t[2]||rw)*sc,dd=(t[3]||rh)*sc,z0=t[0],h=t[1];
+  var rw=d.w,rh=d.h,w=(t[2]||rw)*sc,dd=(t[3]||rh)*sc,z0=t[0],h=t[1];
   if(s.key==='rack')h=(s.u||12)*0.0445+0.1;
   if(s.key==='cxpass'){w=(s.cw||15)/100;dd=(s.ch||15)/100}
   if(s.zz!==undefined)z0=s.zz;if(s.zh!==undefined&&s.zh>0)h=s.zh;
