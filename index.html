@@ -686,7 +686,10 @@ function drawSymOps(c,def,px,py,ppm,rotDeg,color,lw){
 }
 /* ---------- bloco 3D dos símbolos: [altura do piso, altura do bloco, largura, profundidade] em metros ---------- */
 var PD3=2.7,T3D={
-tomada_b:[0.3,0.08,0.08,0.08],tomada_m:[1.1,0.08,0.08,0.08],tomada_a:[2.0,0.08,0.08,0.08],tomada_220:[1.1,0.1,0.1,0.1],interr:[1.1,0.08,0.08,0.08],interr2:[1.1,0.08,0.08,0.08],interr3:[1.1,0.08,0.08,0.08],dimmer:[1.1,0.08,0.08,0.08],
+tomada_b:[0.3,0.08,0.08,0.08],tomada_m:[1.1,0.08,0.08,0.08],tomada_a:[2.0,0.08,0.08,0.08],tomada_220:[1.1,0.1,0.1,0.1],interr:[1.2,0.08,0.08,0.08],interr2:[1.2,0.08,0.08,0.08],interr3:[1.2,0.08,0.08,0.08],dimmer:[1.2,0.08,0.08,0.08],
+ai1:[1.2,0.08,0.08,0.08],ai2:[1.2,0.08,0.08,0.08],ai3:[1.2,0.08,0.08,0.08],ai4:[1.2,0.08,0.08,0.08],ai6:[1.2,0.08,0.12,0.08],ai8:[1.2,0.08,0.16,0.08],botao:[1.2,0.04,0.06,0.04],painel:[1.2,0.04,0.12,0.04],
+ir_emissor:[0.9,0.05,0.08,0.05],hub:[0.9,0.05,0.1,0.1],am_cort:[PD3-0.1,0.06,0.1,0.06],motor_cort:[PD3-0.1,0.15,0.1,0.06],am_rele1:[PD3-0.1,0.05,0.08,0.05],am_rele2:[PD3-0.1,0.05,0.08,0.05],am_dim:[PD3-0.1,0.05,0.08,0.05],am_dim2:[PD3-0.1,0.05,0.08,0.05],
+s_mov:[PD3-0.05,0.05,0.08,0.08],s_pres:[PD3-0.05,0.05,0.1,0.1],s_fumaca:[PD3-0.05,0.05,0.1,0.1],s_porta:[2.0,0.04,0.05,0.03],s_agua:[0.02,0.03,0.06,0.06],s_gas:[0.3,0.08,0.08,0.06],s_temp:[1.5,0.04,0.06,0.04],s_co2:[1.5,0.06,0.08,0.05],s_vib:[1.0,0.04,0.05,0.04],s_energia:[1.5,0.06,0.08,0.06],s_lux:[1.5,0.04,0.05,0.04],s_chuva:[2.5,0.05,0.08,0.08],s_vento:[3.0,0.1,0.1,0.1],s_sirene:[2.3,0.12,0.12,0.08],
 luz_teto:[PD3-0.05,0.05,0.2,0.2],arandela:[2.0,0.12,0.12,0.12],spot:[PD3-0.05,0.05,0.1,0.1],lum_linear:[PD3-0.06,0.06,0.7,0.1],dps:[1.5,0.1,0.1,0.1],quadro:[1.2,0.6,0.4,0.15],cxpass:[2.2,0.1,0.15,0.15],carregador_ve:[1.2,0.4,0.3,0.15],forca:[0.3,0.1,0.1,0.1],ventilador:[PD3-0.4,0.4,0.6,0.6],
 af:[0.6,0.1,0.1,0.1],aq:[0.6,0.1,0.1,0.1],torneira:[1.1,0.15,0.1,0.1],chuveiro:[2.1,0.15,0.2,0.2],esgoto:[0,0.1,0.1,0.1],ralo:[0,0.02,0.12,0.12],sifonada:[0,0.05,0.15,0.15],registro:[1.6,0.1,0.1,0.1],gas:[0.6,0.1,0.1,0.1],gordura:[0,0.4],inspecao:[0,0.4],hidrometro:[1.2,0.2,0.2,0.2],
 split:[2.1,0.3],condensadora:[0,0.7],cassete:[PD3-0.25,0.25],dreno:[PD3-0.3,0.05,0.05,0.05],ponto_ac:[2.2,0.08,0.1,0.1],exaustor:[PD3-0.2,0.2],grelha:[PD3-0.05,0.05,0.3,0.3],
@@ -754,8 +757,8 @@ function symSheet(){$('#symSheet').hidden=state.tool!=='sym';if(state.tool==='sy
 function addSym(w){
   if(!state.symKey){toast('Escolha um símbolo na barra de baixo.');return}
   var tp=target(w.x,w.y),bd=SYMD[state.symKey];
-  if(bd&&bd.blk){var gid=state.nextId++,r=state.symRot*Math.PI/180,ids=[];
-    bd.blk.forEach(function(q){var o=q[1]*SYMK,id=state.nextId++;ids.push(id);state.shapes.push({id:id,type:'sym',key:q[0],a:{x:tp.x+o*Math.cos(r),y:tp.y+o*Math.sin(r)},rot:state.symRot,sc:1,label:'',g:gid})});
+  if(bd&&bd.blk){var gid=state.nextId++,r=state.symRot*Math.PI/180,ids=[],zsw=(T3D[bd.blk[0][0]]||[1.2])[0];
+    bd.blk.forEach(function(q,qi){var o=q[1]*SYMK,id=state.nextId++;ids.push(id);var ns={id:id,type:'sym',key:q[0],a:{x:tp.x+o*Math.cos(r),y:tp.y+o*Math.sin(r)},rot:state.symRot,sc:1,label:'',g:gid};if(qi>0)ns.zz=zsw;state.shapes.push(ns)});
     toast('Bloco criado: 2 símbolos agrupados (interruptor + tomada). Dê circuitos diferentes a cada um.')}
   else state.shapes.push({id:state.nextId++,type:'sym',key:state.symKey,a:{x:tp.x,y:tp.y},rot:state.symRot,sc:1,label:''});
   pushHist();invalidate();
