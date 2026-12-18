@@ -608,7 +608,7 @@ S('cx_embutida','av','Caixa de som embutida',0.28,0.28,[['c',0,0,0.12],['c',0,0,
 S('cx_parede','av','Caixa de som (sobrepor)',0.26,0.4,[['r',0,0,0.2,0.34],['c',0,0.07,0.06],['c',0,-0.07,0.045]]);
 S('sub','av','Subwoofer',0.45,0.45,[['r',0,0,0.4,0.4],['c',0,0,0.15],['c',0,0,0.06]]);
 S('receiver','av','Receiver / amplificador',0.5,0.3,[['r',0,0,0.44,0.24],['c',-0.14,0,0.06],['c',0.14,0,0.06],['t','AV',0,0,0.1]]);
-S('mesa','av','Mesa de som / matriz de áudio',0.6,0.34,[['r',0,0,0.54,0.28],['l',-0.18,-0.1,-0.18,0.1],['l',-0.06,-0.1,-0.06,0.1],['l',0.06,-0.1,0.06,0.1],['l',0.18,-0.1,0.18,0.1]]);
+S('mesa_som','av','Mesa de som / matriz de áudio',0.6,0.34,[['r',0,0,0.54,0.28],['l',-0.18,-0.1,-0.18,0.1],['l',-0.06,-0.1,-0.06,0.1],['l',0.06,-0.1,0.06,0.1],['l',0.18,-0.1,0.18,0.1]]);
 S('atenuador','av','Controle de volume (parede)',0.26,0.26,[['c',0,0,0.11],['l',0,0,0.07,0.07]]);
 S('trafo_linha','av','Transformador de linha (70/100 V)',0.32,0.2,[['c',-0.05,0,0.07],['c',0.05,0,0.07]]);
 S('trafo_tronco','av','Transformador de tronco (70/100 V)',0.42,0.26,[['r',0,0,0.36,0.2],['c',-0.06,0,0.06],['c',0.06,0,0.06]]);
@@ -1210,7 +1210,7 @@ function renderPanel(){
         zi.oninput=function(){s.zn=zi.value.trim()||undefined;invalidate()};zi.onchange=function(){pushHist();dl.innerHTML=zoneNames().map(function(z){return '<option value="'+z.replace(/"/g,'')+'">'}).join('')};p.appendChild(row('Zona',zi))}
       if(SPK[s.key]&&rr&&rxMode(rr)==='zonas'&&rxOut(rr)>0)p.appendChild(row('Potência na derivação (W)',numField(function(){return s.w||10},function(v){if(v>0)s.w=v})));
       if(SPK[s.key]){var rl=state.shapes.filter(function(z){return z.type==='sym'&&RXK[z.key]});
-        if(rl.length>1){var ro=[['','Automático (mais próximo)']].concat(rl.map(function(z,i){return [String(z.id),(z.key==='mesa'?'Mesa ':'Receiver ')+(i+1)+(z.label?' · '+z.label:'')]}));var rs=selEl(ro,s.rx?String(s.rx):'');rs.onchange=function(){s.rx=rs.value?+rs.value:undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Ligada em',rs))}}
+        if(rl.length>1){var ro=[['','Automático (mais próximo)']].concat(rl.map(function(z,i){return [String(z.id),(z.key==='mesa_som'?'Mesa ':'Receiver ')+(i+1)+(z.label?' · '+z.label:'')]}));var rs=selEl(ro,s.rx?String(s.rx):'');rs.onchange=function(){s.rx=rs.value?+rs.value:undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Ligada em',rs))}}
     }
     if(s.key==='trafo_linha'||s.key==='trafo_tronco')p.appendChild(row('Potência (W)',numField(function(){return s.w||(s.key==='trafo_tronco'?240:30)},function(v){if(v>0)s.w=v})));
     if(isAut(s.key)){
@@ -2604,11 +2604,11 @@ function openQuadro(){
 /* ---------- sonorização: canais, zonas, caixas e cabos ---------- */
 var CHN={L:'Frontal esquerdo',R:'Frontal direito',C:'Central',SL:'Surround esquerdo',SR:'Surround direito',SBL:'Surround traseiro esq.',SBR:'Surround traseiro dir.',FWL:'Frontal largo esq.',FWR:'Frontal largo dir.',SW:'Subwoofer',SW1:'Subwoofer 1',SW2:'Subwoofer 2',TFL:'Altura frontal esq.',TFR:'Altura frontal dir.',TML:'Altura meio esq.',TMR:'Altura meio dir.',TRL:'Altura traseira esq.',TRR:'Altura traseira dir.'};
 var SPK={cx_embutida:'Embutida',cx_parede:'Sobrepor',sub:'Subwoofer'};
-var RXK={receiver:'Receiver / amplificador',mesa:'Mesa de som'};
+var RXK={receiver:'Receiver / amplificador',mesa_som:'Mesa de som'};
 var FMTS=['2.0','2.1','3.1','5.1','5.2','5.1.2','5.2.2','5.1.4','5.2.4','7.1','7.2','7.1.2','7.2.2','7.1.4','7.2.4','9.1.4','9.2.6'];
-function rxMode(r){return r.key==='mesa'?'zonas':(r.mode||'ht')}
+function rxMode(r){return r.key==='mesa_som'?'zonas':(r.mode||'ht')}
 function rxOut(r){return rxMode(r)==='zonas'?(r.out==='70'?70:r.out==='100'?100:0):0}
-function rxTag(r){return rxMode(r)==='ht'?(r.fmt||'5.1'):((r.key==='mesa'?'MESA ':'')+(rxOut(r)?rxOut(r)+'V':'ZONAS'))}
+function rxTag(r){return rxMode(r)==='ht'?(r.fmt||'5.1'):((r.key==='mesa_som'?'MESA ':'')+(rxOut(r)?rxOut(r)+'V':'ZONAS'))}
 function chanList(fmt){
   var p=String(fmt).split('.').map(Number),a=p[0]||2,b=p[1]||0,c=p[2]||0,o=['L','R'];
   if(a>=3)o.push('C');if(a>=5)o.push('SL','SR');if(a>=7)o.push('SBL','SBR');if(a>=9)o.push('FWL','FWR');
@@ -2712,7 +2712,7 @@ function openAudio(){
     if(!r.rx.length){var e=document.createElement('div');e.style.cssText='margin-top:8px;font-size:13px;color:var(--warm)';e.textContent='Coloque um símbolo "Receiver / amplificador" ou "Mesa de som" (Símbolos → Som e imagem). No receiver escolha home theater (formato 5.1, 7.2.2…) ou ambiente (zonas).';b.appendChild(e)}
     r.rx.forEach(function(R,ri){
       var h=document.createElement('div');h.style.cssText='margin-top:10px;font-weight:700';
-      h.textContent=(R.s.key==='mesa'?'Mesa de som ':'Receiver ')+(ri+1)+(R.s.label?' · '+R.s.label:'')+' · '+(R.mode==='ht'?'home theater '+R.fmt+' ('+R.chans.length+' canais)':'ambiente por zonas, saída '+(R.out?'linha '+R.out+' V':'direta'));b.appendChild(h);
+      h.textContent=(R.s.key==='mesa_som'?'Mesa de som ':'Receiver ')+(ri+1)+(R.s.label?' · '+R.s.label:'')+' · '+(R.mode==='ht'?'home theater '+R.fmt+' ('+R.chans.length+' canais)':'ambiente por zonas, saída '+(R.out?'linha '+R.out+' V':'direta'));b.appendChild(h);
       if(R.s.ent){var en=document.createElement('div');en.style.cssText='font-size:12.5px;color:var(--muted)';en.textContent='Entradas: '+R.s.ent;b.appendChild(en)}
       var w=document.createElement('div');w.style.cssText='overflow-x:auto;margin-top:4px';var t;
       if(R.mode==='ht'){
@@ -2763,7 +2763,7 @@ function audioCanvas(r){
   r.rx.forEach(function(R,ri){
     var items=R.mode==='ht'?R.rows:R.zones,n=Math.max(1,items.length),bh=n*rh,y1=y;
     c.lineWidth=3;c.strokeRect(400,y1,240,bh);
-    T((R.s.key==='mesa'?'MESA DE SOM ':'RECEIVER ')+(ri+1),520,y1+bh/2-12,17,'center',true);
+    T((R.s.key==='mesa_som'?'MESA DE SOM ':'RECEIVER ')+(ri+1),520,y1+bh/2-12,17,'center',true);
     T(R.mode==='ht'?'Home theater '+R.fmt:'Zonas · saída '+(R.out?'linha '+R.out+' V':'direta'),520,y1+bh/2+10,14,'center');
     var ins=String(R.s.ent||'').split(',').map(function(t){return t.trim()}).filter(Boolean);if(!ins.length)ins=['Entradas'];
     var sp=Math.min(48,bh/ins.length),y0=y1+(bh-sp*ins.length)/2;
@@ -3097,7 +3097,7 @@ function memoGen(d){
   }else if(d==='som'){
     var a=getAud();if(!a.rx.length)return '# MEMORIAL DESCRITIVO — SONORIZAÇÃO\n\nSem receiver ou mesa de som no desenho.';
     L.push('# MEMORIAL DESCRITIVO — SONORIZAÇÃO E ÁUDIO','','## 1. Objeto','Descrição do sistema de áudio do projeto '+I.proj+', com amplificação, caixas acústicas, cabeamento e infraestrutura.','','## 2. Equipamentos de amplificação');
-    a.rx.forEach(function(R,i){var nm=(R.s.key==='mesa'?'Mesa de som ':'Receiver ')+(i+1)+(R.s.label?' ('+R.s.label+')':'');
+    a.rx.forEach(function(R,i){var nm=(R.s.key==='mesa_som'?'Mesa de som ':'Receiver ')+(i+1)+(R.s.label?' ('+R.s.label+')':'');
       L.push('- '+nm+': '+(R.mode==='ht'?'home theater '+R.fmt+', '+R.chans.length+' canais':'sonorização ambiente por zonas, saída '+(R.out?'em linha de '+R.out+' V':'direta')));if(R.s.ent)L.push('  Entradas: '+R.s.ent)});
     var ns=function(k){return state.shapes.filter(function(z){return z.type==='sym'&&z.key===k}).length};
     L.push('','## 3. Caixas acústicas e acessórios','- Caixas embutidas: '+ns('cx_embutida'),'- Caixas de sobrepor: '+ns('cx_parede'),'- Subwoofers: '+ns('sub'));
