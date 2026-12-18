@@ -91,7 +91,7 @@ select.fld{text-align:left;font-family:var(--font);width:140px;padding:0 6px}
 .status .fld{min-height:28px;font-size:12px;padding:0 6px;border-radius:6px}
 .status{padding:3px 8px;gap:4px 8px;font-size:12px}.status .grp{padding:2px 6px;gap:4px;border-radius:7px}.status .coords{min-width:110px;font-size:12px}
 .cap{font-size:9.5px}.status .mini{min-height:28px;min-width:28px}
-.views{gap:4px!important}
+.views{gap:4px!important}.vsep{width:8px}.views .btn[data-v3][aria-pressed=false]{opacity:.45;text-decoration:line-through}
 .rail{width:58px;padding:6px 4px;gap:3px}.tool{min-height:42px;font-size:10px;border-radius:7px}.tool svg{width:20px;height:20px}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--panel);border-top:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .cats,.items{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch}
@@ -172,6 +172,15 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" data-view="isom" title="Isométrica: vista 3D sem distorção de perspectiva">Isométrica</button>
         <button class="btn" id="cutBtn" aria-pressed="false" title="Cortar a edificação">Corte</button>
         <button class="btn" data-view="isoR" title="Girar a isométrica 90°" aria-label="Girar isométrica 90 graus">↻</button>
+        <span class="vsep" aria-hidden="true"></span>
+        <button class="btn" data-v3="wall" aria-pressed="true" title="Mostrar/ocultar paredes e volumes">Paredes</button>
+        <button class="btn" data-v3="open" aria-pressed="true" title="Mostrar/ocultar janelas e portas">Aberturas</button>
+        <button class="btn" data-v3="floor" aria-pressed="true" title="Mostrar/ocultar pisos">Piso</button>
+        <button class="btn" data-v3="mob" aria-pressed="true" title="Mostrar/ocultar mobília e equipamentos">Mobília</button>
+        <button class="btn" data-v3="sym" aria-pressed="true" title="Mostrar/ocultar pontos (tomadas, luz, som, rede, automação)">Pontos</button>
+        <button class="btn" data-v3="duct" aria-pressed="true" title="Mostrar/ocultar eletrodutos">Eletrodutos</button>
+        <button class="btn" id="v3sys" title="Oculta paredes, aberturas e mobília: fica só piso, pontos e eletrodutos">Só sistemas</button>
+        <button class="btn" id="v3all" title="Mostrar tudo">Tudo</button>
       </div>
       <aside class="panel" id="panel" hidden></aside>
       <div class="menu" id="menu" hidden>
@@ -1630,6 +1639,7 @@ function build3D(){
   for(var i=T.group.children.length-1;i>=0;i--){
     var c=T.group.children[i];c.traverse(function(o){if(o.geometry)o.geometry.dispose()});T.group.remove(c);
   }
+  var n0=0;function mark(g){var ch=T.group.children;for(var i=n0;i<ch.length;i++)if(!ch[i].userData.g)ch[i].userData.g=g;n0=ch.length}
   state.shapes.forEach(function(s){
     if(s.type==='dim'||s.type==='text'||s.type==='opening'||s.type==='sym')return;
     if(s.type==='line'){
@@ -1648,17 +1658,20 @@ function build3D(){
       else{var ps=[];for(var k=0;k<=64;k++)ps.push({x:s.a.x+Math.cos(k/64*6.2832)*s.r,y:s.a.y+Math.sin(k/64*6.2832)*s.r});addLine(ps)}
     }
   });
+  mark('wall');
   state.shapes.forEach(function(f){
     if(f.type!=='floor')return;var q=fpts(f);if(q.length<3)return;
     var sh=new THREE.Shape();q.forEach(function(z,k){if(k)sh.lineTo(z.x,z.y);else sh.moveTo(z.x,z.y)});sh.closePath();
     var th=f.t>0?f.t:0.1,m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false}),mat3(f.color,'#8a8f96'));
     m.rotation.x=-Math.PI/2;m.position.y=-th;addEdges(m);m.userData.floor=true;T.group.add(m);
   });
+  mark('floor');
   wallPolys().forEach(function(w){
     var sh=new THREE.Shape();w.poly.forEach(function(q,k){if(k)sh.lineTo(q.x,q.y);else sh.moveTo(q.x,q.y)});sh.closePath();
     var m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:w.z1-w.z0,bevelEnabled:false}),mat3(w.color,WALLC));
     m.rotation.x=-Math.PI/2;m.position.y=w.z0;addEdges(m);T.group.add(m);
   });
+  mark('wall');
   state.shapes.forEach(function(o){
     if(o.type!=='opening'||o.kind!=='janela')return;var g=openingGeom(o);if(!g)return;
     var m=new THREE.Mesh(new THREE.BoxGeometry(o.w,g.oh,0.03),T.glass);m.position.set(g.cx,o.sill+g.oh/2,-g.cy);m.rotation.y=Math.atan2(g.u.y,g.u.x);T.group.add(m);
@@ -1668,6 +1681,7 @@ function build3D(){
     var sd=o.flip>=0?1:-1,off=sd*g.hh*0.55,m=new THREE.Mesh(new THREE.BoxGeometry(o.w,g.oh,0.04),mat3(null,'#c9b48a'));
     m.position.set(g.cx+g.n.x*off,o.sill+g.oh/2,-(g.cy+g.n.y*off));m.rotation.y=Math.atan2(g.u.y,g.u.x);addEdges(m);T.group.add(m);
   });
+  mark('open');
   var DUCTSYM=function(z){var k=z.key,a=[];if(ELV[k]||k==='quadro')a.push('ele');if(SPK[k]||RXK[k]||k==='atenuador'||k==='trafo_linha'||k==='trafo_tronco')a.push('som');if(NETK[k])a.push('rede');if(isAut(k))a.push('aut');return a};
   function tube(p,q,r,col){var dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,L=Math.sqrt(dx*dx+dy*dy+dz*dz);if(L<0.005)return;
     var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,8),mat3(col,'#c8a060'));m.position.set((p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2);
@@ -1683,13 +1697,22 @@ function build3D(){
     if(!best)return;var zs=symZ(o),zd=best.sg.z;
     tube({x:best.px,y:zd,z:-best.py},{x:o.a.x,y:zd,z:-o.a.y},best.sg.r,best.sg.col);tube({x:o.a.x,y:zd,z:-o.a.y},{x:o.a.x,y:zs,z:-o.a.y},best.sg.r,best.sg.col);
   });
+  mark('duct');
   state.shapes.forEach(function(o){
     if(o.type!=='sym'||!vis(o))return;var g=sym3D(o);if(!g||!(g.h>0))return;var dd=SYMD[o.key];
     var m=new THREE.Mesh(new THREE.BoxGeometry(g.w,g.h,g.d),mat3(o.color||(dd.cat==='mob'?'#b9a98f':SYMC[dd.cat]),'#9aa7b8'));
-    m.position.set(o.a.x,g.z0+g.h/2,-o.a.y);m.rotation.y=(o.rot||0)*Math.PI/180;addEdges(m);T.group.add(m);
+    m.position.set(o.a.x,g.z0+g.h/2,-o.a.y);m.rotation.y=(o.rot||0)*Math.PI/180;addEdges(m);m.userData.g=dd.cat==='mob'?'mob':'sym';T.group.add(m);
   });
-  applyCut();invalidate3D();
+  mark('sym');apply3Dvis();applyCut();invalidate3D();
 }
+function apply3Dvis(){
+  if(!T)return;var v=state.v3||{};
+  T.group.children.forEach(function(c){c.visible=v[c.userData.g]!==false});
+  $$('[data-v3]').forEach(function(b){b.setAttribute('aria-pressed',String(v[b.dataset.v3]!==false))});
+}
+$$('[data-v3]').forEach(function(b){b.addEventListener('click',function(){state.v3=state.v3||{};state.v3[b.dataset.v3]=state.v3[b.dataset.v3]===false;apply3Dvis();invalidate3D()})});
+$('#v3sys').addEventListener('click',function(){state.v3={wall:false,open:false,mob:false};apply3Dvis();invalidate3D()});
+$('#v3all').addEventListener('click',function(){state.v3={};apply3Dvis();invalidate3D()});
 function camUpdate(){
   var o=T.orb,cp=Math.cos(o.pitch);
   if(T.camera===T.ortho){var hh=o.dist*Math.tan(22.5*Math.PI/180),as=W/H;T.ortho.left=-hh*as;T.ortho.right=hh*as;T.ortho.top=hh;T.ortho.bottom=-hh;T.ortho.updateProjectionMatrix()}
