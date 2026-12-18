@@ -3233,10 +3233,90 @@ function openAut(){
     r.warn.forEach(function(m){x+='<div style="color:var(--warm);margin-top:4px">'+m+'</div>'});
     x+='<div style="margin-top:8px"><small style="color:var(--muted)">Todos os interruptores e módulos exigem neutro. Zigbee e Matter (Thread) precisam de coordenador/border router (hub ou Home Assistant). Dispositivos Zigbee alimentados reforçam a malha.</small></div>';
     var t=document.createElement('div');t.style.cssText='font-size:13px;line-height:1.5';t.innerHTML=x;b.appendChild(t);
-  },[{t:'Tabela PDF',cls:'primary',fn:function(){exportAutTable('pdf',!!state.elet.autRow);return false}},{t:'Tabela PNG',fn:function(){exportAutTable('png',!!state.elet.autRow);return false}},{t:'Tabela CSV',fn:function(){var q=autTable(!!state.elet.autRow),o=[q.H.join(';')];q.rows.forEach(function(w){o.push(w.map(function(v){return String(v).replace(/;/g,',')}).join(';'))});saveFile('tabela-automacao.csv','﻿'+o.join('\n'));return false}},{t:'Lista CSV',fn:function(){
+  },[{t:'Equipamentos e orçamento…',cls:'primary',fn:function(){setTimeout(openAutEq,0);return true}},{t:'Tabela PDF',fn:function(){exportAutTable('pdf',!!state.elet.autRow);return false}},{t:'Tabela PNG',fn:function(){exportAutTable('png',!!state.elet.autRow);return false}},{t:'Tabela CSV',fn:function(){var q=autTable(!!state.elet.autRow),o=[q.H.join(';')];q.rows.forEach(function(w){o.push(w.map(function(v){return String(v).replace(/;/g,',')}).join(';'))});saveFile('tabela-automacao.csv','﻿'+o.join('\n'));return false}},{t:'Lista CSV',fn:function(){
     var o=['Item;Detalhe;Protocolo;Qtd'];
     ['sw','md','sn','ot'].forEach(function(g){Object.keys(r[g]).sort().forEach(function(k){var a=k.split('|'),pr=g==='sw'?a[1]:g==='md'?a[2]:a[1],det=g==='sw'?a[0]+' botoes caixa '+a[2]:g==='md'?a[0]+' '+a[1]+' canais':a[2];o.push([g==='sw'?'Interruptor touch':g==='md'?'Modulo '+a[0]:a[0],det,PRN[pr],r[g][k]].join(';'))})});
     saveFile('automacao.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
+}
+
+/* ---------- relação de equipamentos e orçamento prévio (automação) ---------- */
+function eqState(){var E=state.elet;E.eq=E.eq||{};E.eq.px=E.eq.px||{};E.eq.extra=E.eq.extra||[];if(E.eq.mk===undefined)E.eq.mk=0;return E.eq}
+function eqRows(){
+  var m={},o=[];
+  autRows().forEach(function(r){var k=r.nome+'|'+r.cfg+'|'+r.pr;if(!m[k]){m[k]={k:k,nome:r.nome,cfg:r.cfg+' · '+r.pr,q:0,g:r.sw?'1':r.md&&!r.pn?'2':r.pn?'5':ASEN[r.z.key]?'3':'4'};o.push(m[k])}m[k].q++});
+  o.sort(function(a,b){return a.g.localeCompare(b.g)||a.nome.localeCompare(b.nome,'pt',{numeric:true})});
+  return o;
+}
+function brl(v){return (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function eqCalc(){
+  var E=eqState(),rows=eqRows(),it=[];
+  rows.forEach(function(r){var p=+E.px[r.k]||0;it.push({n:r.nome,c:r.cfg,q:r.q,p:p,t:p*r.q})});
+  E.extra.forEach(function(x){var q=+x.q||0,p=+x.p||0;if(x.n||q||p)it.push({n:x.n||'Item adicional',c:'',q:q,p:p,t:p*q})});
+  var sub=it.reduce(function(a,b){return a+b.t},0),mk=+E.mk||0,mv=sub*mk/100;
+  return {it:it,sub:sub,mk:mk,mv:mv,tot:sub+mv};
+}
+function eqCsv(){
+  var c=eqCalc(),o=['Item;Descrição;Configuração;Qtd;Valor unitário;Total'];
+  c.it.forEach(function(x,i){o.push([i+1,x.n,x.c,x.q,x.p.toFixed(2).replace('.',','),x.t.toFixed(2).replace('.',',')].map(function(v){return String(v).replace(/;/g,',')}).join(';'))});
+  o.push(';;;;Subtotal;'+c.sub.toFixed(2).replace('.',','));if(c.mk)o.push(';;;;Margem '+String(c.mk).replace('.',',')+'%;'+c.mv.toFixed(2).replace('.',','));o.push(';;;;TOTAL;'+c.tot.toFixed(2).replace('.',','));
+  return '\ufeff'+o.join('\n');
+}
+function eqCanvas(){
+  var c=eqCalc(),PX=6,W=210*PX,H=297*PX,cv=document.createElement('canvas');cv.width=W;cv.height=H;var g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#111';g.strokeStyle='#111';
+  function T(t,x,y,sz,bold,al){g.font=(bold?'700 ':'400 ')+sz+'px "IBM Plex Sans",Arial,sans-serif';g.textAlign=al||'left';g.textBaseline='middle';g.fillText(t,x,y)}
+  function fit(t,w,sz,bold){g.font=(bold?'700 ':'400 ')+sz+'px "IBM Plex Sans",Arial,sans-serif';while(t.length>3&&g.measureText(t).width>w)t=t.slice(0,-2);return t}
+  T('RELAÇÃO DE EQUIPAMENTOS E ORÇAMENTO PRÉVIO — AUTOMAÇÃO',50,60,26,true);
+  T('Projeto: '+(curProj().name||'—')+' · '+new Date().toLocaleDateString('pt-BR'),50,96,17);
+  var cw=[40,330,370,60,130,130],x0=50,tw=W-100;cw[1]=tw-cw[0]-cw[2]-cw[3]-cw[4]-cw[5];
+  var top=130,bot=H-200,n=c.it.length,rh=Math.max(18,Math.min(34,(bot-top-34)/Math.max(1,n))),fs=Math.min(15,rh*0.5);
+  var H0=['Item','Descrição','Configuração','Qtd','Unitário','Total'],al=['left','left','left','right','right','right'];
+  g.fillStyle='#e6e6e6';g.fillRect(x0,top,tw,34);g.fillStyle='#111';
+  var x=x0;H0.forEach(function(h,i){T(h,al[i]==='right'?x+cw[i]-8:x+8,top+17,fs+1,true,al[i]);x+=cw[i]});
+  c.it.forEach(function(r,j){var y=top+34+j*rh,v=[String(j+1),r.n,r.c,String(r.q),brl(r.p),brl(r.t)];x=x0;g.strokeStyle='#999';g.lineWidth=1;g.strokeRect(x0,y,tw,rh);
+    v.forEach(function(t,i){T(fit(t,cw[i]-14,fs),al[i]==='right'?x+cw[i]-8:x+8,y+rh/2,fs,false,al[i]);x+=cw[i]})});
+  var y=top+34+n*rh+30,xr=x0+tw;
+  T('Subtotal: '+brl(c.sub),xr,y,18,false,'right');if(c.mk){y+=30;T('Margem/BDI '+String(c.mk).replace('.',',')+'%: '+brl(c.mv),xr,y,18,false,'right')}
+  y+=38;T('TOTAL: '+brl(c.tot),xr,y,24,true,'right');
+  T('Valores estimados para orçamento prévio; sujeitos a confirmação de fornecedor e projeto executivo.',50,H-70,14,false);
+  return cv;
+}
+function exportEq(kind){
+  var nm=((curProj().name||'projeto').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'projeto')+' orcamento automacao';
+  if(kind==='csv'){saveFile(nm+'.csv',eqCsv());return}
+  var cv=eqCanvas();cv.toBlob(function(bb){if(!bb)return;bb.arrayBuffer().then(function(buf){saveFile(nm+'.pdf',makePdf(new Uint8Array(buf),cv.width,cv.height,210,297))})},'image/jpeg',0.92);
+}
+function openAutEq(){
+  var E=eqState(),rows=eqRows(),tt=[];
+  modal('Equipamentos e orçamento prévio',function(b){
+    var nt=document.createElement('div');nt.style.cssText='font-size:12px;color:var(--muted);margin-bottom:8px';nt.textContent='As quantidades vêm do desenho. Digite o valor unitário (R$) de cada item. Os preços ficam salvos neste projeto.';b.appendChild(nt);
+    if(!rows.length&&!E.extra.length){var em=document.createElement('div');em.style.color='var(--warm)';em.textContent='Nenhum equipamento de automação no desenho.';b.appendChild(em)}
+    var tb=document.createElement('table');tb.style.cssText='border-collapse:collapse;font-size:12px;width:100%';
+    function th(t,al){var h=document.createElement('th');h.textContent=t;h.style.cssText='border:1px solid rgba(128,128,128,.5);padding:3px 5px;text-align:'+(al||'left');return h}
+    var hr=document.createElement('tr');['Equipamento','Qtd','Valor unit. (R$)','Total',''].forEach(function(h,i){hr.appendChild(th(h,i>0&&i<4?'right':'left'))});tb.appendChild(hr);
+    function cell(el,al){var d=document.createElement('td');d.style.cssText='border:1px solid rgba(128,128,128,.4);padding:3px 5px;text-align:'+(al||'left');if(el)d.appendChild(el);return d}
+    function fld(v,w,ph){var e=document.createElement('input');e.className='fld';e.type='text';e.inputMode='decimal';e.style.cssText='width:'+w+'px;text-align:right';e.value=v;if(ph)e.placeholder=ph;return e}
+    function upd(){var c=eqCalc();tt.forEach(function(f){f()});sb.textContent='Subtotal: '+brl(c.sub);mv.textContent='Margem: '+brl(c.mv);tot.textContent='TOTAL: '+brl(c.tot);save()}
+    rows.forEach(function(r){
+      var tr=document.createElement('tr'),nm=document.createElement('div');nm.innerHTML='<b></b><br><small style="color:var(--muted)"></small>';nm.firstChild.textContent=r.nome;nm.lastChild.textContent=r.cfg;
+      var pe=fld(E.px[r.k]?String(E.px[r.k]).replace('.',','):'',90,'0,00'),to=document.createElement('span');
+      pe.oninput=function(){var v=parseNum(pe.value);if(v>=0)E.px[r.k]=v;else delete E.px[r.k];upd()};
+      tt.push(function(){to.textContent=brl((+E.px[r.k]||0)*r.q)});
+      tr.appendChild(cell(nm));tr.appendChild(cell(document.createTextNode(String(r.q)),'right'));tr.appendChild(cell(pe,'right'));tr.appendChild(cell(to,'right'));tr.appendChild(cell(null));tb.appendChild(tr)});
+    E.extra.forEach(function(x,i){
+      var tr=document.createElement('tr'),ne=document.createElement('input');ne.className='fld';ne.style.width='100%';ne.placeholder='Item adicional (ex.: fonte, cabo, instalação)';ne.value=x.n||'';ne.oninput=function(){x.n=ne.value;upd()};
+      var qe=fld(String(x.q||''),50,'1'),pe=fld(x.p?String(x.p).replace('.',','):'',90,'0,00'),to=document.createElement('span');
+      qe.oninput=function(){var v=parseNum(qe.value);x.q=v>=0?v:0;upd()};pe.oninput=function(){var v=parseNum(pe.value);x.p=v>=0?v:0;upd()};
+      tt.push(function(){to.textContent=brl((+x.p||0)*(+x.q||0))});
+      var rm=document.createElement('button');rm.className='btn mini';rm.textContent='✕';rm.setAttribute('aria-label','Remover item');rm.onclick=function(){E.extra.splice(i,1);save();closeModal();openAutEq()};
+      tr.appendChild(cell(ne));tr.appendChild(cell(qe,'right'));tr.appendChild(cell(pe,'right'));tr.appendChild(cell(to,'right'));tr.appendChild(cell(rm));tb.appendChild(tr)});
+    b.appendChild(tb);
+    var ab=document.createElement('button');ab.className='btn';ab.style.marginTop='8px';ab.textContent='+ Adicionar item';ab.onclick=function(){E.extra.push({n:'',q:1,p:0});save();closeModal();openAutEq()};b.appendChild(ab);
+    var mr=document.createElement('div');mr.style.cssText='margin-top:10px;display:flex;gap:8px;align-items:center';var ml=document.createElement('span');ml.textContent='Margem / BDI (%)';
+    var me=fld(E.mk?String(E.mk).replace('.',','):'',70,'0');me.oninput=function(){var v=parseNum(me.value);E.mk=v>=0?v:0;upd()};mr.appendChild(ml);mr.appendChild(me);b.appendChild(mr);
+    var sb=document.createElement('div'),mv=document.createElement('div'),tot=document.createElement('div');sb.style.cssText=mv.style.cssText='margin-top:6px;text-align:right';tot.style.cssText='margin-top:6px;text-align:right;font-size:16px;font-weight:700';
+    b.appendChild(sb);b.appendChild(mv);b.appendChild(tot);upd();
+  },[{t:'Orçamento PDF',cls:'primary',fn:function(){exportEq('pdf');return false}},{t:'CSV',fn:function(){exportEq('csv');return false}},{t:'Fechar'}]);
 }
 
 /* ---------- memorial descritivo ---------- */
