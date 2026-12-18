@@ -1200,6 +1200,7 @@ function renderPanel(){
     p.appendChild(row(ductManual(s)?'Diâmetro (mm) — manual':'Diâmetro (mm) — automático',numField(function(){return ductDia(s)},function(v){if(v>0){s.dia=v;s.diaSet=true}})));
     var tsel=selEl([['cor','Corrugado (flexível)'],['rig','Rígido PVC']],dTp(s));tsel.onchange=function(){s.tp=tsel.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Tipo',tsel));
     var isel=selEl([['pe','Embutido na parede'],['pa','Aparente na parede'],['so','Embutido no solo/piso'],['ae','Aéreo (teto/forro)']],dIns(s));isel.onchange=function(){s.ins=isel.value;s.tp=insTp(s.ins);pushHist();syncPanel();invalidate()};p.appendChild(row('Instalação',isel));
+    p.appendChild(row('3D: altura do eletroduto (m)',numField(function(){return ductZ(s)},function(v){s.zd=v})));
     var ln=document.createElement('div');ln.className='row';ln.innerHTML='<label>Comprimento em planta: '+ductLen(s).toFixed(2).replace('.',',')+' m</label>';ln.firstChild.style.fontSize='12px';p.appendChild(ln);
     var sg=ductSuggest(s);if(sg){var sn=document.createElement('div');sn.className='row';sn.innerHTML='<label>Fiação: '+sg.txt+'</label>';sn.firstChild.style.fontSize='12px';p.appendChild(sn);
       if(ductManual(s)){var sb=document.createElement('button');sb.className='btn';sb.style.cssText='width:100%;margin-bottom:6px';sb.textContent='Voltar ao diâmetro automático (Ø'+sg.dia+' mm)';sb.onclick=function(){delete s.dia;delete s.diaSet;pushHist();syncPanel();invalidate()};p.appendChild(sb)}}
@@ -1567,6 +1568,21 @@ function build3D(){
     if(o.type!=='opening'||o.kind!=='porta'||o.tipo!=='correr')return;var g=openingGeom(o);if(!g)return;
     var sd=o.flip>=0?1:-1,off=sd*g.hh*0.55,m=new THREE.Mesh(new THREE.BoxGeometry(o.w,g.oh,0.04),mat3(null,'#c9b48a'));
     m.position.set(g.cx+g.n.x*off,o.sill+g.oh/2,-(g.cy+g.n.y*off));m.rotation.y=Math.atan2(g.u.y,g.u.x);addEdges(m);T.group.add(m);
+  });
+  var DUCTSYM=function(z){var k=z.key,a=[];if(ELV[k]||k==='quadro')a.push('ele');if(SPK[k]||RXK[k]||k==='atenuador'||k==='trafo_linha'||k==='trafo_tronco')a.push('som');if(NETK[k])a.push('rede');if(isAut(k))a.push('aut');return a};
+  function tube(p,q,r,col){var dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,L=Math.sqrt(dx*dx+dy*dy+dz*dz);if(L<0.005)return;
+    var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,8),mat3(col,'#c8a060'));m.position.set((p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz).normalize());T.group.add(m)}
+  var dsegs=[];
+  state.shapes.forEach(function(d){
+    if(d.type!=='duct'||!vis(d))return;var q=fpts(d),z=ductZ(d),sis=dSis(d),col=SISC[sis],r=Math.max(ductManual(d)?d.dia/2000:0.012,0.012);
+    for(var i=0;i<q.length-1;i++){tube({x:q[i].x,y:z,z:-q[i].y},{x:q[i+1].x,y:z,z:-q[i+1].y},r,col);dsegs.push({a:q[i],b:q[i+1],z:z,sis:sis,col:col,r:r})}
+  });
+  state.shapes.forEach(function(o){
+    if(o.type!=='sym'||!vis(o)||!dsegs.length)return;var ks=DUCTSYM(o);if(!ks.length)return;var best=null,bd=0.5;
+    dsegs.forEach(function(sg){if(ks.indexOf(sg.sis)<0)return;var dx=sg.b.x-sg.a.x,dy=sg.b.y-sg.a.y,L2=dx*dx+dy*dy,t=L2?Math.max(0,Math.min(1,((o.a.x-sg.a.x)*dx+(o.a.y-sg.a.y)*dy)/L2)):0,px=sg.a.x+t*dx,py=sg.a.y+t*dy,dd2=Math.hypot(o.a.x-px,o.a.y-py);if(dd2<bd){bd=dd2;best={sg:sg,px:px,py:py}}});
+    if(!best)return;var zs=symZ(o),zd=best.sg.z;
+    tube({x:best.px,y:zd,z:-best.py},{x:o.a.x,y:zd,z:-o.a.y},best.sg.r,best.sg.col);tube({x:o.a.x,y:zd,z:-o.a.y},{x:o.a.x,y:zs,z:-o.a.y},best.sg.r,best.sg.col);
   });
   state.shapes.forEach(function(o){
     if(o.type!=='sym'||!vis(o))return;var g=sym3D(o);if(!g||!(g.h>0))return;var dd=SYMD[o.key];
@@ -2390,32 +2406,37 @@ function topoSig(){
     return z.type==='duct'?('d'+z.id+':'+(z.dia||0)+(z.diaSet?'m':'')+dTp(z)+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+':'+z.a.x+','+z.a.y+':'+(z.ckt||0)+(z.cmd||'')+(z.va===undefined?'':z.va))}).join('|');
 }
 function getTopo(){var sg=topoSig();if(sg!==TOPOSIG||!TOPO){TOPOSIG=sg;TOPO=buildTopo()}return TOPO}
+function ductZ(d){return d.zd!==undefined?d.zd:({pe:PD3-0.1,pa:PD3-0.2,ae:PD3-0.15,so:-0.1})[dIns(d)]}
+function symZ(z){var g=sym3D(z);return g?g.z0+g.h/2:1.1}
+var SLK=0.2;
 function buildTopo(){
-  var TOL=0.18,TOLS=0.5,nodes=[],edges=[],hyp=Math.hypot;
+  var TOL=0.18,TOLS=0.5,nodes=[],edges=[],hyp=Math.hypot,curZ=0,curD=null,DZ={};
   function getNode(p,create,tol){
     var b=-1,bd=tol;for(var i=0;i<nodes.length;i++){var d=hyp(nodes[i].x-p.x,nodes[i].y-p.y);if(d<bd){bd=d;b=i}}
-    if(b>=0||!create)return b;nodes.push({x:p.x,y:p.y});return nodes.length-1;
+    if(b>=0||!create)return b;nodes.push({x:p.x,y:p.y,z:curZ,dct:curD});return nodes.length-1;
   }
   var ducts=state.shapes.filter(function(z){return z.type==='duct'&&dSis(z)==='ele'}),syms=state.shapes.filter(function(z){return z.type==='sym'&&(ELV[z.key]||z.key==='quadro')});
-  if(!ducts.length)return {ok:false,hasQD:false,pieces:[],circ:{},ducts:0};
+  if(!ducts.length)return {ok:false,hasQD:false,pieces:[],circ:{},ducts:0,vert:[]};
   var ends=[];
-  ducts.forEach(function(d){var q=fpts(d),prev=-1;q.forEach(function(pt,i){var n=getNode(pt,true,TOL);if(prev>=0&&prev!==n)edges.push({a:prev,b:n,duct:d.id,len:hyp(pt.x-q[i-1].x,pt.y-q[i-1].y)});prev=n});ends.push(getNode(q[0],false,TOL));ends.push(getNode(q[q.length-1],false,TOL))});
+  ducts.forEach(function(d){DZ[d.id]=ductZ(d)});
+  ducts.forEach(function(d){curZ=DZ[d.id];curD=d.id;var q=fpts(d),prev=-1;q.forEach(function(pt,i){var n=getNode(pt,true,TOL);if(prev>=0&&prev!==n)edges.push({a:prev,b:n,duct:d.id,len:hyp(pt.x-q[i-1].x,pt.y-q[i-1].y)});prev=n});ends.push(getNode(q[0],false,TOL));ends.push(getNode(q[q.length-1],false,TOL))});
   function splitNear(pt,tol,connect){
     var best=null,bd=tol;
     edges.forEach(function(e,i){if(e.a===connect||e.b===connect)return;var A=nodes[e.a],B=nodes[e.b],dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy;if(!L2)return;
       var t=((pt.x-A.x)*dx+(pt.y-A.y)*dy)/L2;if(t<=0.02||t>=0.98)return;var px=A.x+t*dx,py=A.y+t*dy,d=hyp(pt.x-px,pt.y-py);if(d<bd){bd=d;best={i:i,t:t,px:px,py:py}}});
     if(!best)return -1;
-    var e=edges[best.i];nodes.push({x:best.px,y:best.py});var nn=nodes.length-1;
+    var e=edges[best.i];nodes.push({x:best.px,y:best.py,z:DZ[e.duct],dct:e.duct});var nn=nodes.length-1;
     edges.splice(best.i,1,{a:e.a,b:nn,duct:e.duct,len:e.len*best.t},{a:nn,b:e.b,duct:e.duct,len:e.len*(1-best.t)});return nn;
   }
-  ends.forEach(function(n){if(n<0)return;var nn=splitNear(nodes[n],TOL*1.2,n);if(nn>=0)edges.push({a:n,b:nn,duct:null,len:0})});
+  ends.forEach(function(n){if(n<0)return;var nn=splitNear(nodes[n],TOL*1.2,n);if(nn>=0)edges.push({a:n,b:nn,duct:null,len:Math.abs(nodes[n].z-nodes[nn].z)})});
   var sn={};
   syms.forEach(function(z){var n=getNode(z.a,false,TOLS);if(n<0)n=splitNear(z.a,TOLS,-1);if(n>=0)sn[z.id]=n});
+  var sv={},vert=[],vq0=0;syms.forEach(function(z){var n=sn[z.id];if(n===undefined)return;sv[z.id]=Math.abs(nodes[n].z-symZ(z));if(sv[z.id]>0.001&&nodes[n].dct!=null)vert.push({duct:nodes[n].dct,len:sv[z.id]})});
   var N=nodes.length,adj=[];for(var i=0;i<N;i++)adj.push([]);
   edges.forEach(function(e,i){adj[e.a].push([e.b,i]);adj[e.b].push([e.a,i])});
   var dist=[],pe=[],pn=[],done=[],roots=[];
   for(i=0;i<N;i++){dist.push(Infinity);pe.push(-1);pn.push(-1);done.push(false)}
-  syms.forEach(function(z){if(z.key==='quadro'&&sn[z.id]!==undefined){var n=sn[z.id];if(roots.indexOf(n)<0){roots.push(n);dist[n]=0}}});
+  syms.forEach(function(z){if(z.key==='quadro'&&sn[z.id]!==undefined){var n=sn[z.id];if(roots.indexOf(n)<0){roots.push(n);dist[n]=sv[z.id]||0;if(!roots.length||vq0===0)vq0=sv[z.id]||0}}});
   var hasQD=roots.length>0;
   for(;;){var u=-1;for(i=0;i<N;i++)if(!done[i]&&dist[i]<Infinity&&(u<0||dist[i]<dist[u]))u=i;if(u<0)break;done[u]=true;
     adj[u].forEach(function(a){var v=a[0],nd=dist[u]+edges[a[1]].len;if(nd<dist[v]){dist[v]=nd;pe[v]=a[1];pn[v]=u}})}
@@ -2425,7 +2446,7 @@ function buildTopo(){
   syms.forEach(function(z){if(z.key==='quadro'||!z.ckt)return;(cs[z.ckt]||(cs[z.ckt]=[])).push(z)});
   var circ={},pieceMap={};
   Object.keys(cs).forEach(function(k){
-    var arr=cs[k],v220=arr.some(function(z){return ELV[z.key].v===220}),info={reach:0,unreach:0,maxPath:0,kLen:0,v220:v220,R:[],hasCmd:false};
+    var arr=cs[k],v220=arr.some(function(z){return ELV[z.key].v===220}),info={reach:0,unreach:0,maxPath:0,kLen:0,kV:0,v220:v220,R:[],hasCmd:false};
     var totS={},totL={};
     arr.forEach(function(z){var t=ELV[z.key].t;if(t==='cmd')cmdL(z).forEach(function(L){totS[L]=(totS[L]||0)+1});if(t==='ilu')cmdL(z).forEach(function(L){totL[L]=(totL[L]||0)+1})});
     info.hasCmd=Object.keys(totS).length>0;
@@ -2433,9 +2454,9 @@ function buildTopo(){
     function D(n){return ds[n]||(ds[n]={non:0,lamp:0,lampN:0,sw:{},ll:{},swAny:0})}
     arr.forEach(function(z){
       var n=sn[z.id],t=ELV[z.key].t;if(n===undefined||!done[n]){if(t!=='cmd')info.unreach++;return}
-      var d=D(n);
+      var d=D(n);info.kV+=3*(sv[z.id]||0);
       if(t==='cmd'){d.swAny++;cmdL(z).forEach(function(L){d.sw[L]=(d.sw[L]||0)+1})}
-      else{info.reach++;if(dist[n]>info.maxPath)info.maxPath=dist[n];
+      else{info.reach++;var pv=dist[n]+(sv[z.id]||0);if(pv>info.maxPath)info.maxPath=pv;
         if(t==='ilu'){d.lamp++;var ls=cmdL(z);if(ls.length)ls.forEach(function(L){d.ll[L]=(d.ll[L]||0)+1});else d.lampN++}else d.non++}
     });
     order.forEach(function(n){var p=pn[n];if(p<0||!ds[n])return;var a=ds[n],b=D(p);b.non+=a.non;b.lamp+=a.lamp;b.lampN+=a.lampN;b.swAny+=a.swAny;
@@ -2448,10 +2469,11 @@ function buildTopo(){
       var key=pe[n],pc=pieceMap[key]||(pieceMap[key]={e:e,F:0,N:0,PE:0,R:[],circs:[],k:[]});
       pc.F+=nF;pc.N+=nN;pc.PE+=nPE;R.forEach(function(L){pc.R.push(L);if(info.R.indexOf(L)<0)info.R.push(L)});pc.circs.push(+k);pc.k.push(kk);
     });
+    if(info.reach>0)info.kV+=3*vq0;
     circ[k]=info;
   });
   var pieces=Object.keys(pieceMap).map(function(k){var pc=pieceMap[k],e=pc.e;return {x1:nodes[e.a].x,y1:nodes[e.a].y,x2:nodes[e.b].x,y2:nodes[e.b].y,len:e.len,duct:e.duct,F:pc.F,N:pc.N,PE:pc.PE,R:pc.R,circs:pc.circs,k:pc.k}});
-  return {ok:true,hasQD:hasQD,pieces:pieces,circ:circ,ducts:ducts.length};
+  return {ok:true,hasQD:hasQD,pieces:pieces,circ:circ,ducts:ducts.length,vert:vert};
 }
 var COD={1.5:3.0,2.5:3.7,4:4.3,6:4.9,10:6.4,16:8.0,25:10,35:11.5};
 var EDR=[[20,16],[25,21],[32,27],[40,35],[50,44],[60,53],[75,66],[85,75],[110,100]],EDC=[[20,16],[25,21],[32,27],[40,35],[50,44]];
@@ -2543,7 +2565,7 @@ function calcQuadro(){
     var dj=DJ.filter(function(x){return x>=c.ib})[0]||null;if(dj!==null&&dj<10)dj=10;c.dj=dj;
     var min=c.tipo==='ilu'?1.5:2.5,sec=null;
     var ti=tp.ok&&tp.hasQD?tp.circ[c.n]:null;
-    if(ti&&ti.reach>0){c.L=ti.maxPath+dropM;c.cm=ti.kLen+c.pts*3*dropM;c.unreach=ti.unreach;c.topo=true}
+    if(ti&&ti.reach>0){c.L=ti.maxPath+SLK;c.cm=ti.kLen+ti.kV+c.pts*3*SLK;c.unreach=ti.unreach;c.topo=true}
     else{c.L=(c.len||0)>0?c.len+c.pts*dropM:0;c.cm=0;c.unreach=ti?ti.unreach:0}
     function dv(si){return c.L>0?200*0.0225*c.L*c.ib/(SEC[si]*c.v)*100/100:0}
     var si0=-1;
@@ -2552,6 +2574,7 @@ function calcQuadro(){
   });
   var secm={};list.forEach(function(c){secm[c.n]=c.sec||2.5});var dd={};
   state.shapes.forEach(function(z){if(z.type!=='duct'||dSis(z)!=='ele')return;var sg=ductSuggestWith(z,tp,secm);dd[z.id]=ductManual(z)?z.dia:(sg?sg.dia:20);dm[dd[z.id]]=(dm[dd[z.id]]||0)+ductLen(z);var kx=dTp(z)+'|'+dd[z.id]+'|'+dIns(z);dmx[kx]=(dmx[kx]||0)+ductLen(z)});
+  var vsum=0;(tp.ok&&tp.hasQD?tp.vert||[]:[]).forEach(function(v){var z0=state.shapes.filter(function(q){return q.id===v.duct})[0];if(!z0)return;var kx=dTp(z0)+'|'+(dd[z0.id]||20)+'|'+dIns(z0);dmx[kx]=(dmx[kx]||0)+v.len;dm[dd[z0.id]||20]=(dm[dd[z0.id]||20]||0)+v.len;vsum+=v.len});
   var mt={};list.forEach(function(c){if(c.sec&&c.cm>0)mt[c.sec]=(mt[c.sec]||0)+c.cm});
   var ord=list.slice().sort(function(a,b){return b.va-a.va});
   ord.forEach(function(c){
@@ -2576,7 +2599,7 @@ function calcQuadro(){
   var drG={on:Gg.on!==false,ma:Gg.ma||300,cls:Gg.cls||'A',sel:Gg.sel!==false,poles:Gg.poles||(F===3?4:F===2?3:2),In:Gg.In||(DRA.filter(function(x){return x>=DGg})[0]||125),DG:DGg};
   var Dp=E.dps||{},dcl=Dp.cls||'II',d1=dcl!=='II',peMin=d1?16:4,
     dps={on:Dp.on!==false,cls:dcl,uc:Dp.uc||275,ka:Dp.ka||(d1?12.5:20),poles:Dp.poles||(F===3?4:F===2?3:2),prot:Dp.prot||32,pe:Dp.pe||peMin,peMin:peMin,sch:(F===1?'1F+N':F===2?'2F+N':'3F+N')};
-  return {dps:dps,dr:dr,drG:drG,drPer:per,list:list,ph:ph,sem:sem,dm:dm,dmx:dmx,dd:dd,mt:mt,noQD:tp.ducts>0&&!tp.hasQD,drop:dropM,F:F,tot:list.reduce(function(s,c){return s+c.va},0)};
+  return {vsum:vsum,dps:dps,dr:dr,drG:drG,drPer:per,list:list,ph:ph,sem:sem,dm:dm,dmx:dmx,dd:dd,mt:mt,noQD:tp.ducts>0&&!tp.hasQD,drop:dropM,F:F,tot:list.reduce(function(s,c){return s+c.va},0)};
 }
 function fmtVA(v){return Math.round(v).toLocaleString('pt-BR')}
 function fioTxt(c){return (c.v===220&&state.elet.f>=2?'2F':'F')+(c.v===220?'':' N')+' T'+(c.R&&c.R.length?' + '+c.R.map(function(L){return 'R'+L}).join(' '):'')}
@@ -2606,12 +2629,12 @@ function openQuadro(){
       var se=selEl(op,state.elet.drm&&state.elet.drm[c.n]!==undefined?String(state.elet.drm[c.n]):'');se.style.width='auto';se.style.fontSize='12px';
       se.onchange=function(){state.elet.drm=state.elet.drm||{};if(se.value==='')delete state.elet.drm[c.n];else state.elet.drm[c.n]=+se.value;save();closeModal();openQuadro()};td.appendChild(se)});
     var dr=inp(String(r.drop).replace('.',','));dr.style.width='70px';dr.onchange=function(){var v=parseNum(dr.value);if(v>=0){state.elet.drop=v;save();closeModal();openQuadro()}};
-    b.appendChild(stk('Descida/subida por ponto (m), somada ao eletroduto do circuito',dr));
+    b.appendChild(stk('Descida por ponto (m), só onde não há eletroduto ligado ao quadro (o resto usa as alturas do 3D)',dr));
     var t=document.createElement('div');t.style.cssText='margin-top:8px;font-size:13px;line-height:1.5';
     var tx='<b>Carga instalada: '+fmtVA(r.tot)+' VA</b><br>';
     r.ph.forEach(function(v,i){tx+='F'+(i+1)+': '+fmtVA(v)+' VA ('+(v/state.elet.v).toFixed(1).replace('.',',')+' A) &nbsp; '});
     r.list.forEach(function(c){if(c.tipo!=='ilu'&&!c.dr)tx+='<br><span style="color:var(--warm)">C'+c.n+': tomadas sem DR. A NBR 5410 (5.1.3.2) exige DR de até 30 mA em circuitos de tomadas.</span>'});
-    var dk=Object.keys(r.dmx).sort();if(dk.length){tx+='<br>Eletrodutos (planta):'+dk.map(function(k){var a=k.split('|');return '<br>&nbsp;• '+TPN[a[0]]+' Ø'+a[1]+' '+INSN[a[2]]+' = '+r.dmx[k].toFixed(1).replace('.',',')+' m'}).join('')}
+    var dk=Object.keys(r.dmx).sort();if(dk.length){tx+='<br>Eletrodutos (planta'+(r.vsum>0?' + '+f1(r.vsum)+' m de descidas':'')+'):'+dk.map(function(k){var a=k.split('|');return '<br>&nbsp;• '+TPN[a[0]]+' Ø'+a[1]+' '+INSN[a[2]]+' = '+r.dmx[k].toFixed(1).replace('.',',')+' m'}).join('')}
     var cxs={};state.shapes.forEach(function(z){if(z.type==='sym'&&z.key==='cxpass'&&vis(z)){var kk=(z.cw||15)+'×'+(z.ch||15);cxs[kk]=(cxs[kk]||0)+1}});
     var ck=Object.keys(cxs);if(ck.length)tx+='<br>Caixas de passagem: '+ck.map(function(k){return cxs[k]+' un. de '+k.replace('×',' × ')+' cm'}).join(' · ');
     var cxl=state.shapes.filter(function(z){return z.type==='sym'&&z.key==='cxpass'});
