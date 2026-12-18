@@ -623,6 +623,7 @@ S('cam_ptz','red','Câmera PTZ',0.34,0.34,[['c',0,0,0.14],['C',0,0,0.04],['t','P
 [['am_rele1','Módulo relé 1 canal','R1'],['am_rele2','Módulo relé 2 canais','R2'],['am_dim','Módulo dimmer 1 canal','D1'],['am_dim2','Módulo dimmer 2 canais','D2'],['am_cort','Módulo de cortina/persiana','CT']].forEach(function(a){S(a[0],'aut',a[1],0.34,0.2,[['r',0,0,0.3,0.16],['t',a[2],0,0,0.09]])});
 [['s_porta','Sensor de porta/janela','SA'],['s_mov','Sensor de movimento (PIR)','PIR'],['s_pres','Sensor de presença (mmWave)','PR'],['s_lux','Sensor de luminosidade','LX'],['s_chuva','Sensor de chuva','CH'],['s_temp','Sensor de temperatura e umidade','T/U'],['s_fumaca','Sensor de fumaça','FU'],['s_gas','Sensor de gás','GÁS'],['s_agua','Sensor de vazamento de água','H2O'],['s_vib','Sensor de vibração','VB'],['s_co2','Sensor de qualidade do ar (CO₂)','CO2'],['s_energia','Medidor de energia','kWh'],['s_sirene','Sirene','SIR'],['s_vento','Sensor de vento','VT']].forEach(function(a){S(a[0],'aut',a[1],0.3,0.3,[['c',0,0,0.13],['t',a[2],0,0,a[2].length>2?0.075:0.1]])});
 [['ir_emissor','Emissor IR / controle universal','IR'],['fechadura','Fechadura digital','FD'],['hub','Hub / gateway (Zigbee/Matter)','HUB'],['ha_srv','Servidor Home Assistant','HA'],['motor_cort','Motor de cortina/persiana','M'],['botao','Botão sem fio (bateria)','BT']].forEach(function(a){S(a[0],'aut',a[1],0.34,0.24,[['r',0,0,0.3,0.2],['t',a[2],0,0,a[2].length>2?0.09:0.12]])});
+S('painel','aut','Painel touch (central de automação)',0.4,0.34,[['r',0,0,0.36,0.3],['r',0,0.01,0.28,0.2],['t','PT',0,0.01,0.1],['c',0,-0.125,0.015]]);
 S('tv','av','Ponto de TV',0.6,0.25,[['r',0,0,0.5,0.08],['t','TV',0,0.1,0.1]]);
 S('hdmi','av','Ponto HDMI',0.24,0.24,[['r',0,0,0.18,0.18],['t','H',0,0,0.11]]);
 S('dados','red','Ponto de dados (RJ45)',0.3,0.28,[['g',-0.14,0.11,0.14,0.11,0,-0.13],['t','D',0,0.03,0.09]]);
@@ -1255,9 +1256,16 @@ function renderPanel(){
         dl.innerHTML=autAmbs().map(function(a){return '<option value="'+a.replace(/"/g,'&quot;')+'">'}).join('');
         p.appendChild(row('Ambiente',tin(function(){return s.amb},function(v){s.amb=v||undefined},'ex.: Sala de estar','ambList')));
         p.appendChild(row('ID (vazio = automático)',tin(function(){return s.aid},function(v){s.aid=v||undefined},autIds()[s.id]||'')));
-        var nb=AINT[s.key]?(s.bt||AINT[s.key]):AMOD[s.key]?(s.ch||AMOD[s.key].ch):1;s.bl=s.bl||[];
+        var nb=autCh(s);s.bl=s.bl||[];
         for(var bi=0;bi<nb;bi++)(function(bi){p.appendChild(row(AINT[s.key]?'Tecla '+(bi+1)+' aciona':AMOD[s.key]?'Canal '+(bi+1)+' aciona':'Função / observação',tin(function(){return s.bl[bi]},function(v){s.bl[bi]=v},AINT[s.key]||AMOD[s.key]?'retorno / carga':'')))})(bi);
       })();
+      if(s.key==='painel'){
+        var ptl=selEl([['3,5','3,5"'],['4','4"'],['5','5"'],['7','7"'],['10','10"']],s.pt||'4');ptl.onchange=function(){s.pt=ptl.value;pushHist();invalidate()};p.appendChild(row('Tela',ptl));
+        var dcs=selEl([['1','1 contato seco'],['2','2 contatos secos'],['3','3 contatos secos'],['4','4 contatos secos']],String(autCh(s)));dcs.onchange=function(){s.dc=+dcs.value;s.bl=(s.bl||[]).slice(0,s.dc);pushHist();renderPanel();invalidate()};p.appendChild(row('Entradas de contato seco (mín. 1)',dcs));
+        var rls=selEl([['0','Nenhum'],['1','1 relé'],['2','2 relés']],String(s.rl||0));rls.onchange=function(){s.rl=+rls.value||undefined;pushHist();invalidate()};p.appendChild(row('Relés de saída integrados',rls));
+        var gzs=selEl([['sim','Sim'],['nao','Não']],s.gz||'sim');gzs.onchange=function(){s.gz=gzs.value==='nao'?'nao':undefined;pushHist();invalidate()};p.appendChild(row('Hub Zigbee integrado',gzs));
+        var pvs=selEl([['127/220 V','127/220 V (bivolt)'],['127 V','127 V'],['220 V','220 V']],s.pv||'127/220 V');pvs.onchange=function(){s.pv=pvs.value==='127/220 V'?undefined:pvs.value;pushHist();invalidate()};p.appendChild(row('Alimentação (Fase + Neutro + Terra)',pvs));
+        var pn=document.createElement('div');pn.className='row';pn.innerHTML='<label style="font-size:12px;line-height:1.4">Funções: cenas e atalhos, controle de iluminação/cortinas/ar-condicionado, hub Zigbee/Wi-Fi/Matter, termostato, tempo e clima, sensor de temperatura/umidade, alarme e modo segurança, câmeras e interfone/vídeo, áudio e assistente de voz, integração com Home Assistant. O contato seco é entrada sem tensão (campainha, portão, sensor, alarme). Alimentação em F+N+T no quadro: entra como carga de 10 VA no circuito (campo Circuito).</label>';p.appendChild(pn)}
       if(s.key==='hub'||s.key==='ha_srv'){var hn=document.createElement('div');hn.className='row';hn.innerHTML='<label style="font-size:12px">Cabo de dados até o rack: entra na lista de Rede e CFTV (porta no patch panel).</label>';p.appendChild(hn)}
     }
     if(NETK[s.key]){
@@ -2635,7 +2643,7 @@ function drawDucts(){
 /* ---------- elétrica: circuitos e quadro de cargas ---------- */
 var ELV={tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},
   interr:{t:'cmd'},interr2:{t:'cmd'},interr3:{t:'cmd'},dimmer:{t:'cmd'},luz_teto:{t:'ilu',va:100},arandela:{t:'ilu',va:60},spot:{t:'ilu',va:15},
-  lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},carregador_ve:{t:'tue',va:7400,v:220,ev:true},ventilador:{t:'tug',va:100}};
+  lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},carregador_ve:{t:'tue',va:7400,v:220,ev:true},ventilador:{t:'tug',va:100},painel:{t:'tug',va:10}};
 var CKCOL=['#ff9f5a','#6fd3ff','#9be37c','#e58bff','#ffd75e','#ff7a70','#5fe3c0','#b4a0ff'];
 function cktColor(n){return CKCOL[(n-1)%CKCOL.length]}
 var DJ=[10,16,20,25,32,40,50,63,70,80,90,100],SEC=[1.5,2.5,4,6,10,16,25,35],IZ=[17.5,24,32,41,57,76,101,125];
@@ -3098,8 +3106,10 @@ var PRN={wifi:'Wi-Fi',zigbee:'Zigbee',matter:'Matter'},PRL={wifi:'W',zigbee:'Z',
 var AINT={ai1:1,ai2:2,ai3:3,ai4:4,ai6:6,ai8:8};
 var AMOD={am_rele1:{t:'Relé',ch:1},am_rele2:{t:'Relé',ch:2},am_dim:{t:'Dimmer',ch:1},am_dim2:{t:'Dimmer',ch:2},am_cort:{t:'Cortina/persiana',ch:1}};
 var ASEN={s_porta:'Sensor de porta/janela',s_mov:'Sensor de movimento (PIR)',s_pres:'Sensor de presença (mmWave)',s_lux:'Sensor de luminosidade',s_chuva:'Sensor de chuva',s_temp:'Sensor de temperatura e umidade',s_fumaca:'Sensor de fumaça',s_gas:'Sensor de gás',s_agua:'Sensor de vazamento de água',s_vib:'Sensor de vibração',s_co2:'Sensor de qualidade do ar (CO₂)',s_energia:'Medidor de energia',s_sirene:'Sirene',s_vento:'Sensor de vento'};
-var AOTH={ir_emissor:'Emissor IR / controle universal',fechadura:'Fechadura digital',hub:'Hub / gateway',ha_srv:'Servidor Home Assistant',motor_cort:'Motor de cortina/persiana',botao:'Botão sem fio (bateria)'};
-function autPref(k){return AINT[k]?'A':AMOD[k]?'M':ASEN[k]?'S':'X'}
+var AOTH={ir_emissor:'Emissor IR / controle universal',fechadura:'Fechadura digital',hub:'Hub / gateway',ha_srv:'Servidor Home Assistant',motor_cort:'Motor de cortina/persiana',botao:'Botão sem fio (bateria)',painel:'Painel touch (central de automação)'};
+function autCh(z){var k=z.key;return AINT[k]?(z.bt||AINT[k]):AMOD[k]?(z.ch||AMOD[k].ch):k==='painel'?Math.max(1,z.dc||1):1}
+function autPnCfg(z){var a=['Tela '+(z.pt||'4')+'"',autCh(z)+' contato'+(autCh(z)>1?'s':'')+' seco'+(autCh(z)>1?'s':''),'F+N+T '+(z.pv||'127/220 V')];if(z.rl)a.push(z.rl+' relé'+(z.rl>1?'s':'')+' integrado'+(z.rl>1?'s':''));if(z.gz!=='nao')a.push('hub Zigbee integrado');return a.join(' · ')}
+function autPref(k){return k==='painel'?'P':AINT[k]?'A':AMOD[k]?'M':ASEN[k]?'S':'X'}
 function autIds(){
   var L=state.shapes.filter(function(z){return z.type==='sym'&&isAut(z.key)}),used={},cnt={},o={};
   L.forEach(function(z){if(z.aid)used[z.aid]=1});
@@ -3109,10 +3119,10 @@ function autIds(){
 function autAmbs(){var m={};state.shapes.forEach(function(z){if(z.type==='sym'&&z.amb)m[z.amb]=1});return Object.keys(m).sort()}
 function autRows(){
   var ids=autIds(),L=state.shapes.filter(function(z){return z.type==='sym'&&isAut(z.key)&&vis(z)});
-  var rows=L.map(function(z){var k=z.key,nb=AINT[k]?(z.bt||AINT[k]):AMOD[k]?(z.ch||AMOD[k].ch):1,bl=z.bl||[],cmds=[];
-    if(AINT[k]||AMOD[k])for(var i=0;i<nb;i++)cmds.push(bl[i]||'');else cmds.push(bl[0]||'');
-    var cfg=AINT[k]?nb+' tecla'+(nb>1?'s':'')+' touch · caixa '+autCx(z)+' · neutro':AMOD[k]?AMOD[k].t+' '+nb+' canal(is)'+(z.loc?' · '+({forro:'forro',quadro:'quadro',luminaria:'luminária'})[z.loc]:''):(autBat(z)?'bateria':'alimentado');
-    return {z:z,id:ids[z.id],amb:z.amb||'',nome:autName(k),cfg:cfg,pr:PRN[autPr(z)],cmds:cmds,sw:!!AINT[k],md:!!AMOD[k],pref:autPref(k)}});
+  var rows=L.map(function(z){var k=z.key,nb=autCh(z),bl=z.bl||[],cmds=[];
+    if(AINT[k]||AMOD[k]||k==='painel')for(var i=0;i<nb;i++)cmds.push(bl[i]||'');else cmds.push(bl[0]||'');
+    var cfg=AINT[k]?nb+' tecla'+(nb>1?'s':'')+' touch · caixa '+autCx(z)+' · neutro':AMOD[k]?AMOD[k].t+' '+nb+' canal(is)'+(z.loc?' · '+({forro:'forro',quadro:'quadro',luminaria:'luminária'})[z.loc]:''):(k==='painel'?autPnCfg(z):autBat(z)?'bateria':'alimentado');
+    return {z:z,id:ids[z.id],amb:z.amb||'',nome:autName(k),cfg:cfg,pr:PRN[autPr(z)],cmds:cmds,sw:!!AINT[k],md:!!AMOD[k]||k==='painel',pn:k==='painel',pref:autPref(k)}});
   function nat(a,b){return a.localeCompare(b,'pt',{numeric:true})}
   rows.sort(function(a,b){return nat(a.amb||'\uffff',b.amb||'\uffff')||nat(a.id,b.id)});
   return rows;
@@ -3120,7 +3130,7 @@ function autRows(){
 function autTable(byKey){
   var rows=autRows(),H=['Ambiente','ID','Dispositivo','Configuração','Protocolo','Aciona'],out=[];
   rows.forEach(function(r){
-    if(byKey&&(r.sw||r.md))r.cmds.forEach(function(c,i){out.push([r.amb||'—',r.id,r.nome,r.cfg,r.pr,(r.sw?'Tecla ':'Canal ')+(i+1)+': '+(c||'—')])});
+    if(byKey&&(r.sw||r.md))r.cmds.forEach(function(c,i){out.push([r.amb||'—',r.id,r.nome,r.cfg,r.pr,(r.sw?'Tecla ':r.pn?'Contato seco ':'Canal ')+(i+1)+': '+(c||'—')])});
     else{var t=(r.sw||r.md)?r.cmds.map(function(c,i){return (i+1)+': '+(c||'—')}).join(' · '):(r.cmds[0]||'—');out.push([r.amb||'—',r.id,r.nome,r.cfg,r.pr,t])}
   });
   return {H:H,rows:out};
@@ -3170,7 +3180,7 @@ function calcAut(){
     if(AINT[z.key]){var bt=z.bt||AINT[z.key],cx=autCx(z);inc(r.sw,bt+'|'+p+'|'+cx);r.nSw++;r.neutro++;inc(r.cx,cx)}
     else if(AMOD[z.key]){var ch=z.ch||AMOD[z.key].ch;inc(r.md,AMOD[z.key].t+'|'+ch+'|'+p);r.nMd++;r.neutro++}
     else if(ASEN[z.key]){inc(r.sn,ASEN[z.key]+'|'+p+'|'+(autBat(z)?'bateria':'rede'));if(autBat(z))r.bat++}
-    else{inc(r.ot,AOTH[z.key]+'|'+p+'|'+(autBat(z)?'bateria':'rede'));if(z.key==='hub')r.hub++;if(z.key==='ha_srv')r.ha++;if(autBat(z))r.bat++}
+    else{inc(r.ot,AOTH[z.key]+'|'+p+'|'+(autBat(z)?'bateria':'rede'));if(z.key==='hub'){r.hub++;r.hubc=(r.hubc||0)+1}if(z.key==='painel'){r.neutro++;r.pn=(r.pn||0)+1;r.dc=(r.dc||0)+autCh(z);if(z.gz!=='nao')r.hub++}if(z.key==='ha_srv')r.ha++;if(autBat(z))r.bat++}
   });
   var n=getNet(),nAP=0;n.racks.forEach(function(R){nAP+=R.nw});
   if(r.px.zigbee+r.px.matter>0&&!r.hub&&!r.ha)r.warn.push('Há dispositivos Zigbee/Matter, mas nenhum Hub ou Servidor Home Assistant no desenho (coordenador).');
@@ -3201,7 +3211,7 @@ function openAut(){
       x+='<br>&nbsp;• '+r.neutro+' ponto(s) que exigem <b>neutro</b> na caixa (interruptores e módulos)';
       var ck=Object.keys(r.cx);if(ck.length)x+='<br>&nbsp;• Caixas de embutir dos interruptores: '+ck.map(function(k){return r.cx[k]+' × '+k}).join(' · ');
       var hubs=0;n.racks.forEach(function(R){R.pts.forEach(function(p){if(p.key==='hub'||p.key==='ha_srv')hubs+=p._L})});
-      if(r.hub+r.ha)x+='<br>&nbsp;• '+(r.hub+r.ha)+' cabo(s) de dados para hub/servidor (ver "Rede e CFTV"'+(hubs?': '+Math.ceil(hubs*1.1)+' m':'')+')';
+      if((r.hubc||0)+r.ha)x+='<br>&nbsp;• '+((r.hubc||0)+r.ha)+' cabo(s) de dados para hub/servidor (ver "Rede e CFTV"'+(hubs?': '+Math.ceil(hubs*1.1)+' m':'')+')';
       if(r.bat)x+='<br>&nbsp;• '+r.bat+' dispositivo(s) a bateria (planejar a troca de pilhas)';
       var dk=Object.keys(r.dm).sort();if(dk.length)x+='<br>&nbsp;• Eletrodutos de automação:'+dk.map(function(k){var a=k.split('|');return '<br>&nbsp;&nbsp;&nbsp;– '+TPN[a[0]]+' Ø'+a[1]+' '+INSN[a[2]]+' = '+f1(r.dm[k])+' m'}).join('');
       x+='</div>';
@@ -3264,10 +3274,11 @@ function memoGen(d){
   }else if(d==='aut'){
     var u=calcAut();if(!u.total)return '# MEMORIAL DESCRITIVO — AUTOMAÇÃO\n\nSem itens de automação no desenho.';
     L.push('# MEMORIAL DESCRITIVO — AUTOMAÇÃO RESIDENCIAL','','## 1. Objeto','Descrição do sistema de automação do projeto '+I.proj+': interruptores inteligentes, módulos, sensores e integração.','','## 2. Visão geral','- Interruptores touch (todos com neutro): '+u.nSw,'- Módulos (relé, dimmer, cortina): '+u.nMd,'- Protocolos: '+Object.keys(PRN).filter(function(k){return u.px[k]}).map(function(k){return PRN[k]+' '+u.px[k]}).join(' · '));
-    if(u.hub+u.ha)L.push('- Coordenação: '+(u.ha?u.ha+' servidor(es) Home Assistant':'')+(u.ha&&u.hub?' e ':'')+(u.hub?u.hub+' hub(s)/gateway(s)':'')+' com cabo de dados até o rack.');
+    if(u.hub+u.ha)L.push('- Coordenação: '+(u.ha?u.ha+' servidor(es) Home Assistant':'')+(u.ha&&u.hub?' e ':'')+(u.hub?u.hub+' hub(s)/gateway(s) (incluindo painéis touch com hub integrado)':'')+(((u.hubc||0)+u.ha)?'; cabo de dados até o rack nos hubs e servidores.':'.'));
     L.push('- Pontos que exigem neutro na caixa: '+u.neutro);if(u.bat)L.push('- Dispositivos a bateria: '+u.bat+' (prever troca periódica de pilhas)');
     var rows=autRows().filter(function(q){return q.sw||q.md});if(rows.length){L.push('','## 3. Interruptores e módulos por ambiente');rows.forEach(function(q){L.push('- '+(q.amb||'Sem ambiente')+' — '+q.id+': '+q.cfg+' ('+q.pr+') — '+q.cmds.map(function(c,i){return (i+1)+': '+(c||'—')}).join(' · '))})}
     var sr=autRows().filter(function(q){return !q.sw&&!q.md});if(sr.length){L.push('','## 4. Sensores e demais dispositivos');sr.forEach(function(q){L.push('- '+(q.amb||'Sem ambiente')+' — '+q.id+': '+q.nome+' ('+q.pr+', '+q.cfg+')'+(q.cmds[0]?' — '+q.cmds[0]:''))})}
+    if(u.pn)L.push('','## Painéis touch','- '+u.pn+' painel(is) touch com '+u.dc+' entrada(s) de contato seco no total. Alimentação em fase, neutro e terra (F+N+T), protegida no circuito indicado em projeto.','- Funções: cenas e atalhos, controle de iluminação, cortinas e ar-condicionado, hub Zigbee/Wi-Fi/Matter, termostato, tempo e clima, alarme e modo segurança, câmeras e interfone, áudio e assistente de voz, integração com Home Assistant.','- Contato seco é entrada sem tensão (campainha, portão, sensor, alarme): usar cabo de baixa tensão separado da fiação de força.');
     L.push('','## 5. Observações','Zigbee e Matter exigem coordenador (hub ou Home Assistant). A tabela de comandos acompanha este memorial.');
   }else if(d==='geral'){
     var pres=['ele','som','rede','aut'].filter(function(k){return memoHas(k)}),NN={ele:'Instalações elétricas',som:'Sonorização e áudio',rede:'Cabeamento estruturado e CFTV',aut:'Automação residencial'};
