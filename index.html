@@ -624,6 +624,15 @@ S('cam_ptz','red','Câmera PTZ',0.34,0.34,[['c',0,0,0.14],['C',0,0,0.04],['t','P
 [['s_porta','Sensor de porta/janela','SA'],['s_mov','Sensor de movimento (PIR)','PIR'],['s_pres','Sensor de presença (mmWave)','PR'],['s_lux','Sensor de luminosidade','LX'],['s_chuva','Sensor de chuva','CH'],['s_temp','Sensor de temperatura e umidade','T/U'],['s_fumaca','Sensor de fumaça','FU'],['s_gas','Sensor de gás','GÁS'],['s_agua','Sensor de vazamento de água','H2O'],['s_vib','Sensor de vibração','VB'],['s_co2','Sensor de qualidade do ar (CO₂)','CO2'],['s_energia','Medidor de energia','kWh'],['s_sirene','Sirene','SIR'],['s_vento','Sensor de vento','VT']].forEach(function(a){S(a[0],'aut',a[1],0.3,0.3,[['c',0,0,0.13],['t',a[2],0,0,a[2].length>2?0.075:0.1]])});
 [['ir_emissor','Emissor IR / controle universal','IR'],['fechadura','Fechadura digital','FD'],['hub','Hub / gateway (Zigbee/Matter)','HUB'],['ha_srv','Servidor Home Assistant','HA'],['motor_cort','Motor de cortina/persiana','M'],['botao','Botão sem fio (bateria)','BT']].forEach(function(a){S(a[0],'aut',a[1],0.34,0.24,[['r',0,0,0.3,0.2],['t',a[2],0,0,a[2].length>2?0.09:0.12]])});
 S('painel','aut','Painel touch (central de automação)',0.4,0.34,[['r',0,0,0.36,0.3],['r',0,0.01,0.28,0.2],['t','PT',0,0.01,0.1],['c',0,-0.125,0.015]]);
+/* blocos conjugados: interruptor + tomada na mesma caixa (cria 2 símbolos agrupados) */
+(function(){
+  var TO=[['g',0.01,-0.11,0.29,-0.11,0.15,0.13]];
+  function blk(k,c,n,sw,swop,tk){var ops=swop.concat(TO);S(k,c,n,0.6,0.28,ops);SYMD[k].blk=[[sw,-0.15],[tk||'tomada_b',0.15]]}
+  blk('bl_i1t','ele','Interruptor 1 tecla + tomada','interr',[['c',-0.15,0,0.1],['t','S',-0.15,0,0.13]]);
+  blk('bl_i2t','ele','Interruptor 2 teclas + tomada','interr2',[['c',-0.15,0,0.1],['t','S2',-0.15,0,0.1]]);
+  blk('bl_ai1t','aut','Interruptor inteligente 1 botão + tomada','ai1',[['r',-0.15,0,0.22,0.22],['t','1',-0.15,0,0.14]]);
+  blk('bl_ai2t','aut','Interruptor inteligente 2 botões + tomada','ai2',[['r',-0.15,0,0.22,0.22],['t','2',-0.15,0,0.14]]);
+})();
 S('tv','av','Ponto de TV',0.6,0.25,[['r',0,0,0.5,0.08],['t','TV',0,0.1,0.1]]);
 S('hdmi','av','Ponto HDMI',0.24,0.24,[['r',0,0,0.18,0.18],['t','H',0,0,0.11]]);
 S('dados','red','Ponto de dados (RJ45)',0.3,0.28,[['g',-0.14,0.11,0.14,0.11,0,-0.13],['t','D',0,0.03,0.09]]);
@@ -735,7 +744,12 @@ function updSymSel(){var d=SYMD[state.symKey];$('#symSel').textContent=d?d.name+
 function symSheet(){$('#symSheet').hidden=state.tool!=='sym';if(state.tool==='sym')buildSym()}
 function addSym(w){
   if(!state.symKey){toast('Escolha um símbolo na barra de baixo.');return}
-  var tp=target(w.x,w.y);state.shapes.push({id:state.nextId++,type:'sym',key:state.symKey,a:{x:tp.x,y:tp.y},rot:state.symRot,sc:1,label:''});pushHist();invalidate();
+  var tp=target(w.x,w.y),bd=SYMD[state.symKey];
+  if(bd&&bd.blk){var gid=state.nextId++,r=state.symRot*Math.PI/180,ids=[];
+    bd.blk.forEach(function(q){var o=q[1]*SYMK,id=state.nextId++;ids.push(id);state.shapes.push({id:id,type:'sym',key:q[0],a:{x:tp.x+o*Math.cos(r),y:tp.y+o*Math.sin(r)},rot:state.symRot,sc:1,label:'',g:gid})});
+    toast('Bloco criado: 2 símbolos agrupados (interruptor + tomada). Dê circuitos diferentes a cada um.')}
+  else state.shapes.push({id:state.nextId++,type:'sym',key:state.symKey,a:{x:tp.x,y:tp.y},rot:state.symRot,sc:1,label:''});
+  pushHist();invalidate();
 }
 /* ---------- vãos e texto ---------- */
 function segFor(o){
