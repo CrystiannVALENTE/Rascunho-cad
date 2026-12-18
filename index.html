@@ -1888,6 +1888,20 @@ function renderMultiPanel(p){
     var nb=document.createElement('button');nb.className='btn';nb.style.cssText='width:100%;margin-bottom:6px';nb.textContent='Novo circuito com estes pontos';
     nb.onclick=function(){var m=0;state.shapes.forEach(function(z){if(z.ckt>m)m=z.ckt});loads.forEach(function(z){z.ckt=m+1});pushHist();renderPanel();invalidate()};p.appendChild(nb);
   }
+  var wl=list.filter(isWallS),sl=list.filter(function(z){return z.type==='sym'});
+  if(wl.length){
+    function bf(lbl,get,set,un){var v=get(wl[0]),same=wl.every(function(z){return get(z)===v});var e=document.createElement('input');e.className='fld';e.type='text';e.inputMode='decimal';e.value=same?fmtNum(+v.toFixed(3)):'';if(!same)e.placeholder='vários';
+      e.onchange=function(){var n=parseNum(e.value);if(!(n>0))return;wl.forEach(function(z){set(z,n)});pushHist();invalidate();toast(lbl+': '+fmtNum(n)+' '+un+' em '+wl.length+' paredes')};
+      p.appendChild(row(lbl+' ('+un+') — '+wl.length+' paredes',e))}
+    bf('Espessura',function(z){return z.t*100},function(z,n){z.t=n/100},'cm');
+    bf('Altura',function(z){return z.h},function(z,n){z.h=n},'m');
+  }
+  if(sl.length){
+    var se=document.createElement('input');se.className='fld';se.type='text';se.inputMode='decimal';se.placeholder='1 = normal';se.value=sl.every(function(z){return (z.sc||1)===(sl[0].sc||1)})?fmtNum(sl[0].sc||1):'';
+    se.onchange=function(){var n=parseNum(se.value);if(!(n>0))return;sl.forEach(function(z){z.sc=n});pushHist();invalidate()};
+    p.appendChild(row('Escala dos '+sl.length+' símbolos',se));
+  }
+  var pb=document.createElement('button');pb.className='btn';pb.style.cssText='width:100%;margin-bottom:6px';pb.textContent='Mais propriedades em lote (Ctrl+1)';pb.onclick=openProps;p.appendChild(pb);
   var cl=document.createElement('div');cl.className='row';cl.innerHTML='<label>Cor de todos</label>';p.appendChild(cl);
   var sw=document.createElement('div');sw.className='sw';
   var auto=document.createElement('button');auto.className='swb auto';auto.textContent='Padrão';
