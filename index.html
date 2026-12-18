@@ -269,7 +269,7 @@ var C={bg:'#0f1318',grid:'#192029',major:'#252d38',axis:'#2f5373',stroke:'#d3dce
 var FILL={stroke:'rgba(211,220,232,.08)',warm:'rgba(224,162,74,.22)',accent:'rgba(76,194,255,.2)'};
 
 var state={tool:'wall',mode:'2d',shapes:[],nextId:1,sel:null,draft:null,
-  view:{cx:2.5,cy:2,s:70},snapGrid:true,snapPts:true,symKey:null,symRot:0,symCat:'ele',nudge:0.05,ortho:false,dimMode:'sel',dimOut:true,
+  view:{cx:2.5,cy:2,s:70},snapGrid:true,snapPts:true,symKey:null,symRot:0,symCat:'ele',nudge:0.001,ortho:false,dimMode:'sel',dimOut:true,
   defH:2.8,defT:0.15,defRect:'paredes',penSeen:false,snapInfo:null,cursor:{x:0,y:0}};
 (function(){var _s=null;Object.defineProperty(state,'sel',{enumerable:true,configurable:true,get:function(){return _s},set:function(v){_s=(v===undefined?null:v);state.ms=_s===null?[]:grpExpand([_s])}})})();
 state.ms=[];state.addSel=false;state.clip=null;state.layers={};state.cuts=newCuts();state.elet={f:3,v:127,drop:1.5};state.bg=null;state.ruler=null;state.rooms=[];state.printing=false;state.marq=null;state.bgCal=null;
