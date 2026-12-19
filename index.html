@@ -3372,6 +3372,9 @@ function audioCanvas(r){
     y+=bh+gap;
   });
   sbList().forEach(function(z,i){T('SOUNDBAR '+(i+1)+': '+sbDesc(z)+' — ligada à TV por HDMI eARC (sem receiver).',60,y+8+i*26,15,'left',true)});
+  var LG={arc:'HDMI ARC/eARC: o mesmo cabo leva a imagem da TV e devolve o som da TV ao receiver. Use a porta marcada ARC/eARC na TV.',out:'HDMI OUT: saída de imagem do receiver para TV ou projetor.',out2:'HDMI OUT 2: segunda saída de imagem, para outro ambiente (zona 2).',hdmi:'HDMI IN: entrada do receiver onde se liga o aparelho (streaming, Blu-ray, console).',lan:'Rede LAN: cabo de rede Cat 6 ligado ao roteador/switch, sem HDMI.',opt:'Óptica/coaxial: cabo digital de áudio, só som.',rca:'RCA: cabo analógico de áudio, só som.'},lu={};
+  r.av.forEach(function(a){if(!a.orph)lu[a.lk]=1});var lt=Object.keys(lu).map(function(k){return LG[k]}).filter(Boolean);
+  if(lt.length){var ly0=H-110-14-lt.length*22-26;T('LEGENDA',60,ly0,15,'left',true);lt.forEach(function(t,i){T(t,60,ly0+24+i*22,13.5,'left')})}
   var ty=H-110;c.lineWidth=2;c.strokeRect(40,ty,W-80,80);L(W*0.55,ty,W*0.55,ty+80,1.5);L(W*0.78,ty,W*0.78,ty+80,1.5);
   T('Projeto: '+(curProj().name||''),56,ty+24,18,'left',true);T('Cliente: '+(pref.cliente||'—'),56,ty+56,16);
   var cm=Object.keys(r.mount).map(function(k){return r.mount[k]+' '+k.toLowerCase()}).join(' · ');T('Caixas: '+(cm||'—'),W*0.55+14,ty+24,15,'left',true);
