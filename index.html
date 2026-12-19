@@ -174,8 +174,11 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" data-view="top">Topo</button>
         <button class="btn" data-view="front">Frente</button>
         <button class="btn" data-view="side">Lado</button>
+        <button class="btn" data-view="back">Trás</button>
+        <button class="btn" data-view="left">Esq.</button>
         <button class="btn" data-view="iso">Perspectiva</button>
         <button class="btn" data-view="isom" title="Isométrica: vista 3D sem distorção de perspectiva">Isométrica</button>
+        <button class="btn" id="projBtn" aria-pressed="false" title="Projeção paralela (ortogonal): sem perspectiva, em qualquer ângulo. Gire livremente com o mouse/dedo.">Paralela</button>
         <button class="btn" id="cutBtn" aria-pressed="false" title="Cortar a edificação">Corte</button>
         <button class="btn" data-view="isoR" title="Girar a isométrica 90°" aria-label="Girar isométrica 90 graus">↻</button>
         <span class="vsep" aria-hidden="true"></span>
@@ -1852,10 +1855,14 @@ function setView(v){
   else if(v==='top'){T.camera=T.ortho;o.pitch=1.5;o.yaw=0}
   else if(v==='front'){T.camera=T.ortho;o.pitch=0.03;o.yaw=0}
   else if(v==='side'){T.camera=T.ortho;o.pitch=0.03;o.yaw=Math.PI/2}
+  else if(v==='back'){T.camera=T.ortho;o.pitch=0.03;o.yaw=Math.PI}
+  else if(v==='left'){T.camera=T.ortho;o.pitch=0.03;o.yaw=-Math.PI/2}
   else{T.camera=T.persp;o.pitch=0.6;o.yaw=-0.7}
   var act=v==='isoR'?'isom':v;$$('[data-view]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.view===act))});
-  invalidate3D();
+  updProj();invalidate3D();
 }
+function updProj(){var b=$('#projBtn');if(b)b.setAttribute('aria-pressed',String(T&&T.camera===T.ortho))}
+$('#projBtn').addEventListener('click',function(){if(!T)return;T.camera=T.camera===T.ortho?T.persp:T.ortho;updProj();invalidate3D()});
 $$('[data-view]').forEach(function(b){b.addEventListener('click',function(){if(T)setView(b.dataset.view)})});
 function bindOrbit(el){
   var ps=new Map(),g3=null;
