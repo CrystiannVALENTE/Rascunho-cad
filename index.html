@@ -646,7 +646,7 @@ S('painel','aut','Painel touch (central de automação)',0.4,0.34,[['r',0,0,0.36
 /* blocos conjugados: interruptor + tomada na mesma caixa (cria 2 símbolos agrupados) */
 (function(){
   var TO=[['g',0.01,-0.11,0.29,-0.11,0.15,0.13]];
-  function blk(k,c,n,sw,swop,tk){var ops=swop.concat(TO);S(k,c,n,0.6,0.28,ops);SYMD[k].blk=[[sw,-0.15],[tk||'tomada_b',0.15]]}
+  function blk(k,c,n,sw,swop,tk){var ops=swop.concat(TO);S(k,c,n,0.6,0.28,ops);SYMD[k].blk=[[sw,-0.15],[tk||'tomada_m',0.15]]}
   blk('bl_i1t','ele','Interruptor 1 tecla + tomada','interr',[['c',-0.15,0,0.1],['t','S',-0.15,0,0.13]]);
   blk('bl_i2t','ele','Interruptor 2 teclas + tomada','interr2',[['c',-0.15,0,0.1],['t','S2',-0.15,0,0.1]]);
   blk('bl_ai1t','aut','Interruptor inteligente 1 botão + tomada','ai1',[['r',-0.15,0,0.22,0.22],['t','1',-0.15,0,0.14]]);
