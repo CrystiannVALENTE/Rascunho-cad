@@ -96,6 +96,14 @@ select.fld{text-align:left;font-family:var(--font);width:140px;padding:0 6px}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--panel);border-top:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .cats,.items{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;-webkit-overflow-scrolling:touch}
 .cats .btn{flex:0 0 auto}
+.sheet .cats,.sheet .items{display:none}
+#sysMenu{position:fixed;z-index:60;display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.55);max-height:78vh;overflow:hidden}#sysMenu[hidden]{display:none}
+#sysMenu .col{display:flex;flex-direction:column;gap:2px;padding:6px;overflow-y:auto;min-width:190px;border-right:1px solid var(--line)}#sysMenu .col:last-child{border-right:0}
+#sysMenu .col.c3{display:grid;grid-template-columns:repeat(2,100px);gap:6px;align-content:start;min-width:216px}
+#sysMenu .mi{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+#sysMenu .mi:hover,#sysMenu .mi[aria-pressed="true"]{background:var(--panel);outline:1px solid var(--accent)}
+#sysMenu .mi i{font-style:normal;color:var(--muted)}
+#sysMenu .it{width:100px;min-height:92px;cursor:pointer}
 .it{flex:0 0 auto;width:92px;min-height:96px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;font-size:11px;line-height:1.2;color:var(--muted)}
 .it canvas{width:56px;height:56px}
 .it[aria-pressed="true"]{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 2px var(--accent)}
@@ -153,7 +161,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
       <button class="tool" data-tool="circle" title="Círculo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>Círculo</button>
       <button class="tool" data-tool="dim" title="Cota"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 8v8M21 8v8"/></svg>Cota</button>
       <button class="tool" data-tool="ruler" title="Régua: mede sem deixar cota (Q)"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z M7 13l2 2 M10 10l2 2 M13 7l2 2"/></svg>Régua</button>
-      <button class="tool" data-tool="sym" title="Banco de símbolos"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Símbolos</button>
+      <button class="tool" data-tool="sym" title="Sistemas: elétrica, hidráulica, automação… (passe o cursor ou clique)"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Sistemas</button>
       <button class="tool" data-tool="text" title="Texto"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Texto</button>
       <button class="tool" data-tool="door" title="Vão de porta"><svg viewBox="0 0 24 24"><path d="M5 21V3h10v18M15 3l4 2v14l-4 2M12 12h.01"/></svg>Porta</button>
       <button class="tool" data-tool="slide" title="Vão de porta de correr"><svg viewBox="0 0 24 24"><path d="M4 4v16M20 4v16M7 8h10v8H7zM9 12h6M13 10l2 2-2 2"/></svg>Correr</button>
@@ -224,11 +232,12 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
           <button class="btn" id="flDone">Concluir</button></div>
       </div>
       <div class="cutbar" id="cutBar" hidden></div>
+      <div id="sysMenu" hidden role="menu" aria-label="Sistemas"></div>
       <div class="sheet" id="symSheet" hidden>
         <div class="cats" id="symCats"></div>
         <div class="items" id="symItems"></div>
-        <div class="sbar"><span id="symSel">Escolha um símbolo</span><span class="spacer"></span>
-          <button class="btn mini" id="symRotBtn">Girar 90°</button><button class="btn mini" id="symDone">Concluir</button></div>
+        <div class="sbar"><span id="symSel">Escolha um item</span><span class="spacer"></span>
+          <button class="btn mini" id="symMenuBtn">Sistemas ▸</button><button class="btn mini" id="symRotBtn">Girar 90°</button><button class="btn mini" id="symDone">Concluir</button></div>
       </div>
       <div class="dlg" id="dlg" hidden><div class="box"><h3 style="margin:0">Contagem</h3><pre id="dlgTxt"></pre>
         <div class="acts"><button class="btn" id="dlgCopy">Copiar</button><button class="btn" id="dlgClose">Fechar</button></div></div></div>
@@ -633,7 +642,7 @@ S('cam_bullet','red','Câmera bullet',0.36,0.26,[['r',-0.02,0,0.26,0.13],['l',0.
 S('cam_ptz','red','Câmera PTZ',0.34,0.34,[['c',0,0,0.14],['C',0,0,0.04],['t','PTZ',0,-0.2,0.08]]);
 [[1,1],[2,2],[3,3],[4,4],[6,6],[8,8]].forEach(function(a){S('ai'+a[0],'aut','Interruptor inteligente '+a[0]+(a[0]>1?' botões':' botão')+' (touch)',0.3,0.3,[['r',0,0,0.22,0.22],['t',String(a[0]),0,0,0.14]])});
 [['am_rele1','Módulo relé 1 canal','R1'],['am_rele2','Módulo relé 2 canais','R2'],['am_dim','Módulo dimmer 1 canal','D1'],['am_dim2','Módulo dimmer 2 canais','D2'],['am_cort','Módulo de cortina/persiana','CT']].forEach(function(a){S(a[0],'aut',a[1],0.34,0.2,[['r',0,0,0.3,0.16],['t',a[2],0,0,0.09]])});
-[['s_porta','Sensor de porta/janela','SA'],['s_mov','Sensor de movimento (PIR)','PIR'],['s_pres','Sensor de presença (mmWave)','PR'],['s_lux','Sensor de luminosidade','LX'],['s_chuva','Sensor de chuva','CH'],['s_temp','Sensor de temperatura e umidade','T/U'],['s_fumaca','Sensor de fumaça','FU'],['s_gas','Sensor de gás','GÁS'],['s_agua','Sensor de vazamento de água','H2O'],['s_vib','Sensor de vibração','VB'],['s_co2','Sensor de qualidade do ar (CO₂)','CO2'],['s_energia','Medidor de energia','kWh'],['s_sirene','Sirene','SIR'],['s_vento','Sensor de vento','VT']].forEach(function(a){S(a[0],'aut',a[1],0.3,0.3,[['c',0,0,0.13],['t',a[2],0,0,a[2].length>2?0.075:0.1]])});
+[['s_porta','Sensor de porta/janela','SA'],['s_mov','Sensor de movimento (PIR)','PIR'],['s_pres','Sensor de presença (mmWave)','PR'],['s_lux','Sensor de luminosidade','LX'],['s_chuva','Sensor de chuva','CH'],['s_temp','Sensor de temperatura e umidade','T/U'],['s_fumaca','Sensor de fumaça','FU'],['s_gas','Sensor de gás','GÁS'],['s_agua','Sensor de vazamento de água','H2O'],['s_vib','Sensor de vibração','VB'],['s_co2','Sensor de qualidade do ar (CO₂)','CO2'],['s_energia','Medidor de energia','kWh'],['s_sirene','Sirene','SIR'],['s_solo','Sensor de umidade do solo','SO'],['s_vento','Sensor de vento','VT']].forEach(function(a){S(a[0],'aut',a[1],0.3,0.3,[['c',0,0,0.13],['t',a[2],0,0,a[2].length>2?0.075:0.1]])});
 [['ir_emissor','Emissor IR / controle universal','IR'],['fechadura','Fechadura digital','FD'],['hub','Hub / gateway (Zigbee/Matter)','HUB'],['ha_srv','Servidor Home Assistant','HA'],['motor_cort','Motor de cortina/persiana','M'],['botao','Botão sem fio (bateria)','BT']].forEach(function(a){S(a[0],'aut',a[1],0.34,0.24,[['r',0,0,0.3,0.2],['t',a[2],0,0,a[2].length>2?0.09:0.12]])});
 S('painel','aut','Painel touch (central de automação)',0.4,0.34,[['r',0,0,0.36,0.3],['r',0,0.01,0.28,0.2],['t','PT',0,0.01,0.1],['c',0,-0.125,0.015]]);
 /* blocos conjugados: interruptor + tomada na mesma caixa (cria 2 símbolos agrupados) */
@@ -645,6 +654,7 @@ S('painel','aut','Painel touch (central de automação)',0.4,0.34,[['r',0,0,0.36
   blk('bl_ai1t','aut','Interruptor inteligente 1 botão + tomada','ai1',[['r',-0.15,0,0.22,0.22],['t','1',-0.15,0,0.14]]);
   blk('bl_ai2t','aut','Interruptor inteligente 2 botões + tomada','ai2',[['r',-0.15,0,0.22,0.22],['t','2',-0.15,0,0.14]]);
 })();
+S('ctrl_irrig','aut','Controlador de irrigação (por saída)',0.4,0.26,[['r',0,0,0.36,0.22],['t','IRR',0,0.03,0.09],['c',-0.1,-0.06,0.018],['c',-0.035,-0.06,0.018],['c',0.035,-0.06,0.018],['c',0.1,-0.06,0.018]]);
 S('tv','av','Ponto de TV',0.6,0.25,[['r',0,0,0.5,0.08],['t','TV',0,0.1,0.1]]);
 S('hdmi','av','Ponto HDMI',0.24,0.24,[['r',0,0,0.18,0.18],['t','H',0,0,0.11]]);
 S('dados','red','Ponto de dados (RJ45)',0.3,0.28,[['g',-0.14,0.11,0.14,0.11,0,-0.13],['t','D',0,0.03,0.09]]);
@@ -692,7 +702,7 @@ var PD3=2.7,T3D={
 tomada_b:[0.3,0.08,0.08,0.08],tomada_m:[1.1,0.08,0.08,0.08],tomada_a:[2.0,0.08,0.08,0.08],tomada_220:[1.1,0.1,0.1,0.1],interr:[1.2,0.08,0.08,0.08],interr2:[1.2,0.08,0.08,0.08],interr3:[1.2,0.08,0.08,0.08],dimmer:[1.2,0.08,0.08,0.08],
 ai1:[1.2,0.08,0.08,0.08],ai2:[1.2,0.08,0.08,0.08],ai3:[1.2,0.08,0.08,0.08],ai4:[1.2,0.08,0.08,0.08],ai6:[1.2,0.08,0.12,0.08],ai8:[1.2,0.08,0.16,0.08],botao:[1.2,0.04,0.06,0.04],painel:[1.2,0.04,0.12,0.04],
 ir_emissor:[0.9,0.05,0.08,0.05],hub:[0.9,0.05,0.1,0.1],am_cort:[PD3-0.1,0.06,0.1,0.06],motor_cort:[PD3-0.1,0.15,0.1,0.06],am_rele1:[PD3-0.1,0.05,0.08,0.05],am_rele2:[PD3-0.1,0.05,0.08,0.05],am_dim:[PD3-0.1,0.05,0.08,0.05],am_dim2:[PD3-0.1,0.05,0.08,0.05],
-s_mov:[PD3-0.05,0.05,0.08,0.08],s_pres:[PD3-0.05,0.05,0.1,0.1],s_fumaca:[PD3-0.05,0.05,0.1,0.1],s_porta:[2.0,0.04,0.05,0.03],s_agua:[0.02,0.03,0.06,0.06],s_gas:[0.3,0.08,0.08,0.06],s_temp:[1.5,0.04,0.06,0.04],s_co2:[1.5,0.06,0.08,0.05],s_vib:[1.0,0.04,0.05,0.04],s_energia:[1.5,0.06,0.08,0.06],s_lux:[1.5,0.04,0.05,0.04],s_chuva:[2.5,0.05,0.08,0.08],s_vento:[3.0,0.1,0.1,0.1],s_sirene:[2.3,0.12,0.12,0.08],
+s_mov:[PD3-0.05,0.05,0.08,0.08],s_pres:[PD3-0.05,0.05,0.1,0.1],s_fumaca:[PD3-0.05,0.05,0.1,0.1],s_porta:[2.0,0.04,0.05,0.03],s_agua:[0.02,0.03,0.06,0.06],s_gas:[0.3,0.08,0.08,0.06],s_temp:[1.5,0.04,0.06,0.04],s_co2:[1.5,0.06,0.08,0.05],s_vib:[1.0,0.04,0.05,0.04],s_energia:[1.5,0.06,0.08,0.06],s_lux:[1.5,0.04,0.05,0.04],s_chuva:[2.5,0.05,0.08,0.08],s_vento:[3.0,0.1,0.1,0.1],s_solo:[0.0,0.12,0.04,0.04],ctrl_irrig:[1.5,0.2,0.3,0.1],s_sirene:[2.3,0.12,0.12,0.08],
 luz_teto:[PD3-0.05,0.05,0.2,0.2],arandela:[2.0,0.12,0.12,0.12],spot:[PD3-0.05,0.05,0.1,0.1],lum_linear:[PD3-0.06,0.06,0.7,0.1],dps:[1.5,0.1,0.1,0.1],quadro:[1.2,0.6,0.4,0.15],cxpass:[2.2,0.1,0.15,0.15],carregador_ve:[1.2,0.4,0.3,0.15],forca:[0.3,0.1,0.1,0.1],ventilador:[PD3-0.4,0.4,0.6,0.6],
 af:[0.6,0.1,0.1,0.1],aq:[0.6,0.1,0.1,0.1],torneira:[1.1,0.15,0.1,0.1],chuveiro:[2.1,0.15,0.2,0.2],esgoto:[0,0.1,0.1,0.1],ralo:[0,0.02,0.12,0.12],sifonada:[0,0.05,0.15,0.15],registro:[1.6,0.1,0.1,0.1],gas:[0.6,0.1,0.1,0.1],gordura:[0,0.4],inspecao:[0,0.4],hidrometro:[1.2,0.2,0.2,0.2],
 split:[2.1,0.3],condensadora:[0,0.7],cassete:[PD3-0.25,0.25],dreno:[PD3-0.3,0.05,0.05,0.05],ponto_ac:[2.2,0.08,0.1,0.1],exaustor:[PD3-0.2,0.2],grelha:[PD3-0.05,0.05,0.3,0.3],
@@ -742,7 +752,59 @@ function symPaths(s){
   });
   return {lines:lines,texts:texts};
 }
-function buildSym(){
+var SUBS={
+ ele:[['Tomadas',['tomada_b','tomada_m','tomada_a','tomada_220','forca','carregador_ve']],['Interruptores',['interr','interr2','interr3','dimmer','bl_i1t','bl_i2t']],['Iluminação',['luz_teto','arandela','spot','lum_linear','ventilador']],['Quadro e proteção',['quadro','dps','cxpass']]],
+ hid:[['Água',['af','aq','torneira','chuveiro','registro','hidrometro']],['Esgoto',['esgoto','ralo','sifonada','gordura','inspecao']],['Gás',['gas']]],
+ cli:[['Equipamentos',['split','condensadora','cassete','exaustor']],['Distribuição',['grelha','dreno','ponto_ac']]],
+ av:[['Caixas de som',['cx_embutida','cx_parede','sub']],['Equipamentos de áudio',['receiver','mesa_som','atenuador','trafo_linha','trafo_tronco']],['Pontos de TV e HDMI',['tv','hdmi']]],
+ red:[['Rack',['rack']],['Dados e Wi-Fi',['dados','wifi']],['Câmeras',['cam_dome','cam_bullet','cam_ptz']]],
+ aut:[['Interruptores e botões',['ai1','ai2','ai3','ai4','ai6','ai8','bl_ai1t','bl_ai2t','botao']],['Painéis, hub e controle',['painel','ir_emissor','hub','ha_srv']],['Módulos (relé, dimmer, cortina)',['am_rele1','am_rele2','am_dim','am_dim2','am_cort','motor_cort']],['Sensores de ambiente',['s_mov','s_pres','s_porta','s_lux','s_temp','s_co2','s_vib','s_energia']],['Sensores de segurança',['s_fumaca','s_gas','s_agua','s_sirene','fechadura']],['Irrigação e clima externo',['ctrl_irrig','s_solo','s_chuva','s_vento']]],
+ seg:[['Câmeras',['cam','cam_dome']],['Acesso',['campainha','interfone','fechadura']],['Alarme',['presenca','alarme']]],
+ mob:[['Sala e quarto',['sofa','cama']],['Cozinha',['mesa','cadeira','balcao','geladeira','fogao','pia']],['Banheiro',['vaso','lavatorio']]]
+};
+var sysSt={c:null,s:null};
+function sysItems(cat,si){
+  var subs=SUBS[cat]||[],all=SYMS.filter(function(d){return d.cat===cat}),used={};
+  var L=subs.map(function(q){q[1].forEach(function(k){used[k]=1});return [q[0],q[1].map(function(k){return SYMD[k]}).filter(function(d){return d&&(d.cat===cat||q[1].indexOf(d.key)>=0)})]});
+  var rest=all.filter(function(d){return !used[d.key]});if(rest.length)L.push(['Outros',rest]);
+  return si===undefined?L:L[si]}
+function openSysMenu(){
+  var m=$('#sysMenu'),b=document.querySelector('[data-tool="sym"]'),r=b.getBoundingClientRect();
+  m.hidden=false;m.style.left=(r.right+6)+'px';m.style.top=Math.max(6,Math.min(r.top,innerHeight-m.offsetHeight-6))+'px';
+  if(!sysSt.c)sysSt.c=state.symCat||'ele';renderSysMenu();
+  m.style.top=Math.max(6,Math.min(r.top-40,innerHeight-m.offsetHeight-6))+'px';
+}
+function closeSysMenu(){$('#sysMenu').hidden=true}
+function renderSysMenu(){
+  var m=$('#sysMenu');m.replaceChildren();
+  function mi(txt,sel,arrow){var b=document.createElement('button');b.className='mi';b.setAttribute('role','menuitem');b.setAttribute('aria-pressed',String(!!sel));var sp=document.createElement('span');sp.textContent=txt;b.appendChild(sp);if(arrow){var a=document.createElement('i');a.textContent='▸';b.appendChild(a)}return b}
+  var c1=document.createElement('div');c1.className='col';
+  SYMCAT.forEach(function(c){var b=mi(c[1],sysSt.c===c[0],true);
+    var go=function(){if(sysSt.c!==c[0]){sysSt.c=c[0];sysSt.s=null}else if(sysSt.s===null&&0)sysSt.s=null;state.symCat=c[0];renderSysMenu()};
+    b.onclick=go;b.onpointerenter=function(e){if(e.pointerType==='mouse'&&sysSt.c!==c[0])go()};c1.appendChild(b)});
+  m.appendChild(c1);
+  var subs=sysItems(sysSt.c);
+  if(sysSt.s===null||sysSt.s===undefined||sysSt.s>=subs.length)sysSt.s=0;
+  var c2=document.createElement('div');c2.className='col';
+  subs.forEach(function(q,i){var b=mi(q[0],sysSt.s===i,true);var go=function(){if(sysSt.s!==i){sysSt.s=i;renderSysMenu()}};b.onclick=go;b.onpointerenter=function(e){if(e.pointerType==='mouse')go()};c2.appendChild(b)});
+  m.appendChild(c2);
+  var c3=document.createElement('div');c3.className='col c3';var dp=window.devicePixelRatio||1;
+  subs[sysSt.s][1].forEach(function(d){
+    var b=document.createElement('button');b.className='it';b.setAttribute('aria-pressed',String(state.symKey===d.key));
+    var cv=document.createElement('canvas');cv.width=56*dp;cv.height=56*dp;b.appendChild(cv);
+    var nm=document.createElement('span');nm.textContent=d.name;b.appendChild(nm);
+    var x=cv.getContext('2d');x.scale(dp,dp);drawSymOps(x,d,28,28,46/Math.max(d.w,d.h),0,SYMC[d.cat],1.5);
+    b.onclick=function(){state.symKey=d.key;if(state.tool!=='sym')setTool('sym');closeSysMenu();updSymSel();updHint();toast(d.name+': toque no desenho para colocar.')};
+    c3.appendChild(b)});
+  m.appendChild(c3);
+}
+document.addEventListener('pointerdown',function(e){var m=$('#sysMenu');if(m.hidden)return;if(m.contains(e.target)||e.target.closest('[data-tool="sym"]')||e.target.closest('#symMenuBtn'))return;closeSysMenu()});
+var symBtn=document.querySelector('[data-tool="sym"]');
+symBtn.addEventListener('click',function(){if($('#sysMenu').hidden)setTimeout(openSysMenu,0)});
+symBtn.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&$('#sysMenu').hidden){if(state.tool!=='sym')setTool('sym');openSysMenu()}});
+$('#symMenuBtn').addEventListener('click',function(){var m=$('#sysMenu');if(m.hidden)openSysMenu();else closeSysMenu()});
+function buildSym(){updSymSel()}
+function buildSymOld(){
   var cats=$('#symCats');cats.replaceChildren();
   SYMCAT.forEach(function(c){var b=document.createElement('button');b.className='btn mini';b.textContent=c[1];b.setAttribute('aria-pressed',String(state.symCat===c[0]));b.onclick=function(){state.symCat=c[0];buildSym()};cats.appendChild(b)});
   var it=$('#symItems');it.replaceChildren();var dp=window.devicePixelRatio||1;
@@ -755,10 +817,10 @@ function buildSym(){
   });
   updSymSel();
 }
-function updSymSel(){var d=SYMD[state.symKey];$('#symSel').textContent=d?d.name+' · giro '+state.symRot+'°':'Escolha um símbolo'}
-function symSheet(){$('#symSheet').hidden=state.tool!=='sym';if(state.tool==='sym')buildSym()}
+function updSymSel(){var d=SYMD[state.symKey];$('#symSel').textContent=d?d.name+' · giro '+state.symRot+'°':'Escolha um item'}
+function symSheet(){$('#symSheet').hidden=state.tool!=='sym';if(state.tool==='sym')updSymSel();else closeSysMenu()}
 function addSym(w){
-  if(!state.symKey){toast('Escolha um símbolo na barra de baixo.');return}
+  if(!state.symKey){toast('Escolha um item em Sistemas.');openSysMenu();return}
   var tp=target(w.x,w.y),bd=SYMD[state.symKey];
   if(bd&&bd.blk){var gid=state.nextId++,r=state.symRot*Math.PI/180,ids=[],zsw=(T3D[bd.blk[0][0]]||[1.2])[0];
     bd.blk.forEach(function(q,qi){var o=q[1]*SYMK,id=state.nextId++;ids.push(id);var ns={id:id,type:'sym',key:q[0],a:{x:tp.x+o*Math.cos(r),y:tp.y+o*Math.sin(r)},rot:state.symRot,sc:1,label:'',g:gid};if(qi>0)ns.zz=zsw;state.shapes.push(ns)});
@@ -1284,7 +1346,7 @@ function renderPanel(){
         var bts=selEl([['1','1 botão'],['2','2 botões'],['3','3 botões'],['4','4 botões'],['6','6 botões'],['8','8 botões']],String(s.bt||AINT[s.key]));bts.onchange=function(){s.bt=+bts.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Botões (touch, com neutro)',bts));
         var cxs=selEl([['','Automática ('+autCx(Object.assign({},s,{cx:undefined}))+')'],['4x2','Caixa 4x2'],['4x4','Caixa 4x4'],['dupla','Caixa dupla (2 × 4x2)']],s.cx||'');cxs.onchange=function(){s.cx=cxs.value||undefined;pushHist();invalidate()};p.appendChild(row('Caixa de embutir',cxs));
       }
-      if(AMOD[s.key]){var chs=selEl([['1','1 canal'],['2','2 canais']],String(s.ch||AMOD[s.key].ch));chs.onchange=function(){s.ch=+chs.value;pushHist();invalidate()};p.appendChild(row('Canais',chs));
+      if(AMOD[s.key]){var irr=s.key==='ctrl_irrig',chs=selEl(irr?[['2','2 saídas'],['4','4 saídas'],['6','6 saídas'],['8','8 saídas'],['12','12 saídas'],['16','16 saídas']]:[['1','1 canal'],['2','2 canais']],String(s.ch||AMOD[s.key].ch));chs.onchange=function(){s.ch=+chs.value;s.bl=(s.bl||[]).slice(0,s.ch);pushHist();renderPanel();invalidate()};p.appendChild(row(irr?'Saídas (zonas de irrigação)':'Canais',chs));
         var lcs=selEl([['','Atrás do interruptor'],['forro','No forro / teto'],['quadro','No quadro'],['luminaria','Dentro da luminária']],s.loc||'');lcs.onchange=function(){s.loc=lcs.value||undefined;pushHist();invalidate()};p.appendChild(row('Onde instalar',lcs))}
       if(ASEN[s.key]||s.key==='fechadura'||s.key==='botao'||s.key==='ir_emissor'){var als=selEl([['','Automática ('+(autBat(Object.assign({},s,{al:undefined}))?'bateria':'alimentado')+')'],['bateria','Bateria'],['rede','Alimentado (fonte/tomada/PoE)']],s.al||'');als.onchange=function(){s.al=als.value||undefined;pushHist();invalidate()};p.appendChild(row('Alimentação',als))}
       (function(){
@@ -1294,7 +1356,7 @@ function renderPanel(){
         p.appendChild(row('Ambiente',tin(function(){return s.amb},function(v){s.amb=v||undefined},'ex.: Sala de estar','ambList')));
         p.appendChild(row('ID (vazio = automático)',tin(function(){return s.aid},function(v){s.aid=v||undefined},autIds()[s.id]||'')));
         var nb=autCh(s);s.bl=s.bl||[];
-        for(var bi=0;bi<nb;bi++)(function(bi){p.appendChild(row(AINT[s.key]?'Tecla '+(bi+1)+' aciona':AMOD[s.key]?'Canal '+(bi+1)+' aciona':'Função / observação',tin(function(){return s.bl[bi]},function(v){s.bl[bi]=v},AINT[s.key]||AMOD[s.key]?'retorno / carga':'')))})(bi);
+        for(var bi=0;bi<nb;bi++)(function(bi){p.appendChild(row(AINT[s.key]?'Tecla '+(bi+1)+' aciona':AMOD[s.key]?(s.key==='ctrl_irrig'?'Saída '+(bi+1)+' (zona) aciona':'Canal '+(bi+1)+' aciona'):'Função / observação',tin(function(){return s.bl[bi]},function(v){s.bl[bi]=v},AINT[s.key]||AMOD[s.key]?'retorno / carga':'')))})(bi);
       })();
       if(s.key==='painel'){
         var ptl=selEl([['3,5','3,5"'],['4','4"'],['5','5"'],['7','7"'],['10','10"']],s.pt||'4');ptl.onchange=function(){s.pt=ptl.value;pushHist();invalidate()};p.appendChild(row('Tela',ptl));
@@ -1370,7 +1432,7 @@ function renderPanel(){
 var HINTS={hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Use as setas do painel para ajuste fino.',
   wall:'Parede: arraste ou toque dois pontos. Digite a medida e confirme.',line:'Linha de marcação, só 2D. Serve para indicar mesas e equipamentos.',
   rect:'Retângulo de marcação, só 2D. Arraste a diagonal ou digite 2 x 1.',cut:'Corte: marque Longitudinal A / Transversal B e arraste a linha vermelha. No 3D o desenho aparece cortado.',floor:'Piso: toque dentro de uma sala fechada para criar o piso dela, ou marque os cantos (Alt força manual).',room:'Sala com paredes: arraste a diagonal ou digite 4 x 3.',
-  circle:'Toque o centro e depois um ponto do raio.',sym:'Escolha o símbolo embaixo e toque no desenho para colocar. Gire antes com o botão Girar.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',slide:'Toque em cima de uma parede para colocar uma porta de correr.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
+  circle:'Toque o centro e depois um ponto do raio.',sym:'Escolha o item em Sistemas e toque no desenho para colocar. Gire antes com o botão Girar.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',slide:'Toque em cima de uma parede para colocar uma porta de correr.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
 function updHint(){$('#hint').textContent=(state.tool==='select'&&state.pick?'Toque num objeto para escolher (não move). Arraste no vazio para selecionar vários. Para mover, use Mover (M).':HINTS[state.tool])+(state.penSeen&&state.tool!=='hand'?' A caneta desenha, os dedos movem a vista.':'')}
 function setTool(t){
   if(t==='pick'){state.pick=true;t='select'}else if(t==='select')state.pick=false;
@@ -1425,7 +1487,7 @@ document.addEventListener('keydown',function(e){
   if(!$('#dlg').hidden){if(k==='Escape')$('#dlg').hidden=true;return}
   if(k==='Escape'&&state.fl&&state.fl.pts.length){state.fl.pts=[];state.fl.cur=null;flBarUpd();invalidate();return}
   if(k==='Enter'&&(state.tool==='floor'||state.tool==='duct')){floorFinish();return}
-  if(k==='Escape'){cancelDraft();state.ruler=null;state.marq=null;state.bgCal=null;select(null);closeMenu();var ss=$('#symSheet');if(ss)ss.hidden=true;if(is2&&!(state.tool==='select'&&state.pick))setTool('pick');return}
+  if(k==='Escape'){cancelDraft();state.ruler=null;state.marq=null;state.bgCal=null;select(null);closeMenu();closeSysMenu();var ss=$('#symSheet');if(ss)ss.hidden=true;if(is2&&!(state.tool==='select'&&state.pick))setTool('pick');return}
   if(ctl&&lk==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if(ctl&&lk==='y'){e.preventDefault();redo();return}
   if(ctl&&is2&&lk==='a'){e.preventDefault();setTool('pick');selectAll();return}
@@ -1797,7 +1859,7 @@ $('#m3').addEventListener('click',function(){setMode('3d')});
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 /* ---------- camadas ---------- */
-var LAYERS=[['dim','Cotas'],['text','Textos'],['ele','Símbolos: elétrica'],['hid','Símbolos: hidráulica'],['cli','Símbolos: climatização'],['av','Símbolos: som e imagem'],['red','Símbolos: rede e CFTV'],['aut','Símbolos: automação'],['seg','Símbolos: segurança'],['mob','Símbolos: mobiliário'],['area','Áreas dos ambientes'],['bg','Imagem de fundo'],['grid','Grade e eixos']];
+var LAYERS=[['dim','Cotas'],['text','Textos'],['ele','Sistemas: elétrica'],['hid','Sistemas: hidráulica'],['cli','Sistemas: climatização'],['av','Sistemas: som e imagem'],['red','Sistemas: rede e CFTV'],['aut','Símbolos: automação'],['seg','Símbolos: segurança'],['mob','Símbolos: mobiliário'],['area','Áreas dos ambientes'],['bg','Imagem de fundo'],['grid','Grade e eixos']];
 function layerOn(k){return state.layers[k]!==false}
 function vis(s){
   if(s.hid)return false;
@@ -2703,7 +2765,7 @@ function drawDucts(){
 /* ---------- elétrica: circuitos e quadro de cargas ---------- */
 var ELV={tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},
   interr:{t:'cmd'},interr2:{t:'cmd'},interr3:{t:'cmd'},dimmer:{t:'cmd'},luz_teto:{t:'ilu',va:100},arandela:{t:'ilu',va:60},spot:{t:'ilu',va:15},
-  lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},carregador_ve:{t:'tue',va:7400,v:220,ev:true},ventilador:{t:'tug',va:100},painel:{t:'tug',va:10}};
+  lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},carregador_ve:{t:'tue',va:7400,v:220,ev:true},ventilador:{t:'tug',va:100},painel:{t:'tug',va:10},ctrl_irrig:{t:'tug',va:40}};
 var CKCOL=['#ff9f5a','#6fd3ff','#9be37c','#e58bff','#ffd75e','#ff7a70','#5fe3c0','#b4a0ff'];
 function cktColor(n){return CKCOL[(n-1)%CKCOL.length]}
 var DJ=[10,16,20,25,32,40,50,63,70,80,90,100],SEC=[1.5,2.5,4,6,10,16,25,35],IZ=[17.5,24,32,41,57,76,101,125];
@@ -2925,7 +2987,7 @@ function openAudio(){
   modal('Lista de canais e cabos (som)',function(b){
     var top=document.createElement('div');top.className='row';top.style.gap='8px';
     var so=selEl([['8','Saída direta: caixas de 8 Ω'],['4','Saída direta: caixas de 4 Ω']],String(state.elet.aohm||8));so.style.width='auto';so.onchange=function(){state.elet.aohm=+so.value;save();closeModal();openAudio()};top.appendChild(so);b.appendChild(top);
-    if(!r.rx.length){var e=document.createElement('div');e.style.cssText='margin-top:8px;font-size:13px;color:var(--warm)';e.textContent='Coloque um símbolo "Receiver / amplificador" ou "Mesa de som" (Símbolos → Som e imagem). No receiver escolha home theater (formato 5.1, 7.2.2…) ou ambiente (zonas).';b.appendChild(e)}
+    if(!r.rx.length){var e=document.createElement('div');e.style.cssText='margin-top:8px;font-size:13px;color:var(--warm)';e.textContent='Coloque um símbolo "Receiver / amplificador" ou "Mesa de som" (Sistemas → Som e imagem). No receiver escolha home theater (formato 5.1, 7.2.2…) ou ambiente (zonas).';b.appendChild(e)}
     r.rx.forEach(function(R,ri){
       var h=document.createElement('div');h.style.cssText='margin-top:10px;font-weight:700';
       h.textContent=(R.s.key==='mesa_som'?'Mesa de som ':'Receiver ')+(ri+1)+(R.s.label?' · '+R.s.label:'')+' · '+(R.mode==='ht'?'home theater '+R.fmt+' ('+R.chans.length+' canais)':'ambiente por zonas, saída '+(R.out?'linha '+R.out+' V':'direta'));b.appendChild(h);
@@ -3083,7 +3145,7 @@ function openRede(){
     var top=document.createElement('div');top.className='row';top.style.gap='8px';
     var sc=selEl([['6','Cabo padrão: Cat 6'],['6a','Cabo padrão: Cat 6A'],['7','Cabo padrão: Cat 7']],state.elet.rcat||'6');sc.style.width='auto';sc.onchange=function(){state.elet.rcat=sc.value;save();closeModal();openRede()};top.appendChild(sc);
     var sd=selEl([['7','Gravação 7 dias'],['15','Gravação 15 dias'],['30','Gravação 30 dias'],['60','Gravação 60 dias']],String(state.elet.rdias||15));sd.style.width='auto';sd.onchange=function(){state.elet.rdias=+sd.value;save();closeModal();openRede()};top.appendChild(sd);b.appendChild(top);
-    if(!r.racks.length){var e=document.createElement('div');e.style.cssText='margin-top:8px;font-size:13px;color:var(--warm)';e.textContent='Coloque um símbolo "Rack / gabinete" e os pontos (Símbolos → Rede e CFTV: ponto de dados, Wi-Fi, câmeras). Desenhe eletrodutos com sistema "Rede e CFTV" para medir os cabos.';b.appendChild(e)}
+    if(!r.racks.length){var e=document.createElement('div');e.style.cssText='margin-top:8px;font-size:13px;color:var(--warm)';e.textContent='Coloque um símbolo "Rack / gabinete" e os pontos (Sistemas → Rede e CFTV: ponto de dados, Wi-Fi, câmeras). Desenhe eletrodutos com sistema "Rede e CFTV" para medir os cabos.';b.appendChild(e)}
     r.racks.forEach(function(R,ri){
       var h=document.createElement('div');h.style.cssText='margin-top:10px;font-weight:700';h.textContent='Rack '+(ri+1)+(R.s.label?' · '+R.s.label:'')+' · '+R.pts.length+' ponto(s), '+R.ports+' porta(s)';b.appendChild(h);
       var w=document.createElement('div');w.style.cssText='overflow-x:auto;margin-top:4px';
@@ -3164,8 +3226,8 @@ function exportNet(kind){
 /* ---------- automação ---------- */
 var PRN={wifi:'Wi-Fi',zigbee:'Zigbee',matter:'Matter'},PRL={wifi:'W',zigbee:'Z',matter:'M'};
 var AINT={ai1:1,ai2:2,ai3:3,ai4:4,ai6:6,ai8:8};
-var AMOD={am_rele1:{t:'Relé',ch:1},am_rele2:{t:'Relé',ch:2},am_dim:{t:'Dimmer',ch:1},am_dim2:{t:'Dimmer',ch:2},am_cort:{t:'Cortina/persiana',ch:1}};
-var ASEN={s_porta:'Sensor de porta/janela',s_mov:'Sensor de movimento (PIR)',s_pres:'Sensor de presença (mmWave)',s_lux:'Sensor de luminosidade',s_chuva:'Sensor de chuva',s_temp:'Sensor de temperatura e umidade',s_fumaca:'Sensor de fumaça',s_gas:'Sensor de gás',s_agua:'Sensor de vazamento de água',s_vib:'Sensor de vibração',s_co2:'Sensor de qualidade do ar (CO₂)',s_energia:'Medidor de energia',s_sirene:'Sirene',s_vento:'Sensor de vento'};
+var AMOD={am_rele1:{t:'Relé',ch:1},am_rele2:{t:'Relé',ch:2},am_dim:{t:'Dimmer',ch:1},am_dim2:{t:'Dimmer',ch:2},am_cort:{t:'Cortina/persiana',ch:1},ctrl_irrig:{t:'Controlador de irrigação',ch:6}};
+var ASEN={s_porta:'Sensor de porta/janela',s_mov:'Sensor de movimento (PIR)',s_pres:'Sensor de presença (mmWave)',s_lux:'Sensor de luminosidade',s_chuva:'Sensor de chuva',s_temp:'Sensor de temperatura e umidade',s_fumaca:'Sensor de fumaça',s_gas:'Sensor de gás',s_agua:'Sensor de vazamento de água',s_vib:'Sensor de vibração',s_co2:'Sensor de qualidade do ar (CO₂)',s_energia:'Medidor de energia',s_sirene:'Sirene',s_vento:'Sensor de vento',s_solo:'Sensor de umidade do solo'};
 var AOTH={ir_emissor:'Emissor IR / controle universal',fechadura:'Fechadura digital',hub:'Hub / gateway',ha_srv:'Servidor Home Assistant',motor_cort:'Motor de cortina/persiana',botao:'Botão sem fio (bateria)',painel:'Painel touch (central de automação)'};
 function autCh(z){var k=z.key;return AINT[k]?(z.bt||AINT[k]):AMOD[k]?(z.ch||AMOD[k].ch):k==='painel'?Math.max(1,z.dc||1):1}
 function autPnCfg(z){var a=['Tela '+(z.pt||'4')+'"',autCh(z)+' contato'+(autCh(z)>1?'s':'')+' seco'+(autCh(z)>1?'s':''),'F+N+T '+(z.pv||'127/220 V')];if(z.rl)a.push(z.rl+' relé'+(z.rl>1?'s':'')+' integrado'+(z.rl>1?'s':''));if(z.gz!=='nao')a.push('hub Zigbee integrado');return a.join(' · ')}
@@ -3181,8 +3243,8 @@ function autRows(){
   var ids=autIds(),L=state.shapes.filter(function(z){return z.type==='sym'&&isAut(z.key)&&vis(z)});
   var rows=L.map(function(z){var k=z.key,nb=autCh(z),bl=z.bl||[],cmds=[];
     if(AINT[k]||AMOD[k]||k==='painel')for(var i=0;i<nb;i++)cmds.push(bl[i]||'');else cmds.push(bl[0]||'');
-    var cfg=AINT[k]?nb+' tecla'+(nb>1?'s':'')+' touch · caixa '+autCx(z)+' · neutro':AMOD[k]?AMOD[k].t+' '+nb+' canal(is)'+(z.loc?' · '+({forro:'forro',quadro:'quadro',luminaria:'luminária'})[z.loc]:''):(k==='painel'?autPnCfg(z):autBat(z)?'bateria':'alimentado');
-    return {z:z,id:ids[z.id],amb:z.amb||'',nome:autName(k),cfg:cfg,pr:PRN[autPr(z)],cmds:cmds,sw:!!AINT[k],md:!!AMOD[k]||k==='painel',pn:k==='painel',pref:autPref(k)}});
+    var cfg=AINT[k]?nb+' tecla'+(nb>1?'s':'')+' touch · caixa '+autCx(z)+' · neutro':AMOD[k]?(k==='ctrl_irrig'?nb+' saídas · F+N+T · válvulas 24 V CA':AMOD[k].t+' '+nb+' canal(is)')+(z.loc?' · '+({forro:'forro',quadro:'quadro',luminaria:'luminária'})[z.loc]:''):(k==='painel'?autPnCfg(z):autBat(z)?'bateria':'alimentado');
+    return {z:z,id:ids[z.id],amb:z.amb||'',nome:autName(k),cfg:cfg,pr:PRN[autPr(z)],cmds:cmds,sw:!!AINT[k],md:!!AMOD[k]||k==='painel',pn:k==='painel',ir:k==='ctrl_irrig',pref:autPref(k)}});
   function nat(a,b){return a.localeCompare(b,'pt',{numeric:true})}
   rows.sort(function(a,b){return nat(a.amb||'\uffff',b.amb||'\uffff')||nat(a.id,b.id)});
   return rows;
@@ -3190,7 +3252,7 @@ function autRows(){
 function autTable(byKey){
   var rows=autRows(),H=['Ambiente','ID','Dispositivo','Configuração','Protocolo','Aciona'],out=[];
   rows.forEach(function(r){
-    if(byKey&&(r.sw||r.md))r.cmds.forEach(function(c,i){out.push([r.amb||'—',r.id,r.nome,r.cfg,r.pr,(r.sw?'Tecla ':r.pn?'Contato seco ':'Canal ')+(i+1)+': '+(c||'—')])});
+    if(byKey&&(r.sw||r.md))r.cmds.forEach(function(c,i){out.push([r.amb||'—',r.id,r.nome,r.cfg,r.pr,(r.sw?'Tecla ':r.pn?'Contato seco ':r.ir?'Saída ':'Canal ')+(i+1)+': '+(c||'—')])});
     else{var t=(r.sw||r.md)?r.cmds.map(function(c,i){return (i+1)+': '+(c||'—')}).join(' · '):(r.cmds[0]||'—');out.push([r.amb||'—',r.id,r.nome,r.cfg,r.pr,t])}
   });
   return {H:H,rows:out};
@@ -3222,7 +3284,7 @@ function exportAutTable(kind,byKey){
   if(kind==='png')cv.toBlob(function(bb){if(bb)saveFile(nm+'.png',bb)},'image/png');
   else cv.toBlob(function(bb){if(!bb)return;bb.arrayBuffer().then(function(buf){saveFile(nm+'.pdf',makePdf(new Uint8Array(buf),cv.width,cv.height,297,210))})},'image/jpeg',0.92);
 }
-function autName(k){return AINT[k]?'Interruptor inteligente '+AINT[k]+' botão(ões)':AMOD[k]?'Módulo '+AMOD[k].t.toLowerCase()+' '+AMOD[k].ch+' canal(is)':ASEN[k]||AOTH[k]||k}
+function autName(k){return k==='ctrl_irrig'?'Controlador de irrigação (por saída)':AINT[k]?'Interruptor inteligente '+AINT[k]+' botão(ões)':AMOD[k]?'Módulo '+AMOD[k].t.toLowerCase()+' '+AMOD[k].ch+' canal(is)':ASEN[k]||AOTH[k]||k}
 function isAut(k){return !!(AINT[k]||AMOD[k]||ASEN[k]||AOTH[k])}
 function autPr(z){return z.pr||state.elet.apr||'zigbee'}
 function autCx(z){if(!AINT[z.key])return '';return z.cx||((z.bt||AINT[z.key])>4?'4x4':'4x2')}
@@ -3259,7 +3321,7 @@ function openAut(){
     var AT=autTable(!!state.elet.autRow);
     if(AT.rows.length){var tb='<table style="border-collapse:collapse;font-size:12px;margin-top:8px;width:100%"><tr>'+AT.H.map(function(h){return '<th style="border:1px solid rgba(128,128,128,.5);padding:3px 5px;text-align:left">'+h+'</th>'}).join('')+'</tr>'+AT.rows.map(function(q){return '<tr>'+q.map(function(v,i){return '<td style="border:1px solid rgba(128,128,128,.4);padding:3px 5px'+(i===1?';font-weight:700':'')+'">'+String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td>'}).join('')+'</tr>'}).join('')+'</table><div style="font-size:12px;color:var(--muted);margin-top:4px">Edite Ambiente, ID e o que cada tecla aciona no painel do símbolo (selecione o interruptor na planta).</div>';var tt=document.createElement('div');tt.style.cssText='overflow-x:auto';tt.innerHTML=tb;b.appendChild(tt)}
     var x='';
-    if(!r.total)x='<div style="margin-top:8px;color:var(--warm)">Nenhum item de automação. Use Símbolos → Automação (interruptores, módulos, sensores, fechadura, hub).</div>';
+    if(!r.total)x='<div style="margin-top:8px;color:var(--warm)">Nenhum item de automação. Use Sistemas → Automação (interruptores, módulos, sensores, fechadura, hub).</div>';
     else{
       x+='<div style="margin-top:8px"><b>Protocolos:</b> '+Object.keys(PRN).map(function(k){return PRN[k]+' '+r.px[k]}).join(' · ')+'</div>';
       function list(t,o,f){var k=Object.keys(o).sort();if(!k.length)return;x+='<div style="margin-top:6px"><b>'+t+'</b>';k.forEach(function(q){x+='<br>&nbsp;• '+o[q]+' × '+f(q.split('|'))});x+='</div>'}
