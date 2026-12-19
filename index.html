@@ -1390,6 +1390,7 @@ function renderPanel(){
       if(s.key.indexOf('cam_')===0){var mps=selEl([['2','2 MP'],['4','4 MP'],['5','5 MP'],['8','8 MP (4K)']],String(s.mp||4));mps.onchange=function(){s.mp=+mps.value;pushHist();invalidate()};p.appendChild(row('Resolução',mps))}
     }
     if(s.key==='quadro'&&!SKETCH){var qb=document.createElement('div');drEditUI(qb,getQ(),function(){syncPanel();invalidate()});p.appendChild(qb)}
+    if(s.key==='rack'){var rb=document.createElement('button');rb.className='btn';rb.style.cssText='width:100%;margin-bottom:6px';rb.textContent='Configurar equipamentos do rack…';rb.onclick=function(){openRackCfg(s.id)};p.appendChild(rb)}
     if(s.key==='rack')p.appendChild(row('Altura do rack (U)',numField(function(){return s.u||12},function(v){if(v>=2&&v<=50)s.u=Math.round(v)})));
     if(s.key==='cxpass'){
       p.appendChild(row('Largura (cm)',numField(function(){return s.cw||15},function(v){if(v>0)s.cw=v})));
@@ -1626,6 +1627,7 @@ $('#exJson').addEventListener('click',function(){closeMenu();flushSave();
   if(state.bg){try{var bd=localStorage.getItem(bgKey());if(bd)o.bgData=bd}catch(e){}}
   var nm=((curProj().name||'projeto').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'projeto');saveFile(nm+'.json',JSON.stringify(o));toast('Projeto salvo em arquivo. Abra-o no outro aparelho em Arquivo > Abrir projeto.')});
 $('#imJson').addEventListener('click',function(){closeMenu();$('#file').click()});
+c2.addEventListener('dblclick',function(e){var p=xy(e,c2),h=hit(toW(p.x,p.y));if(h&&h.type==='sym'&&h.key==='rack'){openRackCfg(h.id)}});
 $('#file').addEventListener('change',function(){
   var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader(),fnm=f.name.replace(/\.json$/i,'');
   rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||!Array.isArray(o.shapes))throw 0;
@@ -3192,16 +3194,18 @@ function openRede(){
       if(!R.order.length)t+='<tr><td colspan="5" style="text-align:center;color:var(--muted)">Nenhum ponto ligado a este rack.</td></tr>';
       t+='</table>';w.innerHTML=t;b.appendChild(w);
       var q=document.createElement('div');q.style.cssText='margin-top:6px;font-size:13px;line-height:1.5';var x='<b>Equipamentos do rack:</b>';
-      x+='<br>&nbsp;• '+R.pp+' patch panel(is) de 24 portas Cat '+(r.def.toUpperCase())+' + '+R.pp+' organizador(es) de cabos (20% de reserva)';
+      if(R.s.eq&&R.s.eq.length){R.s.eq.forEach(function(it){if(+it.q>0)x+='<br>&nbsp;• '+it.q+' × '+esc(rkName(it))+' ('+(+it.u||0)+'U)'});x+='<br>&nbsp;• Ocupa '+rkUsed(R.s.eq)+'U de '+(R.s.u||12)+'U (configurado por você). Sugestão automática: '+R.pp+' patch panel(is), '+R.sw.length+' switch(es).'}
+      else x+='<br>&nbsp;• '+R.pp+' patch panel(is) de 24 portas Cat '+(r.def.toUpperCase())+' + '+R.pp+' organizador(es) de cabos (20% de reserva)';
       R.sw.forEach(function(s){x+='<br>&nbsp;• '+swTxt(s)+(s.poe?' (orçamento PoE ≈ '+R.poeW+' W no total)':'')});
       if(R.mg)x+='<br>&nbsp;• '+R.mg+' porta(s) multigigabit 2,5G PoE para Wi-Fi 7 (802.3bt) e uplink de 10G entre os switches';
       if(R.nvr)x+='<br>&nbsp;• NVR '+R.nvr+' canais com '+R.hdd+' TB de HD ('+r.days+' dias, H.265, gravação contínua)';
       if(ri===0)x+='<br>&nbsp;• Roteador/firewall + modem/ONU da operadora';
-      x+='<br>&nbsp;• Nobreak 2U, régua de tomadas 1U'+(ri>0?', DIO (fibra) 1U':'');
-      x+='<br>&nbsp;• Rack: ocupa ~'+R.u+'U; recomendado '+R.uRec+'U (o do desenho é '+(R.s.u||12)+'U)';
+      if(!(R.s.eq&&R.s.eq.length)){x+='<br>&nbsp;• Nobreak 2U, régua de tomadas 1U'+(ri>0?', DIO (fibra) 1U':'');
+      x+='<br>&nbsp;• Rack: ocupa ~'+R.u+'U; recomendado '+R.uRec+'U (o do desenho é '+(R.s.u||12)+'U)'}
+      x+='<br><button class="btn mini" data-rk="'+R.s.id+'">Configurar equipamentos do rack…</button>';
       x+='<br><b>Materiais:</b> '+Object.keys(R.mat.cab).map(function(k){return 'cabo Cat '+k.toUpperCase()+' = '+Math.ceil(R.mat.cab[k])+' m'}).join(' · ');
       x+='<br>&nbsp;• '+R.mat.pc+' patch cord(s) de rack (1,5 m), '+R.mat.uc+' de estação (2,5 m), '+R.mat.key+' keystone(s) RJ45 fêmea, '+R.mat.esp+' espelho(s) 4×2 com caixa'+(R.mat.conv?', '+R.mat.conv+' conversor(es) de mídia (fibra)':'');
-      q.innerHTML=x;b.appendChild(q);
+      q.innerHTML=x;b.appendChild(q);var rkb=q.querySelector('[data-rk]');if(rkb)rkb.onclick=function(){closeModal();openRackCfg(+rkb.dataset.rk)};
       R.warn.forEach(function(m){var d=document.createElement('div');d.style.cssText='font-size:12.5px;color:var(--warm);margin-top:3px';d.textContent=m;b.appendChild(d)});
     });
     var dr=inp(String(state.elet.rdrop===undefined?2:state.elet.rdrop).replace('.',','));dr.style.width='70px';dr.onchange=function(){var v=parseNum(dr.value);if(v>=0){state.elet.rdrop=v;save();closeModal();openRede()}};
@@ -3237,8 +3241,8 @@ function netCanvas(r,R,ri){
   if(R.nvr){L(x0+bw/2,y-14,x0+bw/2,y+6,2);box(x0,y+6,bw,44,'NVR '+R.nvr+' canais · '+R.hdd+' TB',14,'#fff3df');y+=64}
   if(R.mg)T('Wi-Fi 7: '+R.mg+' porta(s) 2,5G PoE (802.3bt), uplink 10G',x0,y+12,12.5);
   y+=30;T('Elevação do rack ('+(R.s.u||12)+'U)',x0,y,14,'left',true);y+=14;
-  var items=[];for(var i=0;i<R.pp;i++){items.push('Patch panel '+(i+1)+' · 24 portas');items.push('Organizador de cabos')}
-  R.sw.forEach(function(s,i){items.push('SW'+(i+1)+' · '+swTxt(s))});if(ri===0)items.push('Roteador / firewall');if(R.nvr)items.push('NVR '+R.nvr+' canais');if(ri>0)items.push('DIO (fibra)');items.push('Régua de tomadas');items.push('Nobreak (2U)');
+  var items=[];if(R.s.eq&&R.s.eq.length){R.s.eq.forEach(function(it){for(var i=0;i<(+it.q||0);i++)items.push(rkName(it)+(+it.u>1?' ('+it.u+'U)':''))})}else{for(var i=0;i<R.pp;i++){items.push('Patch panel '+(i+1)+' · 24 portas');items.push('Organizador de cabos')}
+  R.sw.forEach(function(s,i){items.push('SW'+(i+1)+' · '+swTxt(s))});if(ri===0)items.push('Roteador / firewall');if(R.nvr)items.push('NVR '+R.nvr+' canais');if(ri>0)items.push('DIO (fibra)');items.push('Régua de tomadas');items.push('Nobreak (2U)')}
   var ih=Math.min(22,(H-130-60-y-6)/Math.max(1,items.length));items.forEach(function(t,i){c.lineWidth=1.5;c.strokeRect(x0,y+i*ih,bw*0.8,ih-2);T(t,x0+8,y+i*ih+ih/2-1,Math.min(12.5,ih-6),'left')});
   /* tabela */
   var tx=520,rows=R.order,col=rows.length>34?2:1,cw=(W-tx-60)/col,rh=24,ty=130;
@@ -3385,11 +3389,79 @@ function openAut(){
     saveFile('automacao.csv','﻿'+o.join('\n'));return false}},{t:'Fechar'}]);
 }
 
+/* ---------- configuração do rack: equipamentos que vão dentro ---------- */
+var RKT={pp:['Patch panel',[12,24,48],24,1,'portas'],org:['Organizador de cabos',null,0,1],sw:['Switch',[5,8,16,24,48],24,1,'portas'],nvr:['NVR / DVR',[4,8,16,32,64],8,1,'canais'],rt:['Roteador / firewall',null,0,1],onu:['Modem / ONU da operadora',null,0,1],nb:['Nobreak (UPS)',[600,1200,1500,2200,3000],1200,2,'VA'],reg:['Régua de tomadas',[6,8,12],8,1,'tomadas'],vent:['Ventilação (ventoinhas)',[2,4,6],2,1,'ventoinhas'],bal:['Painel de balun (CFTV)',[8,16,32],16,1,'canais'],dio:['DIO (fibra óptica)',[12,24,48],12,1,'fibras'],srv:['Servidor / mini PC',null,0,1],band:['Bandeja / prateleira',null,0,1],mc:['Conversor de mídia / SFP',null,0,1],ot:['Outro equipamento',null,0,1]};
+var RKV={sw:[['gig','Gigabit'],['poe','PoE'],['mg','PoE multigigabit']],nvr:[['nvr','NVR'],['dvr','DVR']]};
+function rkName(it){
+  var d=RKT[it.k]||RKT.ot,v=it.v,n=it.n,t;
+  if(it.k==='pp')t='Patch panel '+n+' portas';
+  else if(it.k==='sw')t='Switch '+({gig:'Gigabit',poe:'PoE',mg:'PoE multigigabit'}[v||'gig'])+' '+n+' portas';
+  else if(it.k==='nvr')t=(v==='dvr'?'DVR ':'NVR ')+n+' canais';
+  else if(it.k==='nb')t='Nobreak '+n+' VA';
+  else if(it.k==='reg')t='Régua de tomadas '+n+' tomadas';
+  else if(it.k==='vent')t='Ventilação forçada '+n+' ventoinha(s)';
+  else if(it.k==='bal')t='Painel de balun '+n+' canais (CFTV)';
+  else if(it.k==='dio')t='DIO '+n+' fibras';
+  else if(it.k==='ot')t=it.m||'Outro equipamento';
+  else t=d[0];
+  if(it.m&&it.k!=='ot')t+=' — '+it.m;
+  return t;
+}
+function rkNew(k){var d=RKT[k];return {k:k,q:1,n:d[2]||undefined,u:d[3],v:RKV[k]?RKV[k][0][0]:undefined,m:''}}
+function rkUsed(eq){return (eq||[]).reduce(function(a,b){return a+(+b.q||0)*(+b.u||0)},0)}
+function rkSug(sid){
+  var r=getNet(),R=r.racks.filter(function(x){return x.s.id===sid})[0],ri=r.racks.indexOf(R),o=[];
+  if(!R)return [rkNew('pp'),rkNew('org'),rkNew('sw'),rkNew('rt'),rkNew('reg'),rkNew('nb'),rkNew('vent')];
+  if(R.pp){var a=rkNew('pp');a.q=R.pp;a.n=24;o.push(a);var g=rkNew('org');g.q=R.pp;o.push(g)}
+  R.sw.forEach(function(x){var q=rkNew('sw');q.v=x.poe?'poe':'gig';q.n=x.p;o.push(q)});
+  if(R.nvr){var n=rkNew('nvr');n.n=R.nvr;o.push(n)}
+  if(ri===0){o.push(rkNew('rt'));o.push(rkNew('onu'))}
+  if(ri>0)o.push(rkNew('dio'));
+  o.push(rkNew('nb'));o.push(rkNew('reg'));o.push(rkNew('vent'));
+  return o;
+}
+function openRackCfg(sid){
+  var sh=state.shapes.filter(function(z){return z.id===sid})[0];if(!sh)return;
+  sh.eq=sh.eq||[];
+  modal('Rack: equipamentos ('+(sh.u||12)+'U)',function(b){
+    var info=document.createElement('div');info.style.cssText='font-size:13px;margin-bottom:8px';b.appendChild(info);
+    function upd(){var u=rkUsed(sh.eq),tot=sh.u||12;info.innerHTML='Ocupação: <b>'+u+'U</b> de '+tot+'U'+(u>tot?' <span style="color:var(--danger)">— não cabe, aumente o rack ou tire itens</span>':' (livre: '+(tot-u)+'U)');save()}
+    var tb=document.createElement('table');tb.style.cssText='border-collapse:collapse;font-size:12px;width:100%';
+    var hr=document.createElement('tr');['Equipamento','Tipo/Variante','Portas/canais','Qtd','U','Obs./modelo',''].forEach(function(h){var t=document.createElement('th');t.textContent=h;t.style.cssText='border:1px solid rgba(128,128,128,.5);padding:3px 4px;text-align:left';hr.appendChild(t)});tb.appendChild(hr);
+    function td(el){var d=document.createElement('td');d.style.cssText='border:1px solid rgba(128,128,128,.4);padding:2px 3px';if(el)d.appendChild(el);return d}
+    function fld(v,w){var e=document.createElement('input');e.className='fld';e.type='text';e.inputMode='decimal';e.style.cssText='width:'+w+'px';e.value=v===undefined?'':String(v);return e}
+    sh.eq.forEach(function(it,i){
+      var tr=document.createElement('tr'),d=RKT[it.k]||RKT.ot;
+      var ks=selEl(Object.keys(RKT).map(function(k){return [k,RKT[k][0]]}),it.k);ks.onchange=function(){var nw=rkNew(ks.value);nw.q=it.q;nw.m=it.m;sh.eq[i]=nw;save();closeModal();openRackCfg(sid)};
+      tr.appendChild(td(ks));
+      var vs=null;if(RKV[it.k]){vs=selEl(RKV[it.k],it.v||RKV[it.k][0][0]);vs.onchange=function(){it.v=vs.value;upd();ntxt()}}
+      tr.appendChild(td(vs));
+      var ne=null;if(d[1]){var op=d[1].map(function(x){return [String(x),String(x)+' '+d[4]]});if(op.every(function(o){return o[0]!==String(it.n)}))op.unshift([String(it.n),String(it.n)+' '+d[4]]);ne=selEl(op,String(it.n));ne.onchange=function(){it.n=+ne.value;upd();ntxt()}}
+      tr.appendChild(td(ne));
+      var qe=fld(it.q,40);qe.oninput=function(){var v=parseNum(qe.value);it.q=v>=0?v:0;upd()};tr.appendChild(td(qe));
+      var ue=fld(it.u,36);ue.oninput=function(){var v=parseNum(ue.value);it.u=v>=0?v:0;upd()};tr.appendChild(td(ue));
+      var me=document.createElement('input');me.className='fld';me.style.width='150px';me.placeholder=it.k==='ot'?'Nome do equipamento':'opcional';me.value=it.m||'';me.oninput=function(){it.m=me.value;upd();ntxt()};tr.appendChild(td(me));
+      var rm=document.createElement('button');rm.className='btn mini';rm.textContent='✕';rm.setAttribute('aria-label','Remover');rm.onclick=function(){sh.eq.splice(i,1);save();closeModal();openRackCfg(sid)};tr.appendChild(td(rm));
+      tb.appendChild(tr);
+      function ntxt(){}
+    });
+    b.appendChild(tb);
+    if(!sh.eq.length){var em=document.createElement('div');em.style.cssText='margin:8px 0;font-size:13px;color:var(--warm)';em.textContent='Rack vazio. Use "Preencher com sugestão" (pelo que há no desenho) ou adicione os equipamentos.';b.appendChild(em)}
+    var bar=document.createElement('div');bar.style.cssText='margin-top:8px;display:flex;gap:6px;flex-wrap:wrap';
+    var ad=selEl([['','+ Adicionar equipamento…']].concat(Object.keys(RKT).map(function(k){return [k,RKT[k][0]]})),'');ad.style.width='auto';ad.onchange=function(){if(!ad.value)return;sh.eq.push(rkNew(ad.value));save();closeModal();openRackCfg(sid)};bar.appendChild(ad);
+    var sg=document.createElement('button');sg.className='btn';sg.textContent='Preencher com sugestão';sg.onclick=function(){sh.eq=rkSug(sid);save();closeModal();openRackCfg(sid)};bar.appendChild(sg);
+    var cl=document.createElement('button');cl.className='btn';cl.textContent='Voltar ao automático';cl.title='Apaga a lista e volta a usar a sugestão automática no relatório';cl.onclick=function(){delete sh.eq;pushHist();save();closeModal()};bar.appendChild(cl);
+    b.appendChild(bar);upd();
+  },[{t:'Concluir',cls:'primary',fn:function(){pushHist();invalidate();return true}}]);
+}
+
 /* ---------- relação de equipamentos e orçamento prévio (automação) ---------- */
 function eqState(){var E=state.elet;E.eq=E.eq||{};E.eq.px=E.eq.px||{};E.eq.extra=E.eq.extra||[];if(E.eq.mk===undefined)E.eq.mk=0;return E.eq}
 function eqRows(){
   var m={},o=[];
   autRows().forEach(function(r){var k=r.nome+'|'+r.cfg+'|'+r.pr;if(!m[k]){m[k]={k:k,nome:r.nome,cfg:r.cfg+' · '+r.pr,q:0,g:r.sw?'1':r.md&&!r.pn?'2':r.pn?'5':ASEN[r.z.key]?'3':'4'};o.push(m[k])}m[k].q++});
+  state.shapes.forEach(function(z){if(z.type!=='sym'||z.key!=='rack'||!z.eq)return;var rn=state.shapes.filter(function(q){return q.type==='sym'&&q.key==='rack'}).indexOf(z)+1;
+    z.eq.forEach(function(it){if(!(+it.q>0))return;var nm=rkName(it),k='rack|'+nm;if(!m[k]){m[k]={k:k,nome:nm,cfg:'Rack · '+(+it.u||0)+'U cada',q:0,g:'6'};o.push(m[k])}m[k].q+=+it.q})});
   o.sort(function(a,b){return a.g.localeCompare(b.g)||a.nome.localeCompare(b.nome,'pt',{numeric:true})});
   return o;
 }
@@ -3434,9 +3506,9 @@ function exportEq(kind){
 }
 function openAutEq(){
   var E=eqState(),rows=eqRows(),tt=[];
-  modal('Equipamentos e orçamento prévio',function(b){
-    var nt=document.createElement('div');nt.style.cssText='font-size:12px;color:var(--muted);margin-bottom:8px';nt.textContent='As quantidades vêm do desenho. Digite o valor unitário (R$) de cada item. Os preços ficam salvos neste projeto.';b.appendChild(nt);
-    if(!rows.length&&!E.extra.length){var em=document.createElement('div');em.style.color='var(--warm)';em.textContent='Nenhum equipamento de automação no desenho.';b.appendChild(em)}
+  modal('Equipamentos e orçamento prévio (automação e rack)',function(b){
+    var nt=document.createElement('div');nt.style.cssText='font-size:12px;color:var(--muted);margin-bottom:8px';nt.textContent='As quantidades vêm do desenho (automação) e da configuração de cada rack (clique no rack > Configurar equipamentos). Digite o valor unitário (R$) de cada item. Os preços ficam salvos neste projeto.';b.appendChild(nt);
+    if(!rows.length&&!E.extra.length){var em=document.createElement('div');em.style.color='var(--warm)';em.textContent='Nenhum equipamento de automação nem rack configurado.';b.appendChild(em)}
     var tb=document.createElement('table');tb.style.cssText='border-collapse:collapse;font-size:12px;width:100%';
     function th(t,al){var h=document.createElement('th');h.textContent=t;h.style.cssText='border:1px solid rgba(128,128,128,.5);padding:3px 5px;text-align:'+(al||'left');return h}
     var hr=document.createElement('tr');['Equipamento','Qtd','Valor unit. (R$)','Total',''].forEach(function(h,i){hr.appendChild(th(h,i>0&&i<4?'right':'left'))});tb.appendChild(hr);
