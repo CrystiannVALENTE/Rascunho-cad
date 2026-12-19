@@ -1353,6 +1353,8 @@ function renderPanel(){
       if(s.key==='receiver'){var ms=selEl([['ht','Home theater (canais)'],['zonas','Ambiente (zonas)']],s.mode||'ht');ms.onchange=function(){s.mode=ms.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Uso',ms))}
       if(rxMode(s)==='ht'){var fs=selEl(FMTS.map(function(x){return [x,x]}),s.fmt||'5.1');fs.onchange=function(){s.fmt=fs.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Formato (canais)',fs))}
       else{var os=selEl([['lo','Direto (4/8 Ω)'],['70','Linha 70 V'],['100','Linha 100 V']],s.out||'lo');os.onchange=function(){s.out=os.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Saída para as caixas',os));
+        var zc=selEl([['','Não definido']].concat([1,2,3,4,5,6,7,8].map(function(n){return [String(n),n+(n===1?' canal':' canais')]})),String(s.zc||''));zc.onchange=function(){s.zc=+zc.value||undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Canais (zonas) do amplificador',zc));
+        var so=selEl([['0','Não'],['1','Sim']],s.so||'0');so.onchange=function(){s.so=so.value==='1'?'1':undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Saída de sub (line out)',so));
         if((s.out||'lo')!=='lo')p.appendChild(row('Potência do amplificador (W)',numField(function(){return s.pw||0},function(v){s.pw=v>0?v:undefined})))}
       var ei=document.createElement('input');ei.className='fld';ei.placeholder='TV, Streaming, Microfone';ei.value=s.ent||'';ei.oninput=function(){s.ent=ei.value||undefined};ei.onchange=function(){pushHist();invalidate()};p.appendChild(row('Entradas (separe por vírgula)',ei));
     }
@@ -2940,7 +2942,7 @@ function sbParse(f){var a=String(f||'3.1.2').split('.');return {m:+a[0]||2,sub:+
 function sbDesc(z){
   var f=z.fmt||'3.1.2',p=sbParse(f),t=['Soundbar '+f+' canais'];
   var atmos=z.atm===undefined?p.h>0:z.atm==='1';
-  if(atmos)t.push('Dolby Atmos'+(p.h?' / DTS:X':'')); else if(p.h)t.push('canais de altura');
+  if(atmos)t.push(p.h?'Dolby Atmos / DTS:X (canais de altura)':'Dolby Atmos (virtual)'); else if(p.h)t.push('canais de altura');
   if(p.sub)t.push('subwoofer '+(z.sf==='0'?'com fio':'sem fio'));
   var sur=Math.max(0,p.m-3);
   if(sur>0&&z.sr!=='0')t.push('2 caixas surround traseiras sem fio');
@@ -2949,6 +2951,16 @@ function sbDesc(z){
   if(+z.pw)t.push('~'+z.pw+' W');
   if(z.m)t.push(z.m);
   return t.join(', ');
+}
+function ampDesc(z){
+  var zm=rxMode(z)==='zonas';
+  if(z.key==='mesa_som'&&!z.zc)return 'Mesa de som'+(z.m?' — '+z.m:'');
+  if(!zm)return 'Receiver AV '+(z.fmt||'5.1')+' canais'+((z.fmt||'5.1').split('.')[2]?', Dolby Atmos / DTS:X':'');
+  var t=(z.key==='mesa_som'?'Mesa de som / mixer':'Amplificador de zonas')+(z.zc?' '+z.zc+(z.zc===1?' canal':' canais'):'');
+  var o=rxOut(z);t+=o?', saída linha '+o+' V':', saída direta 4/8 Ω';
+  if(+z.pw)t+=', '+z.pw+' W';
+  if(z.so)t+=', com saída de sub (line out)';
+  return t;
 }
 function sbList(){return state.shapes.filter(function(z){return z.type==='sym'&&z.key==='soundbar'})}
 var SPK={cx_embutida:'Embutida',cx_parede:'Sobrepor',sub:'Subwoofer'};
@@ -2998,7 +3010,7 @@ function sysNet(sis){
 var AUD=null,AUDK='';
 function audSig(){
   return state.shapes.filter(function(z){return (z.type==='duct'&&dSis(z)==='som')||(z.type==='sym'&&(RXK[z.key]||SPK[z.key]||z.key==='atenuador'||z.key==='trafo_linha'||z.key==='trafo_tronco'))}).map(function(z){
-    return z.type==='duct'?('d'+z.id+dTp(z)+dIns(z)+(z.zd===undefined?'':'z'+z.zd)+(z.dia||0)+(z.diaSet?'m':'')+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+(z.zz===undefined?'':'z'+z.zz)+(z.zh||'')+(z.u||'')+z.a.x+','+z.a.y+(z.ch||'')+(z.fmt||'')+(z.rx||'')+'|'+(z.zn||'')+(z.w||'')+(z.mode||'')+(z.out||'')+(z.pw||'')+(z.ent||''))}).join('|')+JSON.stringify([state.elet.adrop,state.elet.aohm]);
+    return z.type==='duct'?('d'+z.id+dTp(z)+dIns(z)+(z.zd===undefined?'':'z'+z.zd)+(z.dia||0)+(z.diaSet?'m':'')+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+(z.zz===undefined?'':'z'+z.zz)+(z.zh||'')+(z.u||'')+z.a.x+','+z.a.y+(z.ch||'')+(z.fmt||'')+(z.rx||'')+'|'+(z.zn||'')+(z.w||'')+(z.mode||'')+(z.out||'')+(z.pw||'')+(z.ent||'')+(z.zc||'')+(z.so||''))}).join('|')+JSON.stringify([state.elet.adrop,state.elet.aohm]);
 }
 function getAud(){var k=audSig();if(!AUD||AUDK!==k){AUD=calcAudio();AUDK=k}return AUD}
 var AGA=[[1.5,12],[2.5,20],[4,32],[6,50],[10,80]],AAR={1.5:20,2.5:28,4:40,6:56,10:90,rca:20};
@@ -3039,6 +3051,9 @@ function calcAudio(){
         R.zones.push({name:k||'(sem zona)',sps:a,W:W,L:Lm,g:g,att:at,ty:ty});
         if(!k)R.warn.push(a.length+' caixa(s) sem zona.');
         if(!R.out&&a.filter(function(z){return z.key!=='sub'}).length>2)R.warn.push('Zona '+(k||'sem zona')+': '+a.length+' caixas em saída direta; confira a impedância (ou use linha 70/100 V).')});
+      var nz=R.zones.filter(function(z){return z.name!=='(sem zona)'}).length;
+      if(R.s.zc&&nz>R.s.zc)R.warn.push(nz+' zonas no desenho, mas o amplificador tem só '+R.s.zc+' canal(is). Use mais amplificadores ou junte zonas.');
+      if(R.sps.some(function(z){return z.key==='sub'})&&!R.s.so)R.warn.push('Há subwoofer nesta zona, mas o amplificador está sem "Saída de sub". Marque a saída de sub ou use subwoofer com amplificação própria.');
       if(R.out){res.tlNeed+=R.sps.filter(function(z){return z.key!=='sub'}).length;if(R.s.pw&&R.W>R.s.pw)R.warn.push('Soma das derivações ('+R.W+' W) passa da potência do amplificador ('+R.s.pw+' W).')}
     }
     R.sps.forEach(function(z){var g=z._g,m=z._L*1.1;if(g==='rca')res.rca+=m;else res.cab[g]=(res.cab[g]||0)+m;var mk=SPK[z.key];res.mount[mk]=(res.mount[mk]||0)+1});
@@ -3063,6 +3078,7 @@ function openAudio(){
     r.rx.forEach(function(R,ri){
       var h=document.createElement('div');h.style.cssText='margin-top:10px;font-weight:700';
       h.textContent=(R.s.key==='mesa_som'?'Mesa de som ':'Receiver ')+(ri+1)+(R.s.label?' · '+R.s.label:'')+' · '+(R.mode==='ht'?'home theater '+R.fmt+' ('+R.chans.length+' canais)':'ambiente por zonas, saída '+(R.out?'linha '+R.out+' V':'direta'));b.appendChild(h);
+      var ad=document.createElement('div');ad.style.cssText='font-size:12.5px;margin-top:2px';ad.textContent='Para compra: '+ampDesc(R.s);b.appendChild(ad);
       if(R.s.ent){var en=document.createElement('div');en.style.cssText='font-size:12.5px;color:var(--muted)';en.textContent='Entradas: '+R.s.ent;b.appendChild(en)}
       var w=document.createElement('div');w.style.cssText='overflow-x:auto;margin-top:4px';var t;
       if(R.mode==='ht'){
@@ -3492,6 +3508,7 @@ function eqState(){var E=state.elet;E.eq=E.eq||{};E.eq.px=E.eq.px||{};E.eq.extra
 function eqRows(){
   var m={},o=[];
   autRows().forEach(function(r){var k=r.nome+'|'+r.cfg+'|'+r.pr;if(!m[k]){m[k]={k:k,nome:r.nome,cfg:r.cfg+' · '+r.pr,q:0,g:r.sw?'1':r.md&&!r.pn?'2':r.pn?'5':ASEN[r.z.key]?'3':'4'};o.push(m[k])}m[k].q++});
+  state.shapes.forEach(function(z){if(z.type!=='sym'||!RXK[z.key])return;var nm=ampDesc(z),k='amp|'+nm;if(!m[k]){m[k]={k:k,nome:nm,cfg:'Som',q:0,g:'7'};o.push(m[k])}m[k].q++});
   sbList().forEach(function(z){var nm=sbDesc(z),k='sb|'+nm;if(!m[k]){m[k]={k:k,nome:nm,cfg:'Som de barra (sem receiver)',q:0,g:'7'};o.push(m[k])}m[k].q++});
   state.shapes.forEach(function(z){if(z.type!=='sym'||z.key!=='rack'||!z.eq)return;var rn=state.shapes.filter(function(q){return q.type==='sym'&&q.key==='rack'}).indexOf(z)+1;
     z.eq.forEach(function(it){if(!(+it.q>0))return;var nm=rkName(it),k='rack|'+nm;if(!m[k]){m[k]={k:k,nome:nm,cfg:'Rack · '+(+it.u||0)+'U cada',q:0,g:'6'};o.push(m[k])}m[k].q+=+it.q})});
@@ -3602,7 +3619,7 @@ function memoGen(d){
     if(!a.rx.length){L.push('# MEMORIAL DESCRITIVO — SONORIZAÇÃO E ÁUDIO','','## 1. Objeto','Descrição do sistema de áudio por soundbar do projeto '+I.proj+'.','','## 2. Equipamentos');sbm.forEach(function(z,i){L.push('- '+(z.label||'Soundbar '+(i+1))+': '+sbDesc(z))});L.push('','## 3. Instalação','- Conexão com a TV por HDMI eARC (cabo HDMI 2.1 de alta velocidade).','- Ponto de tomada junto à barra e ao subwoofer.');return L.join('\n')}
     L.push('# MEMORIAL DESCRITIVO — SONORIZAÇÃO E ÁUDIO','','## 1. Objeto','Descrição do sistema de áudio do projeto '+I.proj+', com amplificação, caixas acústicas, cabeamento e infraestrutura.','','## 2. Equipamentos de amplificação');
     a.rx.forEach(function(R,i){var nm=(R.s.key==='mesa_som'?'Mesa de som ':'Receiver ')+(i+1)+(R.s.label?' ('+R.s.label+')':'');
-      L.push('- '+nm+': '+(R.mode==='ht'?'home theater '+R.fmt+', '+R.chans.length+' canais':'sonorização ambiente por zonas, saída '+(R.out?'em linha de '+R.out+' V':'direta')));if(R.s.ent)L.push('  Entradas: '+R.s.ent)});
+      L.push('- '+nm+': '+ampDesc(R.s));if(R.s.ent)L.push('  Entradas: '+R.s.ent)});
     sbm.forEach(function(z,i){L.push('- '+(z.label||'Soundbar '+(i+1))+': '+sbDesc(z))});
     var ns=function(k){return state.shapes.filter(function(z){return z.type==='sym'&&z.key===k}).length};
     L.push('','## 3. Caixas acústicas e acessórios','- Caixas embutidas: '+ns('cx_embutida'),'- Caixas de sobrepor: '+ns('cx_parede'),'- Subwoofers: '+ns('sub'));
