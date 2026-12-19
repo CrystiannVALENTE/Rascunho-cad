@@ -214,8 +214,8 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <div class="row"><label for="dxfUnit">Unidade do DXF</label>
           <select class="fld" id="dxfUnit"><option value="1">metros</option><option value="100">centímetros</option><option value="1000">milímetros</option></select></div>
         <small>O DXF sai com extensão .txt. Renomeie para .dxf no tablet ou no computador antes de abrir no AutoCAD.</small>
-        <button class="btn" id="exJson">Backup do projeto (JSON)</button>
-        <button class="btn" id="imJson">Abrir backup (JSON)</button>
+        <button class="btn" id="exJson">Salvar projeto em arquivo (JSON)</button>
+        <button class="btn" id="imJson">Abrir projeto de arquivo (JSON)</button>
         <button class="btn danger" id="newBtn">Limpar este desenho</button>
         <input type="file" id="file" accept=".json,application/json" hidden>
         <input type="file" id="bgFile" accept="image/*,application/pdf" hidden>
@@ -1621,11 +1621,19 @@ $('#exPng').addEventListener('click',function(){
   var cv=state.mode==='3d'&&T?(render3D(),T.renderer.domElement):c2;
   cv.toBlob(function(b){if(b)saveFile('rascunho.png',b);else toast('Não foi possível gerar a imagem')},'image/png');
 });
-$('#exJson').addEventListener('click',function(){closeMenu();saveFile('rascunho-backup.json',JSON.stringify({app:'rascunho',v:1,shapes:state.shapes,nextId:state.nextId}))});
+$('#exJson').addEventListener('click',function(){closeMenu();flushSave();
+  var o={app:'rascunho',v:2,name:curProj().name,shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,cuts:state.cuts,elet:state.elet,bg:state.bg};
+  if(state.bg){try{var bd=localStorage.getItem(bgKey());if(bd)o.bgData=bd}catch(e){}}
+  var nm=((curProj().name||'projeto').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'projeto');saveFile(nm+'.json',JSON.stringify(o));toast('Projeto salvo em arquivo. Abra-o no outro aparelho em Arquivo > Abrir projeto.')});
 $('#imJson').addEventListener('click',function(){closeMenu();$('#file').click()});
 $('#file').addEventListener('change',function(){
-  var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();
-  rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||!Array.isArray(o.shapes))throw 0;state.shapes=o.shapes;state.nextId=o.nextId||o.shapes.length+1;state.sel=null;pushHist();renderPanel();fit2D();if(state.mode==='3d')build3D();toast('Desenho aberto')}catch(e){toast('Arquivo inválido')}};
+  var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader(),fnm=f.name.replace(/\.json$/i,'');
+  rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||!Array.isArray(o.shapes))throw 0;
+    flushSave();var id=newId(),nm=(o.name||fnm||'Projeto importado'),names=proj.list.map(function(q){return q.name});if(names.indexOf(nm)>=0)nm+=' (importado)';
+    var key='rascunho-2d3d-p-'+id;proj.list.push({id:id,name:nm,key:key,t:Date.now()});
+    var bd=o.bgData;delete o.bgData;delete o.name;
+    localStorage.setItem(key,JSON.stringify(o));if(bd){try{localStorage.setItem(key+'-bg',bd)}catch(e){}}
+    openProject(id);toast('Projeto aberto como novo: '+nm)}catch(e){toast('Arquivo inválido')}};
   rd.readAsText(f);this.value='';
 });
 $('#newBtn').addEventListener('click',function(){
