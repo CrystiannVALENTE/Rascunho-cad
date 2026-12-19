@@ -642,6 +642,7 @@ S('cx_parede','av','Caixa de som (sobrepor)',0.26,0.4,[['r',0,0,0.2,0.34],['c',0
 S('soundbar','av','Soundbar (barra de som)',1.0,0.2,[['r',0,0,0.96,0.14],['c',-0.3,0,0.04],['c',-0.1,0,0.04],['c',0.1,0,0.04],['c',0.3,0,0.04],['t','SB',0,-0.15,0.09]]);
 S('sub','av','Subwoofer',0.45,0.45,[['r',0,0,0.4,0.4],['c',0,0,0.15],['c',0,0,0.06]]);
 S('receiver','av','Receiver / amplificador',0.5,0.3,[['r',0,0,0.44,0.24],['c',-0.14,0,0.06],['c',0.14,0,0.06],['t','AV',0,0,0.1]]);
+S('amp_teto','av','Amplificador estéreo de teto (Bluetooth)',0.3,0.2,[['r',0,0,0.26,0.14],['t','BT',0,0,0.09]]);
 S('mesa_som','av','Mesa de som / matriz de áudio',0.6,0.34,[['r',0,0,0.54,0.28],['l',-0.18,-0.1,-0.18,0.1],['l',-0.06,-0.1,-0.06,0.1],['l',0.06,-0.1,0.06,0.1],['l',0.18,-0.1,0.18,0.1]]);
 S('atenuador','av','Controle de volume (parede)',0.26,0.26,[['c',0,0,0.11],['l',0,0,0.07,0.07]]);
 S('trafo_linha','av','Transformador de linha (70/100 V)',0.32,0.2,[['c',-0.05,0,0.07],['c',0.05,0,0.07]]);
@@ -719,7 +720,7 @@ s_mov:[PD3-0.05,0.05,0.08,0.08],s_pres:[PD3-0.05,0.05,0.1,0.1],s_fumaca:[PD3-0.0
 luz_teto:[PD3-0.05,0.05,0.2,0.2],arandela:[2.0,0.12,0.12,0.12],spot:[PD3-0.05,0.05,0.1,0.1],lum_linear:[PD3-0.06,0.06,0.7,0.1],dps:[1.5,0.1,0.1,0.1],quadro:[1.2,0.6,0.4,0.15],cxpass:[2.2,0.1,0.15,0.15],carregador_ve:[1.2,0.4,0.3,0.15],forca:[0.3,0.1,0.1,0.1],ventilador:[PD3-0.4,0.4,0.6,0.6],
 af:[0.6,0.1,0.1,0.1],aq:[0.6,0.1,0.1,0.1],torneira:[1.1,0.15,0.1,0.1],chuveiro:[2.1,0.15,0.2,0.2],esgoto:[0,0.1,0.1,0.1],ralo:[0,0.02,0.12,0.12],sifonada:[0,0.05,0.15,0.15],registro:[1.6,0.1,0.1,0.1],gas:[0.6,0.1,0.1,0.1],gordura:[0,0.4],inspecao:[0,0.4],hidrometro:[1.2,0.2,0.2,0.2],
 split:[2.1,0.3],condensadora:[0,0.7],cassete:[PD3-0.25,0.25],dreno:[PD3-0.3,0.05,0.05,0.05],ponto_ac:[2.2,0.08,0.1,0.1],exaustor:[PD3-0.2,0.2],grelha:[PD3-0.05,0.05,0.3,0.3],
-cx_embutida:[PD3-0.05,0.05,0.2,0.2],cx_parede:[2.0,0.35,0.2,0.2],sub:[0,0.45],receiver:[0.5,0.15],mesa_som:[0.8,0.15],atenuador:[1.1,0.08,0.08,0.08],trafo_linha:[PD3-0.1,0.1,0.15,0.1],trafo_tronco:[1.5,0.2,0.3,0.2],projetor:[PD3-0.3,0.15,0.4,0.3],streamer:[0.5,0.05,0.2,0.12],srv_midia:[0.5,0.1,0.3,0.2],soundbar:[0.5,0.08,0.9,0.1],tv:[1.1,0.1,0.15,0.1],hdmi:[1.1,0.08,0.08,0.08],
+cx_embutida:[PD3-0.05,0.05,0.2,0.2],cx_parede:[2.0,0.35,0.2,0.2],sub:[0,0.45],receiver:[0.5,0.15],amp_teto:[PD3-0.15,0.05,0.3,0.2],mesa_som:[0.8,0.15],atenuador:[1.1,0.08,0.08,0.08],trafo_linha:[PD3-0.1,0.1,0.15,0.1],trafo_tronco:[1.5,0.2,0.3,0.2],projetor:[PD3-0.3,0.15,0.4,0.3],streamer:[0.5,0.05,0.2,0.12],srv_midia:[0.5,0.1,0.3,0.2],soundbar:[0.5,0.08,0.9,0.1],tv:[1.1,0.1,0.15,0.1],hdmi:[1.1,0.08,0.08,0.08],
 rack:[0,1.2],cam_dome:[PD3-0.1,0.1,0.15,0.15],cam_bullet:[2.4,0.12,0.1,0.2],cam_ptz:[PD3-0.2,0.2,0.2,0.2],dados:[0.3,0.08,0.08,0.08],wifi:[PD3-0.05,0.04,0.2,0.2],
 cam:[2.4,0.12,0.1,0.2],presenca:[2.4,0.1,0.1,0.1],campainha:[1.2,0.08,0.1,0.1],interfone:[1.4,0.15,0.12,0.1],fechadura:[1.0,0.2,0.06,0.2],alarme:[2.3,0.15,0.15,0.1],
 mesa:[0,0.75],cadeira:[0,0.9],balcao:[0,0.9],geladeira:[0,1.8],fogao:[0,0.9],pia:[0,0.9],vaso:[0,0.4],lavatorio:[0.8,0.15],cama:[0,0.5],sofa:[0,0.85]},
@@ -769,7 +770,7 @@ var SUBS={
  ele:[['Tomadas',['tomada_b','tomada_m','tomada_a','tomada_220','forca','carregador_ve']],['Interruptores',['interr','interr2','interr3','dimmer','bl_i1t','bl_i2t']],['Iluminação',['luz_teto','arandela','spot','lum_linear','ventilador']],['Quadro e proteção',['quadro','dps','cxpass']]],
  hid:[['Água',['af','aq','torneira','chuveiro','registro','hidrometro']],['Esgoto',['esgoto','ralo','sifonada','gordura','inspecao']],['Gás',['gas']]],
  cli:[['Equipamentos',['split','condensadora','cassete','exaustor']],['Distribuição',['grelha','dreno','ponto_ac']]],
- av:[['Caixas de som',['cx_embutida','cx_parede','sub']],['Equipamentos de áudio',['soundbar','receiver','mesa_som','atenuador','trafo_linha','trafo_tronco']],['TV, projetor e fontes de mídia',['tv','projetor','hdmi','streamer','srv_midia']]],
+ av:[['Caixas de som',['cx_embutida','cx_parede','sub']],['Equipamentos de áudio',['soundbar','receiver','amp_teto','mesa_som','atenuador','trafo_linha','trafo_tronco']],['TV, projetor e fontes de mídia',['tv','projetor','hdmi','streamer','srv_midia']]],
  red:[['Rack',['rack']],['Dados e Wi-Fi',['dados','wifi']],['Câmeras',['cam_dome','cam_bullet','cam_ptz']]],
  aut:[['Interruptores e botões',['ai1','ai2','ai3','ai4','ai6','ai8','bl_ai1t','bl_ai2t','botao']],['Painéis, hub e controle',['painel','ir_emissor','hub','ha_srv']],['Módulos (relé, dimmer, cortina)',['am_rele1','am_rele2','am_dim','am_dim2','am_cort','motor_cort']],['Sensores de ambiente',['s_mov','s_pres','s_porta','s_lux','s_temp','s_co2','s_vib','s_energia']],['Sensores de segurança',['s_fumaca','s_gas','s_agua','s_sirene','fechadura']],['Irrigação e clima externo',['ctrl_irrig','s_solo','s_chuva','s_vento']]],
  seg:[['Câmeras',['cam','cam_dome']],['Acesso',['campainha','interfone','fechadura']],['Alarme',['presenca','alarme']]],
@@ -1394,7 +1395,10 @@ function renderPanel(){
       var mi=document.createElement('input');mi.className='fld';mi.placeholder='Modelo/obs. (opcional)';mi.value=s.m||'';mi.oninput=function(){s.m=mi.value};mi.onchange=function(){pushHist();syncPanel()};p.appendChild(row('Modelo / obs.',mi));
       var dd=document.createElement('div');dd.style.cssText='font-size:12.5px;margin:6px 0;line-height:1.4';dd.textContent='Para compra: '+sbDesc(s);p.appendChild(dd);
     }
-    if(RXK[s.key]){
+    if(s.key==='amp_teto'){var fv=selEl([['127','127 V'],['220','220 V']],String(s.fv||127));fv.onchange=function(){s.fv=+fv.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Fonte de alimentação (tomada)',fv));
+      p.appendChild(row('Potência por canal (W)',numField(function(){return s.pw||0},function(v){s.pw=v>0?v:undefined})));
+      var hn2=document.createElement('div');hn2.className='row';hn2.innerHTML='<label style="font-size:12px;line-height:1.4">Estéreo (L e R), liga por Bluetooth. Ligue 2 caixas a ele e dê a mesma zona; precisa de uma tomada próxima para a fonte.</label>';p.appendChild(hn2)}
+    if(RXK[s.key]&&s.key!=='amp_teto'){
       if(s.key==='receiver'){var ms=selEl([['ht','Home theater (canais)'],['zonas','Ambiente (zonas)']],s.mode||'ht');ms.onchange=function(){s.mode=ms.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Uso',ms))}
       if(rxMode(s)==='ht'){var fs=selEl(FMTS.map(function(x){return [x,x]}),s.fmt||'5.1');fs.onchange=function(){s.fmt=fs.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Formato (canais)',fs))}
       else{var os=selEl([['lo','Direto (4/8 Ω)'],['70','Linha 70 V'],['100','Linha 100 V']],s.out||'lo');os.onchange=function(){s.out=os.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Saída para as caixas',os));
@@ -3023,7 +3027,7 @@ function drawDucts(){
   });
 }
 /* ---------- elétrica: circuitos e quadro de cargas ---------- */
-var ELV={projetor:{t:'tug',va:350},streamer:{t:'tug',va:20},srv_midia:{t:'tug',va:60},soundbar:{t:'tug',va:150},tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},
+var ELV={amp_teto:{t:'tug',va:40},projetor:{t:'tug',va:350},streamer:{t:'tug',va:20},srv_midia:{t:'tug',va:60},soundbar:{t:'tug',va:150},tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},
   interr:{t:'cmd'},interr2:{t:'cmd'},interr3:{t:'cmd'},dimmer:{t:'cmd'},luz_teto:{t:'ilu',va:100},arandela:{t:'ilu',va:60},spot:{t:'ilu',va:15},
   lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},carregador_ve:{t:'tue',va:7400,v:220,ev:true},ventilador:{t:'tug',va:100},painel:{t:'tug',va:10},ctrl_irrig:{t:'tug',va:40}};
 var CKCOL=['#ff9f5a','#6fd3ff','#9be37c','#e58bff','#ffd75e','#ff7a70','#5fe3c0','#b4a0ff'];
@@ -3159,6 +3163,7 @@ function sbDesc(z){
 }
 function ampDesc(z){
   var zm=rxMode(z)==='zonas';
+  if(z.key==='amp_teto')return 'Amplificador estéreo de teto (L/R), entrada Bluetooth, fonte externa '+(z.fv||127)+' V'+(+z.pw?', '+z.pw+' W':'');
   if(z.key==='mesa_som'&&!z.zc)return 'Mesa de som'+(z.m?' — '+z.m:'');
   if(!zm)return 'Receiver AV '+(z.fmt||'5.1')+' canais'+((z.fmt||'5.1').split('.')[2]?', Dolby Atmos / DTS:X':'');
   var t=(z.key==='mesa_som'?'Mesa de som / mixer':'Amplificador de zonas')+(z.zc?' '+z.zc+(z.zc===1?' canal':' canais'):'');
@@ -3177,11 +3182,11 @@ function avShort(v){return {arc:'HDMI ARC/eARC',out:'HDMI OUT',out2:'HDMI OUT 2'
 function hdmiTxt(L){return L<=5?'HDMI 2.1 (passivo)':(L<=15?'HDMI 2.1 ativo ou óptico (AOC)':'HDMI sobre fibra óptica ou HDBaseT')}
 function avCab(z,L){var v=avLk(z)[0];if(v==='lan')return 'Cabo de rede Cat 6';if(v==='opt')return 'Cabo óptico Toslink';if(v==='rca')return 'Cabo RCA';return hdmiTxt(L)}
 var SPK={cx_embutida:'Embutida',cx_parede:'Sobrepor',sub:'Subwoofer'};
-var RXK={receiver:'Receiver / amplificador',mesa_som:'Mesa de som'};
+var RXK={receiver:'Receiver / amplificador',amp_teto:'Amplificador estéreo de teto',mesa_som:'Mesa de som'};
 var FMTS=['2.0','2.1','3.1','5.1','5.2','5.1.2','5.2.2','5.1.4','5.2.4','7.1','7.2','7.1.2','7.2.2','7.1.4','7.2.4','9.1.4','9.2.6'];
-function rxMode(r){return r.key==='mesa_som'?'zonas':(r.mode||'ht')}
+function rxMode(r){return (r.key==='mesa_som'||r.key==='amp_teto')?'zonas':(r.mode||'ht')}
 function rxOut(r){return rxMode(r)==='zonas'?(r.out==='70'?70:r.out==='100'?100:0):0}
-function rxTag(r){return rxMode(r)==='ht'?(r.fmt||'5.1'):((r.key==='mesa_som'?'MESA ':'')+(rxOut(r)?rxOut(r)+'V':'ZONAS'))}
+function rxTag(r){return r.key==='amp_teto'?'BT':rxMode(r)==='ht'?(r.fmt||'5.1'):((r.key==='mesa_som'?'MESA ':'')+(rxOut(r)?rxOut(r)+'V':'ZONAS'))}
 function chanList(fmt){
   var p=String(fmt).split('.').map(Number),a=p[0]||2,b=p[1]||0,c=p[2]||0,o=['L','R'];
   if(a>=3)o.push('C');if(a>=5)o.push('SL','SR');if(a>=7)o.push('SBL','SBR');if(a>=9)o.push('FWL','FWR');
@@ -3223,7 +3228,7 @@ function sysNet(sis){
 var AUD=null,AUDK='';
 function audSig(){
   return state.shapes.filter(function(z){return (z.type==='duct'&&dSis(z)==='som')||(z.type==='sym'&&(RXK[z.key]||AVK[z.key]||SPK[z.key]||z.key==='atenuador'||z.key==='trafo_linha'||z.key==='trafo_tronco'))}).map(function(z){
-    return z.type==='duct'?('d'+z.id+dTp(z)+dIns(z)+(z.zd===undefined?'':'z'+z.zd)+(z.dia||0)+(z.diaSet?'m':'')+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+(z.zz===undefined?'':'z'+z.zz)+(z.zh||'')+(z.u||'')+z.a.x+','+z.a.y+(z.ch||'')+(z.fmt||'')+(z.rx||'')+'|'+(z.zn||'')+(z.w||'')+(z.mode||'')+(z.out||'')+(z.pw||'')+(z.ent||'')+(z.zc||'')+(z.so||'')+(z.oh||'')+(z.lk||''))}).join('|')+JSON.stringify([state.elet.adrop,state.elet.aohm]);
+    return z.type==='duct'?('d'+z.id+dTp(z)+dIns(z)+(z.zd===undefined?'':'z'+z.zd)+(z.dia||0)+(z.diaSet?'m':'')+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+(z.zz===undefined?'':'z'+z.zz)+(z.zh||'')+(z.u||'')+z.a.x+','+z.a.y+(z.ch||'')+(z.fmt||'')+(z.rx||'')+'|'+(z.zn||'')+(z.w||'')+(z.mode||'')+(z.out||'')+(z.pw||'')+(z.ent||'')+(z.zc||'')+(z.so||'')+(z.oh||'')+(z.lk||'')+(z.fv||''))}).join('|')+JSON.stringify([state.elet.adrop,state.elet.aohm]);
 }
 function getAud(){var k=audSig();if(!AUD||AUDK!==k){AUD=calcAudio();AUDK=k}return AUD}
 var AGA=[[1.5,12],[2.5,20],[4,32],[6,50],[10,80]],AAR={1.5:20,2.5:28,4:40,6:56,10:90,rca:20};
@@ -3345,9 +3350,9 @@ function audioCanvas(r){
   r.rx.forEach(function(R,ri){
     var items=(R.mode==='ht'?R.rows:R.zones).concat(R.avOut.map(function(a){return {avo:a}})),n=Math.max(1,items.length),bh=n*rh,y1=y;
     c.lineWidth=3;c.strokeRect(400,y1,240,bh);
-    T((R.s.key==='mesa_som'?'MESA DE SOM ':'RECEIVER ')+(ri+1),520,y1+bh/2-12,17,'center',true);
+    T((R.s.key==='mesa_som'?'MESA DE SOM ':R.s.key==='amp_teto'?'AMP. DE TETO ':'RECEIVER ')+(ri+1),520,y1+bh/2-12,17,'center',true);
     T(R.mode==='ht'?'Home theater '+R.fmt:'Zonas · saída '+(R.out?'linha '+R.out+' V':'direta'),520,y1+bh/2+10,14,'center');
-    var ins=String(R.s.ent||'').split(',').map(function(t){return t.trim()}).filter(Boolean);R.avIn.forEach(function(a){ins.push(a.name+' ('+avShort(a.lk)+')')});if(!ins.length)ins=['Entradas'];
+    var ins=String(R.s.ent||'').split(',').map(function(t){return t.trim()}).filter(Boolean);if(R.s.key==='amp_teto')ins.unshift('Bluetooth (celular)');R.avIn.forEach(function(a){ins.push(a.name+' ('+avShort(a.lk)+')')});if(!ins.length)ins=['Entradas'];
     var sp=Math.min(48,bh/ins.length),y0=y1+(bh-sp*ins.length)/2;
     ins.forEach(function(t,i){var yy=y0+i*sp+sp/2;box(60,yy-15,230,30,t,13);L(290,yy,400,yy,2);c.beginPath();c.moveTo(400,yy);c.lineTo(390,yy-5);c.lineTo(390,yy+5);c.closePath();c.fill()});
     items.forEach(function(it,i){
