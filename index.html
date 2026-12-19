@@ -2040,6 +2040,18 @@ function renderMultiPanel(p){
     se.onchange=function(){var n=parseNum(se.value);if(!(n>0))return;sl.forEach(function(z){z.sc=n});pushHist();invalidate()};
     p.appendChild(row('Escala dos '+sl.length+' símbolos',se));
   }
+  var al2=list.filter(function(z){return z.type==='sym'&&isAut(z.key)});
+  if(al2.length){
+    var pv=al2[0].pr||'',pmix=al2.some(function(z){return (z.pr||'')!==pv});
+    var po=[['','Padrão do projeto ('+PRN[state.elet.apr||'zigbee']+')'],['wifi','Wi-Fi'],['zigbee','Zigbee'],['matter','Matter']];if(pmix)po.unshift(['__mix','— vários —']);
+    var pse=selEl(po,pmix?'__mix':pv);pse.onchange=function(){if(pse.value==='__mix')return;al2.forEach(function(z){z.pr=pse.value||undefined});pushHist();invalidate();toast('Protocolo: '+(pse.value?PRN[pse.value]:'padrão do projeto')+' em '+al2.length+' itens de automação')};
+    p.appendChild(row('Protocolo — '+al2.length+' itens de automação',pse));
+    var bl2=al2.filter(function(z){return ASEN[z.key]||z.key==='botao'||z.key==='fechadura'||z.key==='ir_emissor'});
+    if(bl2.length){var av=bl2[0].al||'',amix=bl2.some(function(z){return (z.al||'')!==av});
+      var ao=[['','Automática'],['bateria','Bateria'],['rede','Alimentado (rede)']];if(amix)ao.unshift(['__mix','— vários —']);
+      var ase=selEl(ao,amix?'__mix':av);ase.onchange=function(){if(ase.value==='__mix')return;bl2.forEach(function(z){z.al=ase.value||undefined});pushHist();invalidate();toast('Alimentação alterada em '+bl2.length+' itens')};
+      p.appendChild(row('Alimentação — '+bl2.length+' sensores/botões/IR',ase))}
+  }
   var dl=list.filter(function(z){return z.type==='dim'});
   if(dl.length){
     [['Distância da cota (m)','off'],['Afastamento da referência (m)','gap'],['Sobra da linha de chamada (m)','ext']].forEach(function(q){
