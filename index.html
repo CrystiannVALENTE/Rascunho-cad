@@ -1370,6 +1370,8 @@ function renderPanel(){
       if(SPK[s.key]&&!zm){var cl=chanList(rr.fmt||'5.1'),co=[['','— sem canal']].concat(cl.map(function(c){return [c,c+' · '+CHN[c]]}));
         if(s.ch&&cl.indexOf(s.ch)<0)co.push([s.ch,s.ch+' (fora do formato)']);
         var cs2=selEl(co,s.ch||'');cs2.onchange=function(){s.ch=cs2.value||undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Canal',cs2))}
+      if(zm&&SPK[s.key]&&s.key!=='sub'){var zch=selEl([['','Mono / não definido'],['L','L (esquerdo)'],['R','R (direito)']],s.ch||'');zch.onchange=function(){s.ch=zch.value||undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Canal na zona',zch))}
+      if(SPK[s.key]&&s.key!=='sub'&&(!rr||rxOut(rr)===0||!rr)){var zoh=selEl([['','Padrão do projeto ('+(state.elet.aohm||8)+' Ω)'],['4','4 Ω'],['8','8 Ω']],s.oh?String(s.oh):'');zoh.onchange=function(){s.oh=zoh.value?+zoh.value:undefined;pushHist();syncPanel();invalidate()};p.appendChild(row('Impedância da caixa',zoh))}
       if(zm){var zi=document.createElement('input');zi.className='fld';zi.setAttribute('list','zlist');zi.placeholder='Ex.: Sala, Varanda';zi.value=s.zn||'';
         var dl=document.getElementById('zlist')||document.body.appendChild(document.createElement('datalist'));dl.id='zlist';dl.innerHTML=zoneNames().map(function(z){return '<option value="'+z.replace(/"/g,'')+'">'}).join('');
         zi.oninput=function(){s.zn=zi.value.trim()||undefined;invalidate()};zi.onchange=function(){pushHist();dl.innerHTML=zoneNames().map(function(z){return '<option value="'+z.replace(/"/g,'')+'">'}).join('')};p.appendChild(row('Zona',zi))}
@@ -3140,7 +3142,7 @@ function sysNet(sis){
 var AUD=null,AUDK='';
 function audSig(){
   return state.shapes.filter(function(z){return (z.type==='duct'&&dSis(z)==='som')||(z.type==='sym'&&(RXK[z.key]||SPK[z.key]||z.key==='atenuador'||z.key==='trafo_linha'||z.key==='trafo_tronco'))}).map(function(z){
-    return z.type==='duct'?('d'+z.id+dTp(z)+dIns(z)+(z.zd===undefined?'':'z'+z.zd)+(z.dia||0)+(z.diaSet?'m':'')+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+(z.zz===undefined?'':'z'+z.zz)+(z.zh||'')+(z.u||'')+z.a.x+','+z.a.y+(z.ch||'')+(z.fmt||'')+(z.rx||'')+'|'+(z.zn||'')+(z.w||'')+(z.mode||'')+(z.out||'')+(z.pw||'')+(z.ent||'')+(z.zc||'')+(z.so||''))}).join('|')+JSON.stringify([state.elet.adrop,state.elet.aohm]);
+    return z.type==='duct'?('d'+z.id+dTp(z)+dIns(z)+(z.zd===undefined?'':'z'+z.zd)+(z.dia||0)+(z.diaSet?'m':'')+':'+z.a.x+','+z.a.y+':'+z.rel.map(function(r){return r.x+','+r.y}).join(';')):('s'+z.id+z.key+(z.zz===undefined?'':'z'+z.zz)+(z.zh||'')+(z.u||'')+z.a.x+','+z.a.y+(z.ch||'')+(z.fmt||'')+(z.rx||'')+'|'+(z.zn||'')+(z.w||'')+(z.mode||'')+(z.out||'')+(z.pw||'')+(z.ent||'')+(z.zc||'')+(z.so||'')+(z.oh||''))}).join('|')+JSON.stringify([state.elet.adrop,state.elet.aohm]);
 }
 function getAud(){var k=audSig();if(!AUD||AUDK!==k){AUD=calcAudio();AUDK=k}return AUD}
 var AGA=[[1.5,12],[2.5,20],[4,32],[6,50],[10,80]],AAR={1.5:20,2.5:28,4:40,6:56,10:90,rca:20};
@@ -3161,7 +3163,7 @@ function calcAudio(){
     var dj=(net.ok&&rn[R.s.id]>=0)?net.dj(rn[R.s.id]):null,vrx=dj?net.vz(rn[R.s.id],R.s):0;if(dj)res.vert.push({duct:net.vd(rn[R.s.id]),len:vrx});
     R.sps.forEach(function(sp){
       var L,n=sn[sp.id],g,est=true;
-      var gf=function(L){return sp.key==='sub'?'rca':(zm&&R.out?gaLine(L,zt[sp.zn||'']||10,R.out):gaFor(L,ohm))};
+      var gf=function(L){return sp.key==='sub'?'rca':(zm&&R.out?gaLine(L,zt[sp.zn||'']||10,R.out):gaFor(L,sp.oh||ohm))};
       if(dj&&n>=0&&dj.dist[n]<Infinity){var vs=net.vz(n,sp);res.vert.push({duct:net.vd(n),len:vs});L=dj.dist[n]+vs+vrx+SLK;est=false;g=gf(L);var v=n;
         while(dj.pn[v]>=0){var e=net.edges[dj.pe[v]];if(e.duct){var o=cnt[e.duct]||(cnt[e.duct]={n:0,a:0});o.n++;o.a+=AAR[g]}v=dj.pn[v]}}
       else{L=Math.abs(sp.a.x-R.s.a.x)+Math.abs(sp.a.y-R.s.a.y)+drop;res.est++;g=gf(L)}
@@ -3180,7 +3182,8 @@ function calcAudio(){
         var at=atn.filter(function(z){return (z.zn||'')===k}).length;R.W+=W;
         R.zones.push({name:k||'(sem zona)',sps:a,W:W,L:Lm,g:g,att:at,ty:ty});
         if(!k)R.warn.push(a.length+' caixa(s) sem zona.');
-        if(!R.out&&a.filter(function(z){return z.key!=='sub'}).length>2)R.warn.push('Zona '+(k||'sem zona')+': '+a.length+' caixas em saída direta; confira a impedância (ou use linha 70/100 V).')});
+        if(!R.out){var gr={};a.forEach(function(z){if(z.key==='sub')return;var kk=z.ch||'-';gr[kk]=(gr[kk]||0)+1/(z.oh||ohm)});
+          Object.keys(gr).forEach(function(kk){var eq=1/gr[kk];if(eq<3.99)R.warn.push('Zona '+(k||'sem zona')+(kk==='-'?'':' canal '+kk)+': impedância equivalente '+f1(eq)+' Ω (caixas em paralelo). Use caixas de maior impedância, divida em canais ou use linha 70/100 V.')})}});
       var nz=R.zones.filter(function(z){return z.name!=='(sem zona)'}).length;
       if(R.s.zc&&nz>R.s.zc)R.warn.push(nz+' zonas no desenho, mas o amplificador tem só '+R.s.zc+' canal(is). Use mais amplificadores ou junte zonas.');
       if(R.sps.some(function(z){return z.key==='sub'})&&!R.s.so)R.warn.push('Há subwoofer nesta zona, mas o amplificador está sem "Saída de sub". Marque a saída de sub ou use subwoofer com amplificação própria.');
