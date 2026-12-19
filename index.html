@@ -162,6 +162,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
       <button class="tool" data-tool="dim" title="Cota"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 8v8M21 8v8"/></svg>Cota</button>
       <button class="tool" data-tool="ruler" title="Régua: mede sem deixar cota (Q)"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z M7 13l2 2 M10 10l2 2 M13 7l2 2"/></svg>Régua</button>
       <button class="tool" data-tool="sym" title="Sistemas: elétrica, hidráulica, automação… (passe o cursor ou clique)"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Sistemas</button>
+      <button class="tool" data-tool="mob" title="Mobiliário: mesa, cadeira, cozinha, banheiro…"><svg viewBox="0 0 24 24"><path d="M4 11V8a2 2 0 012-2h12a2 2 0 012 2v3M3 11h18v5H3zM5 16v3M19 16v3"/></svg>Mobiliário</button>
       <button class="tool" data-tool="text" title="Texto"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Texto</button>
       <button class="tool" data-tool="door" title="Vão de porta"><svg viewBox="0 0 24 24"><path d="M5 21V3h10v18M15 3l4 2v14l-4 2M12 12h.01"/></svg>Porta</button>
       <button class="tool" data-tool="slide" title="Vão de porta de correr"><svg viewBox="0 0 24 24"><path d="M4 4v16M20 4v16M7 8h10v8H7zM9 12h6M13 10l2 2-2 2"/></svg>Correr</button>
@@ -769,9 +770,9 @@ function sysItems(cat,si){
   var rest=all.filter(function(d){return !used[d.key]});if(rest.length)L.push(['Outros',rest]);
   return si===undefined?L:L[si]}
 function openSysMenu(){
-  var m=$('#sysMenu'),b=document.querySelector('[data-tool="sym"]'),r=b.getBoundingClientRect();
+  var m=$('#sysMenu'),b=document.querySelector('[data-tool="'+(state.symMode==='mob'?'mob':'sym')+'"]'),r=b.getBoundingClientRect();
   m.hidden=false;m.style.left=(r.right+6)+'px';m.style.top=Math.max(6,Math.min(r.top,innerHeight-m.offsetHeight-6))+'px';
-  if(!sysSt.c)sysSt.c=state.symCat||'ele';renderSysMenu();
+  if(state.symMode==='mob')sysSt.c='mob';else if(!sysSt.c||sysSt.c==='mob')sysSt.c='ele';renderSysMenu();
   m.style.top=Math.max(6,Math.min(r.top-40,innerHeight-m.offsetHeight-6))+'px';
 }
 function closeSysMenu(){$('#sysMenu').hidden=true}
@@ -779,10 +780,10 @@ function renderSysMenu(){
   var m=$('#sysMenu');m.replaceChildren();
   function mi(txt,sel,arrow){var b=document.createElement('button');b.className='mi';b.setAttribute('role','menuitem');b.setAttribute('aria-pressed',String(!!sel));var sp=document.createElement('span');sp.textContent=txt;b.appendChild(sp);if(arrow){var a=document.createElement('i');a.textContent='▸';b.appendChild(a)}return b}
   var c1=document.createElement('div');c1.className='col';
-  SYMCAT.forEach(function(c){var b=mi(c[1],sysSt.c===c[0],true);
+  if(state.symMode!=='mob')SYMCAT.filter(function(c){return c[0]!=='mob'}).forEach(function(c){var b=mi(c[1],sysSt.c===c[0],true);
     var go=function(){if(sysSt.c!==c[0]){sysSt.c=c[0];sysSt.s=null}else if(sysSt.s===null&&0)sysSt.s=null;state.symCat=c[0];renderSysMenu()};
     b.onclick=go;b.onpointerenter=function(e){if(e.pointerType==='mouse'&&sysSt.c!==c[0])go()};c1.appendChild(b)});
-  m.appendChild(c1);
+  if(state.symMode!=='mob')m.appendChild(c1);
   var subs=sysItems(sysSt.c);
   if(sysSt.s===null||sysSt.s===undefined||sysSt.s>=subs.length)sysSt.s=0;
   var c2=document.createElement('div');c2.className='col';
@@ -794,14 +795,15 @@ function renderSysMenu(){
     var cv=document.createElement('canvas');cv.width=56*dp;cv.height=56*dp;b.appendChild(cv);
     var nm=document.createElement('span');nm.textContent=d.name;b.appendChild(nm);
     var x=cv.getContext('2d');x.scale(dp,dp);drawSymOps(x,d,28,28,46/Math.max(d.w,d.h),0,SYMC[d.cat],1.5);
-    b.onclick=function(){state.symKey=d.key;if(state.tool!=='sym')setTool('sym');closeSysMenu();updSymSel();updHint();toast(d.name+': toque no desenho para colocar.')};
+    b.onclick=function(){state.symKey=d.key;if(state.tool!=='sym')setTool(d.cat==='mob'?'mob':'sym');closeSysMenu();updSymSel();updHint();toast(d.name+': toque no desenho para colocar.')};
     c3.appendChild(b)});
   m.appendChild(c3);
 }
-document.addEventListener('pointerdown',function(e){var m=$('#sysMenu');if(m.hidden)return;if(m.contains(e.target)||e.target.closest('[data-tool="sym"]')||e.target.closest('#symMenuBtn'))return;closeSysMenu()});
+document.addEventListener('pointerdown',function(e){var m=$('#sysMenu');if(m.hidden)return;if(m.contains(e.target)||e.target.closest('[data-tool="sym"]')||e.target.closest('[data-tool="mob"]')||e.target.closest('#symMenuBtn'))return;closeSysMenu()});
 var symBtn=document.querySelector('[data-tool="sym"]');
 symBtn.addEventListener('click',function(){if($('#sysMenu').hidden)setTimeout(openSysMenu,0)});
-symBtn.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&$('#sysMenu').hidden){if(state.tool!=='sym')setTool('sym');openSysMenu()}});
+symBtn.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&$('#sysMenu').hidden){setTool('sym');openSysMenu()}});
+var mobBtn=document.querySelector('[data-tool="mob"]');mobBtn.addEventListener('click',function(){setTimeout(openSysMenu,0)});mobBtn.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&$('#sysMenu').hidden){setTool('mob');openSysMenu()}});
 $('#symMenuBtn').addEventListener('click',function(){var m=$('#sysMenu');if(m.hidden)openSysMenu();else closeSysMenu()});
 function buildSym(){updSymSel()}
 function buildSymOld(){
@@ -1436,9 +1438,10 @@ var HINTS={hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'
 function updHint(){$('#hint').textContent=(state.tool==='select'&&state.pick?'Toque num objeto para escolher (não move). Arraste no vazio para selecionar vários. Para mover, use Mover (M).':HINTS[state.tool])+(state.penSeen&&state.tool!=='hand'?' A caneta desenha, os dedos movem a vista.':'')}
 function setTool(t){
   if(t==='pick'){state.pick=true;t='select'}else if(t==='select')state.pick=false;
+  if(t==='mob'){state.symMode='mob';t='sym'}else if(t==='sym')state.symMode='sys';
   state.tool=t;cutDrag=null;cancelDraft();state.fl=(t==='floor'||t==='duct')?{pts:[],cur:null}:null;flBarUpd();cutUI();if(t!=='select')state.sel=null;
   if(t!=='ruler')state.ruler=null;state.marq=null;if(t!=='bg')state.bgCal=null;bgMv=null;
-  $$('.tool').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tool===(t==='select'&&state.pick?'pick':t)))});
+  $$('.tool').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tool===(t==='select'&&state.pick?'pick':t==='sym'&&state.symMode==='mob'?'mob':t)))});
   renderPanel();updHint();symSheet();invalidate();
 }
 $$('.tool').forEach(function(b){b.addEventListener('click',function(){setTool(b.dataset.tool)})});
