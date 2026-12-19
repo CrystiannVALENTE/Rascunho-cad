@@ -190,6 +190,10 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" data-v3="duct" aria-pressed="true" title="Mostrar/ocultar eletrodutos">Eletrodutos</button>
         <button class="btn" id="v3sys" title="Oculta paredes, aberturas e mobília: fica só piso, pontos e eletrodutos">Só sistemas</button>
         <button class="btn" id="v3all" title="Mostrar tudo">Tudo</button>
+        <span class="vsep" aria-hidden="true"></span>
+        <button class="btn" id="lineBtn" aria-pressed="false" title="Mostra tudo só em linhas (aramado), sem sólidos">Linhas</button>
+        <button class="btn" id="dim3Btn" aria-pressed="false" title="Cotar no 3D: toque em dois pontos (encaixa nos cantos). Use em vista paralela para medidas exatas.">Cotar</button>
+        <button class="btn" id="dim3Del" title="Apagar a última cota 3D">Apagar cota</button>
       </div>
       <aside class="panel" id="panel" hidden></aside>
       <div class="menu" id="menu" hidden>
@@ -1830,12 +1834,86 @@ function build3D(){
 }
 function apply3Dvis(){
   if(!T)return;var v=state.v3||{};
-  T.group.children.forEach(function(c){c.visible=v[c.userData.g]!==false});
+  T.group.children.forEach(function(c){c.visible=v[c.userData.g]!==false});applyLines();buildD3();
   $$('[data-v3]').forEach(function(b){b.setAttribute('aria-pressed',String(v[b.dataset.v3]!==false))});
 }
 $$('[data-v3]').forEach(function(b){b.addEventListener('click',function(){state.v3=state.v3||{};state.v3[b.dataset.v3]=state.v3[b.dataset.v3]===false;apply3Dvis();invalidate3D()})});
 $('#v3sys').addEventListener('click',function(){state.v3={wall:false,open:false,mob:false};apply3Dvis();invalidate3D()});
 $('#v3all').addEventListener('click',function(){state.v3={};apply3Dvis();invalidate3D()});
+
+/* ---------- 3D: modo linhas e cotas ---------- */
+var lnMats={},GHOST=null;
+function lineMat(h){var k=h==null?'x':String(h);return lnMats[k]||(lnMats[k]=new THREE.LineBasicMaterial({color:h==null?0xd3dce8:h}))}
+function applyLines(){
+  if(!T)return;var on=(state.v3||{}).lines===true;
+  if(!GHOST)GHOST=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
+  T.group.traverse(function(m){
+    if(m.userData&&m.userData.cap){m.visible=!on;return}
+    if(m.isLineSegments&&!m.userData.lm){if(on){if(!m.userData.om)m.userData.om=m.material;m.material=lineMat(0xd3dce8)}else if(m.userData.om)m.material=m.userData.om;return}
+    if(!m.isMesh)return;
+    if(on){
+      if(!m.userData.om)m.userData.om=m.material;
+      var hx=m.userData.om&&m.userData.om.color?m.userData.om.color.getHex():null;
+      m.material=GHOST;
+      if(!m.userData.lm&&!m.children.some(function(c){return c.isLineSegments})){var l=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),lineMat(hx));l.userData.lm=true;m.add(l);m.userData.lmo=l}
+    }else if(m.userData.om)m.material=m.userData.om;
+    if(m.userData.lmo)m.userData.lmo.visible=on;
+  });
+  $('#lineBtn').setAttribute('aria-pressed',String(on));
+}
+$('#lineBtn').addEventListener('click',function(){state.v3=state.v3||{};state.v3.lines=state.v3.lines!==true;applyLines();invalidate3D()});
+function d3list(){return state.cuts.d3||(state.cuts.d3=[])}
+function d3Sprite(txt){
+  var c=document.createElement('canvas');c.width=640;c.height=96;var g=c.getContext('2d');g.font='700 44px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  var w=Math.min(630,g.measureText(txt).width+28);g.fillStyle='rgba(15,19,24,.88)';g.fillRect(320-w/2,8,w,80);g.fillStyle='#ffd24a';g.fillText(txt,320,50,610);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.userData.d3s=1;sp.renderOrder=10;return sp;
+}
+function buildD3(){
+  if(!T)return;if(!T.d3g){T.d3g=new THREE.Group();T.scene.add(T.d3g)}
+  var g=T.d3g;while(g.children.length){var ch=g.children.pop();if(ch.geometry)ch.geometry.dispose();if(ch.material){if(ch.material.map)ch.material.map.dispose();ch.material.dispose()}}
+  var lm=new THREE.LineBasicMaterial({color:0xffd24a,depthTest:false,transparent:true});
+  d3list().forEach(function(d){
+    var A=new THREE.Vector3(d.a.x,d.a.y,d.a.z),B=new THREE.Vector3(d.b.x,d.b.y,d.b.z),O=new THREE.Vector3(d.o.x,d.o.y,d.o.z),A2=A.clone().add(O),B2=B.clone().add(O);
+    var ln=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([A,A2,B,B2,A2,B2]),lm);ln.renderOrder=9;g.add(ln);
+    var sp=d3Sprite((A.distanceTo(B)).toFixed(2).replace('.',',')+' m'+(d.t?' · '+d.t:''));sp.position.copy(A2).add(B2).multiplyScalar(0.5);g.add(sp);
+  });
+  g.visible=(state.v3||{}).d3!==false;invalidate3D();
+}
+function d3Scale(){
+  if(!T||!T.d3g)return;var k=T.camera===T.ortho?(T.ortho.top-T.ortho.bottom)/H:2*T.orb.dist*Math.tan(22.5*Math.PI/180)/H;
+  T.d3g.children.forEach(function(c){if(c.userData.d3s)c.scale.set(30*k*640/96,30*k,1)});
+}
+function d3Pick(e){
+  var el=T.renderer.domElement,r=el.getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
+  var rc=new THREE.Raycaster();rc.setFromCamera(nd,T.camera);T.group.updateMatrixWorld(true);
+  var objs=[];T.group.traverse(function(o){if(!o.isMesh||(o.userData&&o.userData.cap))return;var p=o;while(p){if(!p.visible)return;p=p.parent}objs.push(o)});
+  var hit=rc.intersectObjects(objs,false)[0],P;
+  if(hit){P=hit.point.clone();var pos=hit.object.geometry.attributes.position,best=1e9,v=new THREE.Vector3(),tol=Math.max(0.05,T.orb.dist*0.035);
+    var bv=null;for(var i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(hit.object.matrixWorld);var dd=v.distanceTo(hit.point);if(dd<best){best=dd;bv=v.clone()}}
+    if(bv&&best<tol)P.copy(bv)}
+  else{var n=new THREE.Vector3();T.camera.getWorldDirection(n);var pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,new THREE.Vector3(T.orb.tx,T.orb.ty,T.orb.tz));P=new THREE.Vector3();if(!rc.ray.intersectPlane(pl,P))return null}
+  return P;
+}
+(function(){
+  var el=null,dn=null;
+  function wire(){
+    if(el||!T)return;el=T.renderer.domElement;
+    el.addEventListener('pointerdown',function(e){dn={x:e.clientX,y:e.clientY}});
+    el.addEventListener('pointerup',function(e){
+      if(!T.dimOn||!dn||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>5||e.button!==0)return;dn=null;
+      var P=d3Pick(e);if(!P)return;
+      if(!T.d3a){T.d3a=P;toast('Primeiro ponto marcado. Toque no segundo ponto.');return}
+      var A=T.d3a,B=P;T.d3a=null;if(A.distanceTo(B)<0.005)return;
+      T.camera.updateMatrixWorld();var rt=new THREE.Vector3().setFromMatrixColumn(T.camera.matrix,0),up=new THREE.Vector3().setFromMatrixColumn(T.camera.matrix,1),ab=B.clone().sub(A),sx=ab.dot(rt),sy=ab.dot(up);
+      var pp=rt.multiplyScalar(-sy).add(up.multiplyScalar(sx));if(pp.length()<1e-6)pp=up.clone();pp.normalize().multiplyScalar(T.orb.dist*0.05);
+      var d={a:{x:A.x,y:A.y,z:A.z},b:{x:B.x,y:B.y,z:B.z},o:{x:pp.x,y:pp.y,z:pp.z}};
+      d3list().push(d);buildD3();save();
+      modal('Cota: '+A.distanceTo(B).toFixed(3).replace('.',',')+' m',function(b){var i=inp('', 'Ex.: tomada a 1,10 m do piso; eletroduto sob a laje');i.style.width='100%';b.appendChild(stk('Detalhe de instalação (opcional)',i));b._i=i;setTimeout(function(){i.focus()},50);d._inp=i},[{t:'Salvar',cls:'primary',fn:function(){var t=(d._inp.value||'').trim();delete d._inp;if(t)d.t=t;buildD3();save()}},{t:'Sem detalhe',fn:function(){delete d._inp}}]);
+    });
+  }
+  $('#dim3Btn').addEventListener('click',function(){if(!T)return;wire();T.dimOn=!T.dimOn;T.d3a=null;$('#dim3Btn').setAttribute('aria-pressed',String(!!T.dimOn));if(T.dimOn)toast('Cotar: toque em dois pontos. Os cantos são encaixados automaticamente.')});
+  $('#dim3Del').addEventListener('click',function(){if(!T)return;var l=d3list();if(l.length){l.pop();buildD3();save()}else toast('Nenhuma cota 3D.')});
+})();
 function camUpdate(){
   var o=T.orb,cp=Math.cos(o.pitch);
   if(T.camera===T.ortho){var hh=o.dist*Math.tan(22.5*Math.PI/180),as=W/H;T.ortho.left=-hh*as;T.ortho.right=hh*as;T.ortho.top=hh;T.ortho.bottom=-hh;T.ortho.updateProjectionMatrix()}
@@ -1843,7 +1921,7 @@ function camUpdate(){
   T.camera.lookAt(o.tx,o.ty,o.tz);
 }
 function applyFlat(){var f=!!T.flatL;T.hemi.intensity=f?0:0.95;T.dir.intensity=f?0:0.75;T.amb.intensity=f?0.72:0}
-function render3D(){if(!T)return;T.raf=0;camUpdate();applyFlat();T.renderer.render(T.scene,T.camera)}
+function render3D(){if(!T)return;T.raf=0;camUpdate();applyFlat();d3Scale();T.renderer.render(T.scene,T.camera)}
 function invalidate3D(){if(!T||T.raf)return;T.raf=requestAnimationFrame(render3D)}
 function fit3D(){
   var b=bounds(),size=Math.max(b.x1-b.x0,b.y1-b.y0,3),hmax=0;
@@ -2651,7 +2729,7 @@ function applyCut(){
     var list=[];T.group.traverse(function(o){if(o.isMesh&&o.material!==T.glass&&!(o.userData&&o.userData.cap))list.push(o)});
     list.forEach(function(m){var cm=new THREE.Mesh(m.geometry,CUTCAP);cm.userData.cap=true;m.add(cm)});
   }
-  invalidate3D();
+  applyLines();invalidate3D();
 }
 function cutUI(){
   var bar=$('#cutBar'),show=(state.mode==='3d'&&cutOpen)||(state.mode==='2d'&&state.tool==='cut');
