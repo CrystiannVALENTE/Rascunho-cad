@@ -603,14 +603,14 @@ function S(k,c,n,w,h,ops){
   ops=ops.map(function(o){return o.map(function(v,i){if(i===0||typeof v!=='number')return v;if(o[0]==='a'&&i>=4)return v;return +(v*KK).toFixed(4)})});
   var d={key:k,cat:c,name:n,w:w*KK,h:h*KK,rk:KK,ops:ops};SYMS.push(d);SYMD[k]=d}
 var TRI=[-0.14,-0.11,0.14,-0.11,0,0.13];
-S('tomada_b','ele','Tomada baixa',0.3,0.28,[['g'].concat(TRI)]);
+S('tomada_b','ele','Tomada baixa',0.3,0.28,[['g'].concat(TRI),['l',-0.085,-0.05,0.085,-0.05]]);
 S('tomada_m','ele','Tomada média',0.3,0.28,[['g'].concat(TRI),['l',-0.07,0.01,0.07,0.01]]);
-S('tomada_a','ele','Tomada alta',0.3,0.28,[['G'].concat(TRI)]);
-S('tomada_220','ele','Tomada 220 V',0.3,0.42,[['g'].concat(TRI),['t','220',0,-0.23,0.1]]);
-S('interr','ele','Interruptor 1 tecla',0.26,0.26,[['c',0,0,0.1],['t','S',0,0,0.13]]);
-S('interr2','ele','Interruptor 2 teclas',0.26,0.26,[['c',0,0,0.1],['t','S2',0,0,0.1]]);
-S('interr3','ele','Interruptor 3 teclas',0.26,0.26,[['c',0,0,0.1],['t','S3',0,0,0.1]]);
-S('dimmer','ele','Dimmer',0.26,0.26,[['c',0,0,0.1],['t','D',0,0,0.13]]);
+S('tomada_a','ele','Tomada alta',0.3,0.28,[['g'].concat(TRI),['l',-0.03,0.085,0.03,0.085]]);
+S('tomada_220','ele','Tomada 220 V',0.3,0.42,[['g'].concat(TRI),['l',-0.07,0.01,0.07,0.01],['t','220',0,-0.23,0.1]]);
+S('interr','ele','Interruptor 1 tecla',0.3,0.26,[['C',0,0,0.05],['l',0.035,0.035,0.12,0.12],['t','S',-0.1,-0.07,0.12]]);
+S('interr2','ele','Interruptor 2 teclas',0.34,0.26,[['C',0,0,0.05],['l',0.035,0.035,0.12,0.12],['t','S2',-0.12,-0.07,0.11]]);
+S('interr3','ele','Interruptor 3 teclas',0.34,0.26,[['C',0,0,0.05],['l',0.035,0.035,0.12,0.12],['t','S3',-0.12,-0.07,0.11]]);
+S('dimmer','ele','Dimmer',0.3,0.26,[['C',0,0,0.05],['l',0.035,0.035,0.12,0.12],['t','DIM',-0.12,-0.07,0.09]]);
 S('luz_teto','ele','Ponto de luz (teto)',0.3,0.3,[['c',0,0,0.13],['l',-0.09,-0.09,0.09,0.09],['l',-0.09,0.09,0.09,-0.09]]);
 S('arandela','ele','Arandela (parede)',0.3,0.3,[['c',0,0.04,0.08],['l',-0.15,-0.06,0.15,-0.06]]);
 S('spot','ele','Spot embutido',0.25,0.25,[['c',0,0,0.11],['C',0,0,0.04]]);
@@ -663,8 +663,8 @@ S('painel','aut','Painel touch (central de automação)',0.4,0.34,[['r',0,0,0.36
 (function(){
   var TO=[['g',0.01,-0.11,0.29,-0.11,0.15,0.13]];
   function blk(k,c,n,sw,swop,tk){var ops=swop.concat(TO);S(k,c,n,0.6,0.28,ops);SYMD[k].blk=[[sw,-0.15],[tk||'tomada_m',0.15]]}
-  blk('bl_i1t','ele','Interruptor 1 tecla + tomada','interr',[['c',-0.15,0,0.1],['t','S',-0.15,0,0.13]]);
-  blk('bl_i2t','ele','Interruptor 2 teclas + tomada','interr2',[['c',-0.15,0,0.1],['t','S2',-0.15,0,0.1]]);
+  blk('bl_i1t','ele','Interruptor 1 tecla + tomada','interr',[['C',-0.17,0,0.045],['l',-0.14,0.03,-0.07,0.1],['t','S',-0.25,-0.06,0.11]]);
+  blk('bl_i2t','ele','Interruptor 2 teclas + tomada','interr2',[['C',-0.17,0,0.045],['l',-0.14,0.03,-0.07,0.1],['t','S2',-0.26,-0.06,0.1]]);
   blk('bl_ai1t','aut','Interruptor inteligente 1 botão + tomada','ai1',[['r',-0.15,0,0.22,0.22],['t','1',-0.15,0,0.14]]);
   blk('bl_ai2t','aut','Interruptor inteligente 2 botões + tomada','ai2',[['r',-0.15,0,0.22,0.22],['t','2',-0.15,0,0.14]]);
 })();
@@ -674,7 +674,7 @@ S('projetor','av','Projetor',0.45,0.3,[['r',0,0,0.4,0.22],['c',0.1,0,0.07],['t',
 S('streamer','av','Streaming (media player)',0.3,0.2,[['r',0,0,0.26,0.14],['t','ST',0,0,0.09]]);
 S('srv_midia','av','Servidor de mídia',0.34,0.26,[['r',0,0,0.3,0.2],['t','SM',0,0,0.1]]);
 S('hdmi','av','Ponto HDMI',0.24,0.24,[['r',0,0,0.18,0.18],['t','H',0,0,0.11]]);
-S('dados','red','Ponto de dados (RJ45)',0.3,0.28,[['g',-0.14,0.11,0.14,0.11,0,-0.13],['t','D',0,0.03,0.09]]);
+S('dados','red','Ponto de dados (RJ45)',0.3,0.34,[['g'].concat(TRI),['l',-0.1,-0.15,0.1,-0.15],['t','D',0,-0.03,0.1]]);
 S('wifi','red','Access point Wi-Fi',0.5,0.4,[['C',0,-0.1,0.035],['a',0,-0.1,0.12,40,140],['a',0,-0.1,0.2,40,140]]);
 S('cam','seg','Câmera CFTV',0.6,0.6,[['r',0,0,0.22,0.12],['g',0,0.06,-0.28,0.5,0.28,0.5]]);
 S('cam_dome','seg','Câmera dome',0.3,0.3,[['c',0,0,0.13],['c',0,0,0.06],['C',0,0,0.02]]);
