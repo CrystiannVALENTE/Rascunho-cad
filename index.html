@@ -1926,7 +1926,7 @@ function buildD3(){
       var P=V3(d.p),rt=V3(d.rt),up=V3(d.up),Q,sd=d.sd||1,tail=d.tail||d.off||0.3;
       if(d.q)Q=V3(d.q);else Q=P.clone().add(rt.clone().multiplyScalar(d.off)).add(up.clone().multiplyScalar(d.off));
       var T2=Q.clone().add(rt.clone().multiplyScalar(sd*tail));
-      var hd=Q.clone().sub(P),hl=hd.length()||1;hd.divideScalar(hl);var hs=T.orb.dist*0.03,hp=P.clone().add(hd.clone().multiplyScalar(hs)),pr=rt.clone().multiplyScalar(hd.dot(up)).sub(up.clone().multiplyScalar(hd.dot(rt))).normalize().multiplyScalar(hs*0.3);
+      var hd=Q.clone().sub(P),hl=hd.length()||1;hd.divideScalar(hl);var hs=T.orb.dist*0.015,hp=P.clone().add(hd.clone().multiplyScalar(hs)),pr=rt.clone().multiplyScalar(hd.dot(up)).sub(up.clone().multiplyScalar(hd.dot(rt))).normalize().multiplyScalar(hs*0.28);
       var l2=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([P,Q,Q,T2,P,hp.clone().add(pr),hp.clone().add(pr),hp.clone().sub(pr),hp.clone().sub(pr),P]),isS?lmS:ln2);l2.renderOrder=9;g.add(l2);
       var sp=d3Sprite(d.t,isS?'#ffffff':'#8ff0d8',sd);sp.center.set(sd>0?0:1,0.5);sp.position.copy(T2);g.add(sp);return;
     }
