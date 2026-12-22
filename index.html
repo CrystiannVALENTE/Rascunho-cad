@@ -1967,7 +1967,7 @@ function buildD3(){
 function cap3D(withLegend,print){
   if(!T)return null;var sc0=T.scene,bg0=sc0.background,gr=sc0.children.filter(function(c){return c.type==='GridHelper'})[0],pr0=T.renderer.getPixelRatio(),src=T.renderer.domElement;
   var rest=[],flat0=T.flat.color.getHex();
-  if(print){T.group.traverse(function(o){if(!o.isMesh||o.isLineSegments||o.material===T.glass)return;var p=o,g=null;while(p&&!g){g=p.userData&&p.userData.g;p=p.parent}var cap=o.userData&&o.userData.cap,nm=cap?0x777777:g==='wall'?0xe2e2e2:g==='floor'?0xeeeeee:(g==='open'||g==='sym'||g==='mob')?0xffffff:null;
+  if(print){T.group.traverse(function(o){if(!o.isMesh||o.isLineSegments||o.material===T.glass)return;var p=o,g=null;while(p&&!g){g=p.userData&&p.userData.g;p=p.parent}var cap=o.userData&&o.userData.cap,nm=cap?0x777777:g==='wall'?0xe2e2e2:g==='floor'?0xeeeeee:g==='open'?0xffffff:(g==='sym'||g==='mob')?0xcbcbcb:null;
       if(nm!==null){rest.push([o,o.material]);o.material=new THREE.MeshBasicMaterial({color:nm,side:cap?THREE.BackSide:THREE.FrontSide})}});T.flat.color.setHex(0x111111)}
   if(print){PRN=true;buildD3();sc0.background=new THREE.Color(0xffffff);if(gr)gr.visible=false;T.renderer.setPixelRatio(3);T.renderer.setSize(W,H)}
   camUpdate();applyFlat();d3Scale();T.renderer.render(T.scene,T.camera);
