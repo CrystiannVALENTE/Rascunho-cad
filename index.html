@@ -603,10 +603,11 @@ function S(k,c,n,w,h,ops){
   ops=ops.map(function(o){return o.map(function(v,i){if(i===0||typeof v!=='number')return v;if(o[0]==='a'&&i>=4)return v;return +(v*KK).toFixed(4)})});
   var d={key:k,cat:c,name:n,w:w*KK,h:h*KK,rk:KK,ops:ops};SYMS.push(d);SYMD[k]=d}
 var TRI=[-0.14,-0.11,0.14,-0.11,0,0.13];
-S('tomada_b','ele','Tomada baixa',0.3,0.28,[['g'].concat(TRI),['l',-0.085,-0.05,0.085,-0.05]]);
-S('tomada_m','ele','Tomada média',0.3,0.28,[['g'].concat(TRI),['l',-0.07,0.01,0.07,0.01]]);
-S('tomada_a','ele','Tomada alta',0.3,0.28,[['g'].concat(TRI),['l',-0.03,0.085,0.03,0.085]]);
-S('tomada_220','ele','Tomada 220 V',0.3,0.42,[['g'].concat(TRI),['l',-0.07,0.01,0.07,0.01],['t','220',0,-0.23,0.1]]);
+S('tomada_b','ele','Tomada baixa',0.24,0.32,[['g',-0.1,-0.02,0.1,-0.02,0,0.15],['l',0,-0.15,0,-0.02]]);
+S('tomada_m','ele','Tomada média',0.24,0.32,[['G',0,-0.02,0.1,-0.02,0,0.15],['g',-0.1,-0.02,0.1,-0.02,0,0.15],['l',0,-0.15,0,-0.02]]);
+S('tomada_a','ele','Tomada alta',0.24,0.32,[['G',-0.1,-0.02,0.1,-0.02,0,0.15],['l',0,-0.15,0,-0.02]]);
+S('tomada_220','ele','Tomada 220 V',0.3,0.44,[['G',0,-0.02,0.1,-0.02,0,0.15],['g',-0.1,-0.02,0.1,-0.02,0,0.15],['l',0,-0.15,0,-0.02],['t','220',0,-0.25,0.1]]);
+S('tomada_piso','ele','Tomada no piso',0.3,0.3,[['r',0,0,0.26,0.26],['g',-0.08,-0.09,-0.08,0.09,0.1,0],['l',-0.08,0,0.1,0]]);
 S('interr','ele','Interruptor 1 tecla',0.3,0.26,[['C',0,0,0.05],['l',0.035,0.035,0.12,0.12],['t','S',-0.1,-0.07,0.12]]);
 S('interr2','ele','Interruptor 2 teclas',0.34,0.26,[['C',0,0,0.05],['l',0.035,0.035,0.12,0.12],['t','S2',-0.12,-0.07,0.11]]);
 S('interr3','ele','Interruptor 3 teclas',0.34,0.26,[['C',0,0,0.05],['l',0.035,0.035,0.12,0.12],['t','S3',-0.12,-0.07,0.11]]);
@@ -661,7 +662,7 @@ S('cam_ptz','red','Câmera PTZ',0.34,0.34,[['c',0,0,0.14],['C',0,0,0.04],['t','P
 S('painel','aut','Painel touch (central de automação)',0.4,0.34,[['r',0,0,0.36,0.3],['r',0,0.01,0.28,0.2],['t','PT',0,0.01,0.1],['c',0,-0.125,0.015]]);
 /* blocos conjugados: interruptor + tomada na mesma caixa (cria 2 símbolos agrupados) */
 (function(){
-  var TO=[['g',0.01,-0.11,0.29,-0.11,0.15,0.13]];
+  var TO=[['G',0.15,-0.02,0.25,-0.02,0.15,0.15],['g',0.05,-0.02,0.25,-0.02,0.15,0.15],['l',0.15,-0.15,0.15,-0.02]];
   function blk(k,c,n,sw,swop,tk){var ops=swop.concat(TO);S(k,c,n,0.6,0.28,ops);SYMD[k].blk=[[sw,-0.15],[tk||'tomada_m',0.15]]}
   blk('bl_i1t','ele','Interruptor 1 tecla + tomada','interr',[['C',-0.17,0,0.045],['l',-0.14,0.03,-0.07,0.1],['t','S',-0.25,-0.06,0.11]]);
   blk('bl_i2t','ele','Interruptor 2 teclas + tomada','interr2',[['C',-0.17,0,0.045],['l',-0.14,0.03,-0.07,0.1],['t','S2',-0.26,-0.06,0.1]]);
@@ -674,7 +675,7 @@ S('projetor','av','Projetor',0.45,0.3,[['r',0,0,0.4,0.22],['c',0.1,0,0.07],['t',
 S('streamer','av','Streaming (media player)',0.3,0.2,[['r',0,0,0.26,0.14],['t','ST',0,0,0.09]]);
 S('srv_midia','av','Servidor de mídia',0.34,0.26,[['r',0,0,0.3,0.2],['t','SM',0,0,0.1]]);
 S('hdmi','av','Ponto HDMI',0.24,0.24,[['r',0,0,0.18,0.18],['t','H',0,0,0.11]]);
-S('dados','red','Ponto de dados (RJ45)',0.3,0.34,[['g'].concat(TRI),['l',-0.1,-0.15,0.1,-0.15],['t','D',0,-0.03,0.1]]);
+S('dados','red','Ponto de dados (RJ45)',0.24,0.32,[['g',-0.1,-0.02,0.1,-0.02,0,0.15],['l',0,-0.15,0,-0.02],['t','D',0,0.03,0.08]]);
 S('wifi','red','Access point Wi-Fi',0.5,0.4,[['C',0,-0.1,0.035],['a',0,-0.1,0.12,40,140],['a',0,-0.1,0.2,40,140]]);
 S('cam','seg','Câmera CFTV',0.6,0.6,[['r',0,0,0.22,0.12],['g',0,0.06,-0.28,0.5,0.28,0.5]]);
 S('cam_dome','seg','Câmera dome',0.3,0.3,[['c',0,0,0.13],['c',0,0,0.06],['C',0,0,0.02]]);
@@ -716,7 +717,7 @@ function drawSymOps(c,def,px,py,ppm,rotDeg,color,lw){
 }
 /* ---------- bloco 3D dos símbolos: [altura do piso, altura do bloco, largura, profundidade] em metros ---------- */
 var PD3=2.7,T3D={
-tomada_b:[0.3,0.08,0.08,0.08],tomada_m:[1.1,0.08,0.08,0.08],tomada_a:[2.0,0.08,0.08,0.08],tomada_220:[1.1,0.1,0.1,0.1],interr:[1.2,0.08,0.08,0.08],interr2:[1.2,0.08,0.08,0.08],interr3:[1.2,0.08,0.08,0.08],dimmer:[1.2,0.08,0.08,0.08],
+tomada_b:[0.3,0.08,0.08,0.08],tomada_m:[1.1,0.08,0.08,0.08],tomada_a:[2.0,0.08,0.08,0.08],tomada_piso:[0,0.03,0.2,0.2],tomada_220:[1.1,0.1,0.1,0.1],interr:[1.2,0.08,0.08,0.08],interr2:[1.2,0.08,0.08,0.08],interr3:[1.2,0.08,0.08,0.08],dimmer:[1.2,0.08,0.08,0.08],
 ai1:[1.2,0.08,0.08,0.08],ai2:[1.2,0.08,0.08,0.08],ai3:[1.2,0.08,0.08,0.08],ai4:[1.2,0.08,0.08,0.08],ai6:[1.2,0.08,0.12,0.08],ai8:[1.2,0.08,0.16,0.08],botao:[1.2,0.04,0.06,0.04],painel:[1.2,0.04,0.12,0.04],
 ir_emissor:[0.9,0.05,0.08,0.05],hub:[0.9,0.05,0.1,0.1],am_cort:[PD3-0.1,0.06,0.1,0.06],motor_cort:[PD3-0.1,0.15,0.1,0.06],am_rele1:[PD3-0.1,0.05,0.08,0.05],am_rele2:[PD3-0.1,0.05,0.08,0.05],am_dim:[PD3-0.1,0.05,0.08,0.05],am_dim2:[PD3-0.1,0.05,0.08,0.05],
 s_mov:[PD3-0.05,0.05,0.08,0.08],s_pres:[PD3-0.05,0.05,0.1,0.1],s_fumaca:[PD3-0.05,0.05,0.1,0.1],s_porta:[2.0,0.04,0.05,0.03],s_agua:[0.02,0.03,0.06,0.06],s_gas:[0.3,0.08,0.08,0.06],s_temp:[1.5,0.04,0.06,0.04],s_co2:[1.5,0.06,0.08,0.05],s_vib:[1.0,0.04,0.05,0.04],s_energia:[1.5,0.06,0.08,0.06],s_lux:[1.5,0.04,0.05,0.04],s_chuva:[2.5,0.05,0.08,0.08],s_vento:[3.0,0.1,0.1,0.1],s_solo:[0.0,0.12,0.04,0.04],ctrl_irrig:[1.5,0.2,0.3,0.1],s_sirene:[2.3,0.12,0.12,0.08],
@@ -800,7 +801,7 @@ function symPaths(s){
   return {lines:lines,texts:texts};
 }
 var SUBS={
- ele:[['Tomadas',['tomada_b','tomada_m','tomada_a','tomada_220','forca','carregador_ve']],['Interruptores',['interr','interr2','interr3','dimmer','bl_i1t','bl_i2t']],['Iluminação',['luz_teto','arandela','spot','lum_linear','ventilador']],['Quadro e proteção',['quadro','dps','cxpass']]],
+ ele:[['Tomadas',['tomada_b','tomada_m','tomada_a','tomada_piso','tomada_220','forca','carregador_ve']],['Interruptores',['interr','interr2','interr3','dimmer','bl_i1t','bl_i2t']],['Iluminação',['luz_teto','arandela','spot','lum_linear','ventilador']],['Quadro e proteção',['quadro','dps','cxpass']]],
  hid:[['Água',['af','aq','torneira','chuveiro','registro','hidrometro']],['Esgoto',['esgoto','ralo','sifonada','gordura','inspecao']],['Gás',['gas']]],
  cli:[['Equipamentos',['split','condensadora','cassete','exaustor']],['Distribuição',['grelha','dreno','ponto_ac']]],
  av:[['Caixas de som',['cx_embutida','cx_parede','sub']],['Equipamentos de áudio',['soundbar','receiver','amp_teto','mesa_som','atenuador','trafo_linha','trafo_tronco']],['TV, projetor e fontes de mídia',['tv','projetor','hdmi','streamer','srv_midia']]],
@@ -3118,7 +3119,7 @@ function drawDucts(){
   });
 }
 /* ---------- elétrica: circuitos e quadro de cargas ---------- */
-var ELV={amp_teto:{t:'tug',va:40},projetor:{t:'tug',va:350},streamer:{t:'tug',va:20},srv_midia:{t:'tug',va:60},soundbar:{t:'tug',va:150},tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},
+var ELV={amp_teto:{t:'tug',va:40},projetor:{t:'tug',va:350},streamer:{t:'tug',va:20},srv_midia:{t:'tug',va:60},soundbar:{t:'tug',va:150},tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_piso:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},
   interr:{t:'cmd'},interr2:{t:'cmd'},interr3:{t:'cmd'},dimmer:{t:'cmd'},luz_teto:{t:'ilu',va:100},arandela:{t:'ilu',va:60},spot:{t:'ilu',va:15},
   lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},carregador_ve:{t:'tue',va:7400,v:220,ev:true},ventilador:{t:'tug',va:100},painel:{t:'tug',va:10},ctrl_irrig:{t:'tug',va:40}};
 var CKCOL=['#ff9f5a','#6fd3ff','#9be37c','#e58bff','#ffd75e','#ff7a70','#5fe3c0','#b4a0ff'];
