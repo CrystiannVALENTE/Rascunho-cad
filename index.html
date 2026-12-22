@@ -203,6 +203,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <h4>Desenho</h4>
         <button class="btn" id="mProj">Projetos…</button>
         <button class="btn" id="mLay">Camadas…</button>
+        <button class="btn" id="mSpread" title="Afasta os blocos que estão um em cima do outro e leva junto a ponta do eletroduto ligada a eles">Afastar blocos sobrepostos</button>
         <button class="btn" id="mLeg">Legenda no desenho: ligada</button>
         <button class="btn" id="mModo">Modo: completo (PC)</button>
         <button class="btn" id="mUi">Tamanho dos botões: normal</button>
@@ -2929,6 +2930,18 @@ $('#cutBtn').addEventListener('click',function(){cutOpen=!cutOpen;
   cutUI()});
 
 function applyModo(){['mQuadro','mRede','mAut','mAudio','mMemo'].forEach(function(i){var e=$('#'+i);if(e)e.hidden=SKETCH});$('#mModo').textContent='Modo: '+(SKETCH?'esboço (tablet): sem cálculos':'completo (PC): com cálculos e diagramas');invalidate()}
+$('#mSpread').addEventListener('click',function(){
+  var sy=state.shapes.filter(function(z){return z.type==='sym'&&SYMD[z.key]&&SYMD[z.key].cat!=='mob'&&z.key.indexOf('bl_')!==0&&vis(z)&&!(z.rot%90)},0),moved=0,ids={};
+  function hb(z){var d=SYMD[z.key],sc=z.sc||1,w=d.w*sc,h=d.h*sc,r=((z.rot||0)%180+180)%180===90;return r?{w:h,h:w}:{w:w,h:h}}
+  for(var pass=0;pass<8;pass++){var any=false;
+    for(var i=0;i<sy.length;i++)for(var j=i+1;j<sy.length;j++){var A=sy[i],B=sy[j],a=hb(A),b=hb(B),dx=B.a.x-A.a.x,dy=B.a.y-A.a.y,ox=(a.w+b.w)/2-Math.abs(dx),oy=(a.h+b.h)/2-Math.abs(dy);
+      if(ox>0.02&&oy>0.02){var mx=ox<oy,gap=0.06,nx=B.a.x,ny=B.a.y;if(mx)nx+=(dx>=0?1:-1)*(ox+gap);else ny+=(dy>=0?1:-1)*(oy+gap);
+        state.shapes.forEach(function(d){if(d.type!=='duct')return;var q=fpts(d),ch=false;q=q.map(function(p){if(Math.hypot(p.x-B.a.x,p.y-B.a.y)<0.2){ch=true;return {x:p.x+nx-B.a.x,y:p.y+ny-B.a.y}}return p});if(ch){d.a={x:q[0].x,y:q[0].y};d.rel=q.map(function(p){return {x:p.x-q[0].x,y:p.y-q[0].y}})}});
+        B.a={x:nx,y:ny};ids[B.id]=1;any=true}}
+    if(!any)break}
+  moved=Object.keys(ids).length;if(moved){pushHist();invalidate();save()}
+  toast(moved?moved+' bloco'+(moved>1?'s afastados':' afastado')+'. Use Desfazer se não gostar.':'Nenhum bloco sobreposto.');
+});
 $('#mLeg').textContent='Legenda no desenho: '+(LEGON?'ligada':'desligada');$('#mLeg').addEventListener('click',function(){LEGON=!LEGON;try{localStorage.setItem('rascunho-leg',LEGON?'1':'0')}catch(e){}$('#mLeg').textContent='Legenda no desenho: '+(LEGON?'ligada':'desligada');if(T)buildD3();invalidate()});
 $('#mModo').addEventListener('click',function(){SKETCH=!SKETCH;try{localStorage.setItem('rascunho-modo',SKETCH?'s':'c')}catch(e){}applyModo();toast(SKETCH?'Modo esboço: só desenho e símbolos':'Modo completo: cálculos e diagramas')});
 var uiS=false;try{var u0=localStorage.getItem('rascunho-ui');uiS=u0===null?(window.matchMedia&&matchMedia('(pointer:coarse)').matches):u0==='s'}catch(e){}
