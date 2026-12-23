@@ -1904,7 +1904,8 @@ function build3D(){
   state.shapes.forEach(function(o){
     if(o.type!=='sym'||!vis(o)||!dsegs.length)return;var ks=DUCTSYM(o);if(!ks.length)return;var best=null,bd=0.5;
     dsegs.forEach(function(sg){if(ks.indexOf(sg.sis)<0)return;var dx=sg.b.x-sg.a.x,dy=sg.b.y-sg.a.y,L2=dx*dx+dy*dy,t=L2?Math.max(0,Math.min(1,((o.a.x-sg.a.x)*dx+(o.a.y-sg.a.y)*dy)/L2)):0,px=sg.a.x+t*dx,py=sg.a.y+t*dy,dd2=Math.hypot(o.a.x-px,o.a.y-py);if(dd2<bd){bd=dd2;best={sg:sg,px:px,py:py}}});
-    if(!best)return;var zs=symZ(o),zd=best.sg.z;
+    if(!best)return;var zs=symZ(o),zd=best.sg.z,g3=sym3D(o),zt=g3?g3.z0+g3.h:0;
+    if(g3&&zt>=PD3-0.01&&zd<zt){var zu=zt+0.04;tube({x:best.px,y:zd,z:-best.py},{x:best.px,y:zu,z:-best.py},best.sg.r,best.sg.col);tube({x:best.px,y:zu,z:-best.py},{x:o.a.x,y:zu,z:-o.a.y},best.sg.r,best.sg.col);tube({x:o.a.x,y:zu,z:-o.a.y},{x:o.a.x,y:zt,z:-o.a.y},best.sg.r,best.sg.col);return}
     tube({x:best.px,y:zd,z:-best.py},{x:o.a.x,y:zd,z:-o.a.y},best.sg.r,best.sg.col);tube({x:o.a.x,y:zd,z:-o.a.y},{x:o.a.x,y:zs,z:-o.a.y},best.sg.r,best.sg.col);
   });
   mark('duct');
