@@ -39,10 +39,18 @@ button{cursor:pointer}
 #layEd canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:default}
 #layEd .lpn{width:300px;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:10px}
 @media (max-width:760px){#layEd .lmain{flex-direction:column}#layEd .lpn{width:auto;max-height:42%;border-left:0;border-top:1px solid var(--line)}}
-body.acad.hasmouse #c2{cursor:none}
+body.curon.hasmouse #c2{cursor:none}
 #tabsBar{display:flex;align-items:flex-end;background:var(--panel);border-top:1px solid var(--line);padding:3px 8px 0;height:30px;overflow-x:auto;flex:none}
 #tabsBar button{min-height:26px;min-width:0;padding:0 16px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--panel2);color:var(--muted);font-size:12px;margin-right:2px;white-space:nowrap}
 #tabsBar button.on{background:#212830;color:var(--text);border-color:var(--accent)}
+#ribbon{display:flex;align-items:stretch;gap:2px;padding:3px 8px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+#ribbon .rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:64px;min-height:52px;padding:3px 7px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--text);font-size:11px;white-space:nowrap}
+#ribbon .rb:hover{background:var(--panel2);border-color:var(--line)}
+#ribbon .rb[aria-pressed="true"]{background:var(--panel2);border-color:var(--accent)}
+#ribbon .ric{display:flex;height:28px;align-items:center}
+#ribbon .rsep{width:1px;background:var(--line);margin:4px 6px}
+#ribbon .rlab{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9px;letter-spacing:.08em;color:var(--muted);align-self:center;margin:0 2px}
+#sysMenu{z-index:65}
 </style>
 </head>
 <body>
@@ -219,6 +227,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" id="mLay">Camadas…</button>
         <button class="btn" id="mSpread" title="Afasta os blocos que estão um em cima do outro e leva junto a ponta do eletroduto ligada a eles">Afastar blocos sobrepostos</button>
         <button class="btn" id="mLook" title="Troca entre o visual parecido com o AutoCAD e o visual moderno">Visual: AutoCAD</button>
+        <button class="btn" id="mCur" title="Tipo de cursor do mouse no desenho">Cursor: mira grande</button>
         <button class="btn" id="mLeg">Legenda no desenho: ligada</button>
         <button class="btn" id="mModo">Modo: completo (PC)</button>
         <button class="btn" id="mUi">Tamanho dos botões: normal</button>
@@ -918,7 +927,7 @@ function renderSysMenu(){
       c3.appendChild(b)})}
   m.appendChild(c3);
 }
-document.addEventListener('pointerdown',function(e){var m=$('#sysMenu');if(m.hidden)return;if(m.contains(e.target)||e.target.closest('[data-tool="sym"]')||e.target.closest('[data-tool="mob"]')||e.target.closest('[data-tool="esq"]')||e.target.closest('#symMenuBtn'))return;closeSysMenu()});
+document.addEventListener('pointerdown',function(e){var m=$('#sysMenu');if(m.hidden)return;if(m.contains(e.target)||e.target.closest('[data-tool="sym"]')||e.target.closest('[data-tool="mob"]')||e.target.closest('[data-tool="esq"]')||e.target.closest('#symMenuBtn')||e.target.closest('#ribbon'))return;closeSysMenu();document.querySelectorAll('#ribbon .rb').forEach(function(b){b.setAttribute('aria-pressed','false')})});
 var symBtn=document.querySelector('[data-tool="sym"]');
 symBtn.addEventListener('click',function(){if($('#sysMenu').hidden)setTimeout(openSysMenu,0)});
 symBtn.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'&&$('#sysMenu').hidden){setTool('sym');openSysMenu()}});
@@ -2828,7 +2837,7 @@ function layInit(){if(!state.lay||!Array.isArray(state.lay.pages))state.lay={cur
 function mkIt(t,x,y,w,h,ex){var L=layInit();return Object.assign({id:L.nid++,t:t,x:x,y:y,w:w,h:h},ex||{})}
 function vpFit(v){var b=bounds(),bw=b.x1-b.x0+2,bh=b.y1-b.y0+2;v.N=LSC.filter(function(n){return bw*1000/n<=v.w-2&&bh*1000/n<=v.h-2})[0]||2000;v.cx=(b.x0+b.x1)/2;v.cy=(b.y0+b.y1)/2}
 function layNew(kind,paper,name){
-  var L=layInit(),P=PAPER[paper]||PAPER.A3,pw=P[0],ph=P[1],M=pw>500?12:8,pr=L.prof||{},pg={name:name||('Prancha '+(L.pages.length+1)),paper:paper,frame:true,items:[]},it=pg.items;
+  var L=layInit(),P=PAPER[paper]||PAPER.A3,pw=P[0],ph=P[1],M=pw>500?12:8,pr=L.prof||{},pg={name:name||('Layout '+(L.pages.length+1)),paper:paper,frame:true,items:[]},it=pg.items;
   var cw=Math.round(Math.max(95,Math.min(190,pw*0.24))),ch=Math.round(cw*0.62);
   var car=mkIt('car',pw-M-cw,ph-M-ch,cw,ch,{titulo:kind==='cargas'?'QUADRO DE CARGAS E UNIFILAR':kind==='branco'?'':'PLANTA BAIXA',proj:curProj().name,cli:pr.cli||'',end:pr.end||'',rt:pr.rt||'',crea:pr.crea||'',des:pr.des||'',esc:'',data:'',pr:'',logo:pr.logo||null});
   if(kind==='planta'){
@@ -3041,8 +3050,8 @@ function layBind(){
 /* ----- barra e painel ----- */
 function lbBtn(t,fn,on,title){var b=document.createElement('button');b.className='btn'+(on?' on':'');b.textContent=t;if(title)b.title=title;b.onclick=fn;return b}
 function lbBuild(){
-  var bar=LE.bar,L=layInit();bar.replaceChildren();
-  L.pages.forEach(function(pg,i){bar.appendChild(lbBtn(pg.name||('Prancha '+(i+1)),function(){L.cur=i;LE.sel=null;layFitView();lbBuild();lpBuild();layPaint();save()},i===L.cur))});
+  var bar=LE.bar,L=layInit();bar.replaceChildren();bar.appendChild(lbBtn('Modelo',layClose,false,'Voltar ao desenho (espaço do modelo)'));
+  L.pages.forEach(function(pg,i){bar.appendChild(lbBtn(pg.name||('Layout '+(i+1)),function(){L.cur=i;LE.sel=null;layFitView();lbBuild();lpBuild();layPaint();save()},i===L.cur))});
   bar.appendChild(lbBtn('＋',layNewDlg,false,'Nova prancha'));
   var sp=document.createElement('span');sp.style.flex='1';bar.appendChild(sp);
   var ins=selEl([['','Inserir…'],['vp','Vista da planta'],['leg','Legenda'],['nt','Notas gerais'],['quadro','Quadro de cargas'],['unif','Diagrama unifilar'],['car','Carimbo'],['txt','Texto'],['ret','Retângulo'],['img','Imagem / logo']],'');ins.style.cssText='width:auto;min-height:34px;font-size:13px';
@@ -3153,7 +3162,7 @@ function layKey(e){
 }
 function openLayout(){
   closeMenu();if(LE)return;var L=layInit();
-  if(!L.pages.length){var pref={};try{pref=JSON.parse(localStorage.getItem('rascunho-folha-v1'))||{}}catch(e){}L.pages.push(layNew('planta',PAPER[pref.paper]?pref.paper:'A3','Planta baixa'));L.cur=0}
+  if(!L.pages.length){var pref={};try{pref=JSON.parse(localStorage.getItem('rascunho-folha-v1'))||{}}catch(e){}L.pages.push(layNew('planta',PAPER[pref.paper]?pref.paper:'A3'));L.cur=0}
   layCache={};layImgs={};
   var ov=document.createElement('div');ov.id='layEd';
   ov.innerHTML='<div class="lbar"></div><div class="lmain"><div class="lcv"><canvas></canvas></div><aside class="lpn"></aside></div>';document.body.appendChild(ov);
@@ -3169,24 +3178,28 @@ function layClose(){
 }
 
 /* ---------- aparência AutoCAD: fundo escuro, mira com caixa de seleção, ícone UCS e abas Modelo / Prancha ---------- */
-var LOOK=true,MS=null,C0={bg:C.bg,grid:C.grid,major:C.major,axis:C.axis};
-try{LOOK=localStorage.getItem('rascunho-look')!=='m'}catch(e){}
+var LOOK=true,CUR='g',MS=null,C0={bg:C.bg,grid:C.grid,major:C.major,axis:C.axis};
+try{LOOK=localStorage.getItem('rascunho-look')!=='m';CUR=localStorage.getItem('rascunho-cur')||'g'}catch(e){}
 function applyLook(){
   if(LOOK){C.bg='#212830';C.grid='#29323b';C.major='#323d49';C.axis='#3f5d7c'}else{C.bg=C0.bg;C.grid=C0.grid;C.major=C0.major;C.axis=C0.axis}
-  document.body.classList.toggle('acad',LOOK);var m=$('#mLook');if(m)m.textContent='Visual: '+(LOOK?'AutoCAD (mira e ícone UCS)':'moderno');invalidate();
+  document.body.classList.toggle('acad',LOOK);document.body.classList.toggle('curon',CUR!=='n');var mc=$('#mCur');if(mc)mc.textContent='Cursor: '+({g:'mira grande',p:'mira pequena',n:'comum'})[CUR];var m=$('#mLook');if(m)m.textContent='Visual: '+(LOOK?'AutoCAD (fundo e ícone UCS)':'moderno');invalidate();
 }
 function drawAcad(){
-  if(state.printing||!LOOK)return;
-  var x=44,y=H-92,a;ctx.save();ctx.setLineDash([]);ctx.lineWidth=2;ctx.lineJoin='miter';
-  ctx.strokeStyle='#ec5b52';ctx.fillStyle='#ec5b52';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+36,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x+40,y);ctx.lineTo(x+31,y-4);ctx.lineTo(x+31,y+4);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='#58d26e';ctx.fillStyle='#58d26e';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-36);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y-40);ctx.lineTo(x-4,y-31);ctx.lineTo(x+4,y-31);ctx.closePath();ctx.fill();
-  ctx.font='600 11px "IBM Plex Sans",sans-serif';ctx.textBaseline='middle';ctx.fillStyle='#ec5b52';ctx.textAlign='left';ctx.fillText('X',x+44,y);ctx.fillStyle='#58d26e';ctx.textAlign='center';ctx.fillText('Y',x,y-48);
-  ctx.strokeStyle='#e6ebf2';ctx.lineWidth=1.2;ctx.strokeRect(x-4,y-4,8,8);
-  if(MS&&state.mode==='2d'){ctx.lineWidth=1;ctx.strokeStyle='rgba(236,240,246,.8)';ctx.beginPath();ctx.moveTo(Math.round(MS.x)+.5,0);ctx.lineTo(Math.round(MS.x)+.5,H);ctx.moveTo(0,Math.round(MS.y)+.5);ctx.lineTo(W,Math.round(MS.y)+.5);ctx.stroke();ctx.strokeStyle='#fff';ctx.strokeRect(Math.round(MS.x)-5.5,Math.round(MS.y)-5.5,11,11)}
+  if(state.printing)return;
+  ctx.save();ctx.setLineDash([]);ctx.lineJoin='miter';
+  if(LOOK){var x=44,y=H-92;ctx.lineWidth=2;
+    ctx.strokeStyle='#ec5b52';ctx.fillStyle='#ec5b52';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+36,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x+40,y);ctx.lineTo(x+31,y-4);ctx.lineTo(x+31,y+4);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#58d26e';ctx.fillStyle='#58d26e';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-36);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y-40);ctx.lineTo(x-4,y-31);ctx.lineTo(x+4,y-31);ctx.closePath();ctx.fill();
+    ctx.font='600 11px "IBM Plex Sans",sans-serif';ctx.textBaseline='middle';ctx.fillStyle='#ec5b52';ctx.textAlign='left';ctx.fillText('X',x+44,y);ctx.fillStyle='#58d26e';ctx.textAlign='center';ctx.fillText('Y',x,y-48);
+    ctx.strokeStyle='#e6ebf2';ctx.lineWidth=1.2;ctx.strokeRect(x-4,y-4,8,8)}
+  if(CUR!=='n'&&MS&&state.mode==='2d'){var mx=Math.round(MS.x),my=Math.round(MS.y),arm=CUR==='p'?18:null;ctx.lineWidth=1;ctx.strokeStyle='rgba(236,240,246,.85)';ctx.beginPath();
+    if(arm){ctx.moveTo(mx-arm+.5,my+.5);ctx.lineTo(mx+arm+.5,my+.5);ctx.moveTo(mx+.5,my-arm+.5);ctx.lineTo(mx+.5,my+arm+.5)}
+    else{ctx.moveTo(mx+.5,0);ctx.lineTo(mx+.5,H);ctx.moveTo(0,my+.5);ctx.lineTo(W,my+.5)}
+    ctx.stroke();ctx.strokeStyle='#fff';ctx.strokeRect(mx-5.5,my-5.5,11,11)}
   ctx.restore();
 }
-c2.addEventListener('pointermove',function(e){if(e.pointerType==='touch'){if(MS){MS=null;document.body.classList.remove('hasmouse')}return}var r=c2.getBoundingClientRect();MS={x:e.clientX-r.left,y:e.clientY-r.top};document.body.classList.add('hasmouse');if(LOOK&&state.mode==='2d')invalidate()});
-c2.addEventListener('pointerleave',function(){MS=null;if(LOOK)invalidate()});
+c2.addEventListener('pointermove',function(e){if(e.pointerType==='touch'){if(MS){MS=null;document.body.classList.remove('hasmouse')}return}var r=c2.getBoundingClientRect();MS={x:e.clientX-r.left,y:e.clientY-r.top};document.body.classList.add('hasmouse');if(CUR!=='n'&&state.mode==='2d')invalidate()});
+c2.addEventListener('pointerleave',function(){MS=null;if(CUR!=='n')invalidate()});
 var tabsB=document.createElement('div');tabsB.id='tabsBar';tabsB.className='only2d';$('#status').parentNode.insertBefore(tabsB,$('#status'));
 function tabsUpd(){
   tabsB.replaceChildren();var L=state.lay;
@@ -3198,8 +3211,38 @@ function tabsUpd(){
 var _ls0=loadStored;loadStored=function(){var r=_ls0.apply(this,arguments);tabsUpd();return r};
 var _lc0=layClose;layClose=function(){_lc0();tabsUpd()};
 $('#mLook').addEventListener('click',function(){LOOK=!LOOK;try{localStorage.setItem('rascunho-look',LOOK?'a':'m')}catch(e){}applyLook()});
+$('#mCur').addEventListener('click',function(){CUR=CUR==='g'?'p':CUR==='p'?'n':'g';try{localStorage.setItem('rascunho-cur',CUR)}catch(e){}applyLook()});
 applyLook();tabsUpd();
 
+/* ---------- faixa superior com os sistemas a um clique ---------- */
+var RIB=[['ele','Elétrica','tomada_m'],['hid','Hidráulica','af'],['cli','Climatização','split'],['av','Som e imagem','cx_embutida'],['red','Rede e CFTV','dados'],['aut','Automação','ai1'],['seg','Segurança','cam_dome'],['duct','Eletrodutos',null,'M4 18h6V8h10'],['mob','Mobiliário',null,'M4 14h16v4H4zM6 14V9h12v5'],['esq','Esquadrias',null,'M5 21V3h10v18M15 3l4 2v14l-4 2']];
+var ribB=document.createElement('div');ribB.id='ribbon';ribB.className='only2d';$('#stage').parentNode.parentNode.insertBefore(ribB,$('#stage').parentNode);
+function ribOpen(c,btn){
+  var m=$('#sysMenu');
+  if(c==='mob'){setTool('mob');sysSt.c='mob'}else if(c==='esq'){setTool('sym');state.symMode='esq';sysSt.c='esq'}else{setTool('sym');state.symMode='sym';sysSt.c=c;if(c!=='duct')state.symCat=c}
+  sysSt.s=0;m.hidden=false;renderSysMenu();var r=btn.getBoundingClientRect();m.style.left=Math.max(6,Math.min(r.left,innerWidth-m.offsetWidth-6))+'px';m.style.top=(r.bottom+4)+'px';
+  document.querySelectorAll('#ribbon .rb').forEach(function(b){b.setAttribute('aria-pressed',String(b===btn))});
+}
+function ribBuild(){
+  var dp=window.devicePixelRatio||1;ribB.replaceChildren();
+  function lab(t){var d=document.createElement('span');d.className='rlab';d.textContent=t;ribB.appendChild(d)}
+  function sep(){var d=document.createElement('span');d.className='rsep';ribB.appendChild(d)}
+  function btn(t,fn,ti){var b=document.createElement('button');b.className='rb';if(ti)b.title=ti;var ic=document.createElement('span');ic.className='ric';b.appendChild(ic);var l=document.createElement('span');l.textContent=t;b.appendChild(l);b.onclick=fn;ribB.appendChild(b);return ic}
+  lab('SISTEMAS');
+  RIB.forEach(function(r){
+    var b0,ic=btn(r[1],function(){var m=$('#sysMenu');if(!m.hidden&&sysSt.c===r[0]&&this.getAttribute('aria-pressed')==='true'){closeSysMenu();this.setAttribute('aria-pressed','false')}else ribOpen(r[0],this)},'Clique para ver os itens de '+r[1].toLowerCase());
+    var b=ic.parentNode;b.onpointerenter=function(e){if(e.pointerType==='mouse'&&!$('#sysMenu').hidden&&sysSt.c!==r[0])ribOpen(r[0],b)};
+    if(r[2]&&SYMD[r[2]]){var d=SYMD[r[2]],cv=document.createElement('canvas');cv.width=28*dp;cv.height=28*dp;cv.style.cssText='width:28px;height:28px';ic.appendChild(cv);var x=cv.getContext('2d');x.scale(dp,dp);drawSymOps(x,d,14,14,22/Math.max(d.w,d.h),0,SYMC[d.cat],1.5)}
+    else ic.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+r[3]+'"/></svg>';
+  });
+  sep();lab('PROJETO');
+  function sv(p){return '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+p+'"/></svg>'}
+  btn('Quadro de cargas',function(){openQuadro()},'Quadro de cargas e dimensionamento').innerHTML=sv('M4 5h16v14H4zM4 10h16M9 5v14M14 5v14');
+  btn('Layout',function(){openLayout()},'Pranchas para imprimir (layout)').innerHTML=sv('M5 3h14v18H5zM8 7h8v6H8zM8 16h8');
+  btn('Camadas',function(){openLayers()},'Mostrar ou esconder camadas').innerHTML=sv('M12 3l9 5-9 5-9-5zM3 13l9 5 9-5');
+  btn('Contar',function(){$('#cnt').click()},'Contar símbolos, vãos e áreas').innerHTML=sv('M6 20V10M12 20V4M18 20v-7');
+}
+ribBuild();
 /* ---------- ligações da interface (novos recursos) ---------- */
 $('#projBtn').addEventListener('click',showProjects);
 $('#dlgX').addEventListener('click',function(e){if(e.target===this)closeModal()});
