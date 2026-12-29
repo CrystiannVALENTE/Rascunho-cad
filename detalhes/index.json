@@ -1,0 +1,34 @@
+[
+ {
+  "id": "D01",
+  "file": "detalhes/D01.jpg",
+  "nome": "D01 – Alturas padrão de pontos",
+  "cat": "Pontos e caixas",
+  "w": 2000,
+  "h": 1125
+ },
+ {
+  "id": "D02",
+  "file": "detalhes/D02.jpg",
+  "nome": "D02 – Caixa 4x2 embutida",
+  "cat": "Pontos e caixas",
+  "w": 2000,
+  "h": 1125
+ },
+ {
+  "id": "D07",
+  "file": "detalhes/D07.jpg",
+  "nome": "D07 – Quadro de distribuição embutido",
+  "cat": "Quadro e cargas",
+  "w": 2000,
+  "h": 1125
+ },
+ {
+  "id": "D08",
+  "file": "detalhes/D08.jpg",
+  "nome": "D08 – Ponto de chuveiro elétrico",
+  "cat": "Quadro e cargas",
+  "w": 2000,
+  "h": 1125
+ }
+]
