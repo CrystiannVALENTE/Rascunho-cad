@@ -224,6 +224,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
       <div class="menu" id="menu" hidden>
         <h4>Desenho</h4>
         <button class="btn" id="mProj">Projetos…</button>
+        <button class="btn" id="mVer" title="Versões anteriores e backup em arquivo">Versões salvas e backup…</button>
         <button class="btn" id="mLay">Camadas…</button>
         <button class="btn" id="mSpread" title="Afasta os blocos que estão um em cima do outro e leva junto a ponta do eletroduto ligada a eles">Afastar blocos sobrepostos</button>
         <button class="btn" id="mLook" title="Troca entre o visual parecido com o AutoCAD e o visual moderno">Visual: AutoCAD</button>
@@ -1197,7 +1198,9 @@ function undo(){if(hi>0){hi--;loadSnap(hist[hi])}}
 function redo(){if(hi<hist.length-1){hi++;loadSnap(hist[hi])}}
 function updUndo(){$('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1}
 var saveT=0;
-function writeSave(){try{localStorage.setItem(dataKey(),JSON.stringify({shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,cuts:state.cuts,elet:state.elet,notas:state.notas,lay:state.lay,bg:state.bg}));curProj().t=Date.now();saveProjIndex()}catch(e){}}
+function writeSave(){var js;try{js=JSON.stringify({shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,cuts:state.cuts,elet:state.elet,notas:state.notas,lay:state.lay,bg:state.bg})}catch(e){return}
+  var tt=Date.now();try{localStorage.setItem(dataKey(),js);curProj().t=tt;saveProjIndex()}catch(e){bkWarn()}
+  bkPut(dataKey(),js,tt,false)}
 function flushSave(){clearTimeout(saveT);writeSave()}
 function save(){clearTimeout(saveT);saveT=setTimeout(writeSave,300)}
 function sample(){
@@ -2621,10 +2624,76 @@ function renderBgPanel(p){
   btn('Concluir',function(){setTool('select')});
 }
 
+/* ---------- armazenamento reforçado: espelho no IndexedDB, versões e backup ---------- */
+var BKDB=null,BKREADY=false,BKLV={},BKMAX=20,BKWARNED=false;
+function bkOpen(cb){if(BKDB)return cb(BKDB);if(!window.indexedDB)return cb(null);
+  try{var rq=indexedDB.open('rascunho-bk',1);
+    rq.onupgradeneeded=function(){var d=rq.result;if(!d.objectStoreNames.contains('cur'))d.createObjectStore('cur');if(!d.objectStoreNames.contains('ver')){var v=d.createObjectStore('ver',{keyPath:'id',autoIncrement:true});v.createIndex('k','key')}};
+    rq.onsuccess=function(){BKDB=rq.result;cb(BKDB)};rq.onerror=function(){cb(null)};rq.onblocked=function(){cb(null)}}catch(e){cb(null)}}
+function bkWarn(){if(BKWARNED)return;BKWARNED=true;toast('O navegador está sem espaço. O projeto continua salvo no armazenamento reforçado; baixe um backup em Arquivo > Versões salvas.')}
+function bkPut(key,js,tt,force){if(!BKREADY)return;
+  bkOpen(function(d){if(!d)return;try{var bg=null;try{bg=localStorage.getItem(key+'-bg')}catch(e){}
+    var tx=d.transaction(['cur','ver'],'readwrite');tx.objectStore('cur').put({raw:js,t:tt,bg:bg},key);
+    var now=Date.now();if(force||!BKLV[key]||now-BKLV[key]>=600000){BKLV[key]=now;var vs=tx.objectStore('ver');vs.add({key:key,t:now,raw:js,name:(curProj()&&curProj().name)||''});
+      var kq=vs.index('k').getAllKeys(key);kq.onsuccess=function(){var ks=kq.result||[];if(ks.length>BKMAX)ks.slice(0,ks.length-BKMAX).forEach(function(k){vs.delete(k)})}}}catch(e){}})}
+function bkPutIdx(ij){if(!BKREADY)return;bkOpen(function(d){if(!d)return;try{d.transaction('cur','readwrite').objectStore('cur').put({raw:ij,t:Date.now()},'__idx')}catch(e){}})}
+function bkDel(key){bkOpen(function(d){if(!d)return;try{d.transaction('cur','readwrite').objectStore('cur').delete(key)}catch(e){}})}
+function reloadCurrent(){resetDoc();loadStored();loadBgImg();hist=[snapshot()];hi=0;updUndo();updDims();$('#defH').value=fmtNum(state.defH);$('#defT').value=fmtNum(state.defT);renderPanel();refreshEntry();updProjName();schedRooms();if(state.mode==='3d')build3D();invalidate()}
+function bkLsEmpty(){try{return !localStorage.getItem(PIDX)&&!localStorage.getItem(KEY)}catch(e){return false}}
+function bkStart(wasEmpty){
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  bkOpen(function(d){if(!d){BKREADY=false;return}
+    var tx=d.transaction('cur'),st=tx.objectStore('cur'),keys=null,vals=null;
+    st.getAllKeys().onsuccess=function(e){keys=e.target.result};
+    st.getAll().onsuccess=function(e){vals=e.target.result};
+    tx.oncomplete=function(){var M={};(keys||[]).forEach(function(k,i){M[k]=vals[i]});var done=false;
+      try{
+        if(wasEmpty&&M.__idx){var ix=JSON.parse(M.__idx.raw);if(ix&&Array.isArray(ix.list)){
+          localStorage.setItem(PIDX,M.__idx.raw);ix.list.forEach(function(q){var r=M[q.key];if(r&&r.raw){localStorage.setItem(q.key,r.raw);if(r.bg)localStorage.setItem(q.key+'-bg',r.bg)}});
+          sessionStorage.setItem('bk-rec','1');done=true;toast('Projetos recuperados do armazenamento reforçado.');setTimeout(function(){location.reload()},900)}}
+        else if(!wasEmpty&&!sessionStorage.getItem('bk-rec')){var cp=curProj(),r2=M[cp.key];
+          if(r2&&r2.raw&&r2.t>(cp.t||0)+1000){localStorage.setItem(cp.key,r2.raw);if(r2.bg)localStorage.setItem(cp.key+'-bg',r2.bg);sessionStorage.setItem('bk-rec','1');done=true;toast('Versão mais recente recuperada do armazenamento reforçado.');setTimeout(function(){location.reload()},900)}}
+      }catch(e){}
+      if(done)return;try{sessionStorage.removeItem('bk-rec')}catch(e){}
+      BKREADY=true;writeSave();saveProjIndex();proj.list.forEach(function(q){if(q.key===dataKey())return;try{var rr=localStorage.getItem(q.key);if(rr)bkPut(q.key,rr,q.t||Date.now(),false)}catch(e){}});
+      try{var ld=+localStorage.getItem('rascunho-lastfile')||0,dy=new Date().toDateString();if(state.shapes.length>30&&Date.now()-ld>14*864e5&&localStorage.getItem('rascunho-bkrem')!==dy){localStorage.setItem('rascunho-bkrem',dy);toast('Dica: faça um backup em arquivo (Arquivo > Versões salvas e backup).')}}catch(e){}
+    }})}
+function showVersions(){
+  modal('Versões salvas e backup',function(b){
+    var p=document.createElement('p');p.style.cssText='font-size:13px;opacity:.85;margin:0 0 8px';p.textContent='O app guarda uma cópia reforçada deste projeto no aparelho e uma versão a cada 10 minutos de edição (as últimas '+BKMAX+'). Para o máximo de segurança, baixe também um backup em arquivo e guarde fora do aparelho.';b.appendChild(p);
+    var st=document.createElement('p');st.style.cssText='font-size:12px;opacity:.7;margin:0 0 8px';b.appendChild(st);
+    try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){st.textContent='Espaço usado pelo app: '+(e.usage/1048576).toFixed(1).replace('.',',')+' MB de '+(e.quota/1048576).toFixed(0)+' MB disponíveis.'})}catch(e){}
+    var ls=document.createElement('div');ls.style.cssText='display:flex;flex-direction:column;gap:6px;margin:6px 0';b.appendChild(ls);
+    var armed=null;
+    function lista(){ls.replaceChildren();bkOpen(function(d){if(!d){ls.textContent='Armazenamento reforçado indisponível neste navegador.';return}
+      var q=d.transaction('ver').objectStore('ver').index('k').getAll(dataKey());q.onsuccess=function(){var arr=(q.result||[]).sort(function(x,y){return y.t-x.t});
+        if(!arr.length){ls.textContent='Ainda não há versões deste projeto. Elas aparecem conforme você edita.';return}
+        arr.forEach(function(v){var r=document.createElement('div');r.className='prj';var nm=document.createElement('div');nm.className='btn nm';nm.style.cursor='default';
+          nm.innerHTML='<span>'+new Date(v.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span><small>'+(v.raw.length/1048576).toFixed(2).replace('.',',')+' MB · '+((JSON.parse(v.raw).shapes||[]).length)+' itens</small>';r.appendChild(nm);
+          var z=document.createElement('button');z.className='btn mini'+(armed===v.id?' danger':'');z.textContent=armed===v.id?'Restaurar?':'Restaurar';z.onclick=function(){
+            if(armed!==v.id){armed=v.id;lista();return}
+            flushSave();bkPut(dataKey(),localStorage.getItem(dataKey())||v.raw,Date.now(),true);
+            try{localStorage.setItem(dataKey(),v.raw);if(v.bg)localStorage.setItem(dataKey()+'-bg',v.bg)}catch(e){toast('Sem espaço para restaurar.');return}
+            clearTimeout(saveT);reloadCurrent();closeModal();toast('Versão de '+new Date(v.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' restaurada. A versão anterior ficou guardada na lista.')};
+          r.appendChild(z);ls.appendChild(r)})}})}
+    lista();
+    function bt(t,f,c){var z=document.createElement('button');z.className='btn'+(c?' '+c:'');z.style.cssText='width:100%;margin-top:6px';z.textContent=t;z.onclick=f;b.appendChild(z);return z}
+    bt('Baixar backup de todos os projetos (arquivo)',function(){flushSave();var o={tipo:'rascunho-backup',v:1,t:Date.now(),idx:proj,dados:{}};
+      proj.list.forEach(function(q){var r=null,g=null;try{r=localStorage.getItem(q.key);g=localStorage.getItem(q.key+'-bg')}catch(e){}if(r)o.dados[q.key]={raw:r,bg:g}});
+      var d=new Date(),pad=function(n){return String(n).padStart(2,'0')};saveFile('backup-rascunho-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.json',JSON.stringify(o));
+      try{localStorage.setItem('rascunho-lastfile',String(Date.now()))}catch(e){}toast('Backup baixado. Guarde o arquivo fora do aparelho (Drive, e-mail).')});
+    var fi=document.createElement('input');fi.type='file';fi.accept='.json,application/json';fi.hidden=true;b.appendChild(fi);
+    var rs=bt('Restaurar backup completo (arquivo)…',function(){fi.click()});
+    fi.onchange=function(){var f=fi.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||o.tipo!=='rascunho-backup'||!o.idx||!o.dados)throw 0;
+      if(!confirm('Isto substitui TODOS os projetos deste aparelho pelos do arquivo ('+o.idx.list.length+' projetos). Continuar?'))return;
+      flushSave();Object.keys(o.dados).forEach(function(k){localStorage.setItem(k,o.dados[k].raw);if(o.dados[k].bg)localStorage.setItem(k+'-bg',o.dados[k].bg)});localStorage.setItem(PIDX,JSON.stringify(o.idx));
+      sessionStorage.setItem('bk-rec','1');toast('Backup restaurado. Recarregando…');setTimeout(function(){location.reload()},700)}catch(e){toast('Arquivo inválido: use um backup gerado por aqui.')}};rd.readAsText(f)};
+  },[{t:'Fechar'}]);
+}
 /* ---------- projetos ---------- */
 var PIDX='rascunho-2d3d-projects-v1',proj={cur:'p1',list:[{id:'p1',name:'Desenho 1',key:KEY,t:0}]};
 function loadProjIndex(){try{var o=JSON.parse(localStorage.getItem(PIDX));if(o&&Array.isArray(o.list)&&o.list.length&&o.list.some(function(q){return q.id===o.cur}))proj=o}catch(e){}}
-function saveProjIndex(){try{localStorage.setItem(PIDX,JSON.stringify(proj))}catch(e){}}
+function saveProjIndex(){try{var ij=JSON.stringify(proj);localStorage.setItem(PIDX,ij);bkPutIdx(ij)}catch(e){}}
 function curProj(){return proj.list.filter(function(q){return q.id===proj.cur})[0]||proj.list[0]}
 function dataKey(){return curProj().key}
 function updProjName(){$('#projBtn').textContent=curProj().name}
@@ -2634,7 +2703,7 @@ function openProject(id){
   var had=loadStored();loadBgImg();
   hist=[snapshot()];hi=0;updUndo();updDims();$('#defH').value=fmtNum(state.defH);$('#defT').value=fmtNum(state.defT);
   renderPanel();refreshEntry();updProjName();
-  if(!had){fit2D();writeSave()}
+  if(!had){fit2D();writeSave()}else if(BKREADY){try{var rr0=localStorage.getItem(dataKey());if(rr0)bkPut(dataKey(),rr0,curProj().t||Date.now(),false)}catch(e){}}
   schedRooms();if(state.mode==='3d')build3D();invalidate();
 }
 function newId(){return 'p'+Date.now().toString(36)+Math.floor(Math.random()*1e3).toString(36)}
@@ -2673,13 +2742,13 @@ function dupProject(q){
   if(q.id===proj.cur)flushSave();
   try{
     var id=newId(),key='rascunho-2d3d-p-'+id,raw=localStorage.getItem(q.key),bg=localStorage.getItem(q.key+'-bg');
-    if(raw)localStorage.setItem(key,raw);if(bg)localStorage.setItem(key+'-bg',bg);
+    if(raw){localStorage.setItem(key,raw);bkPut(key,raw,Date.now(),true)}if(bg)localStorage.setItem(key+'-bg',bg);
     proj.list.push({id:id,name:(q.name+' (cópia)').slice(0,60),key:key,t:Date.now()});saveProjIndex();
   }catch(e){toast('Não foi possível duplicar (sem espaço).')}
 }
 function delProject(q){
   if(proj.list.length<2)return;
-  try{localStorage.removeItem(q.key);localStorage.removeItem(q.key+'-bg')}catch(e){}
+  try{localStorage.removeItem(q.key);localStorage.removeItem(q.key+'-bg')}catch(e){}bkDel(q.key);
   var wasCur=q.id===proj.cur;proj.list=proj.list.filter(function(z){return z!==q});
   if(wasCur){proj.cur=proj.list[0].id;saveProjIndex();resetDoc();loadStored();loadBgImg();hist=[snapshot()];hi=0;updUndo();renderPanel();updProjName();schedRooms();invalidate()}
   else saveProjIndex();
@@ -3304,6 +3373,7 @@ function processar(){
 $('#projBtn').addEventListener('click',showProjects);
 $('#dlgX').addEventListener('click',function(e){if(e.target===this)closeModal()});
 $('#mProj').addEventListener('click',function(){closeMenu();showProjects()});
+$('#mVer').addEventListener('click',function(){closeMenu();showVersions()});
 $('#mLay').addEventListener('click',function(){closeMenu();openLayers()});
 $('#tLayers').addEventListener('click',openLayers);
 tog('#tAdd','addSel');
@@ -4805,6 +4875,7 @@ $('#mAudio').addEventListener('click',openAudio);
 $('#mAut').addEventListener('click',openAut);
 $('#mRede').addEventListener('click',openRede);
 /* ---------- início ---------- */
+var BK_LS0=bkLsEmpty();
 loadProjIndex();
 var had=loadStored();loadBgImg();updProjName();
 if(!had){sample()}
@@ -4815,6 +4886,7 @@ if(window.ResizeObserver)new ResizeObserver(resize).observe($('#stage'));window.
 window.addEventListener('error',function(e){try{toast('Erro no app: '+(e.message||'desconhecido')+'. Recarregue a página.')}catch(x){}});
 updDims();resize();setTool('wall');schedRooms();
 if(!had){fit2D();toast('Exemplo carregado. Use Arquivo > Projetos > Novo projeto para começar do zero.')}
+bkStart(BK_LS0);
 })();
 </script>
 </body>
