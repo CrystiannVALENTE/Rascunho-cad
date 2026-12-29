@@ -263,6 +263,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <div class="sbar"><span id="flInfo">Toque dentro de uma sala fechada</span><span class="spacer"></span>
           <select class="fld" id="dSis" hidden style="width:auto" aria-label="Sistema"><option value="ele">Elétrica</option><option value="som">Sonorização</option><option value="rede">Rede e CFTV</option><option value="aut">Automação</option></select>
           <select class="fld" id="dTp" hidden style="width:auto" aria-label="Tipo do eletroduto"><option value="cor">Corrugado (flexível)</option><option value="rig">Rígido PVC</option></select>
+          <select class="fld" id="dRad" hidden style="width:auto" aria-label="Curvas do eletroduto"><option value="0">Curvas: retas</option><option value="0.1">Curvas R 0,10 m</option><option value="0.2">Curvas R 0,20 m</option><option value="0.3">Curvas R 0,30 m</option></select>
           <select class="fld" id="dIns" hidden style="width:auto" aria-label="Instalação"><option value="pe">Embutido na parede</option><option value="pa">Aparente na parede</option><option value="so">Embutido no solo/piso</option><option value="ae">Aéreo (teto/forro)</option></select>
           <button class="btn" id="flMode" aria-pressed="true">Automático</button>
           <button class="btn" id="flUndo">Desfazer ponto</button>
@@ -1150,6 +1151,9 @@ function target(wx,wy){
   if(d&&state.ortho&&(d.type==='line'||d.type==='wall'||d.type==='dim')){
     if(Math.abs(p.x-d.a.x)>=Math.abs(p.y-d.a.y))p.y=d.a.y;else p.x=d.a.x;
   }
+  else if(state.ortho&&state.fl&&state.fl.pts.length&&(state.tool==='duct'||state.tool==='floor')){var lp=state.fl.pts[state.fl.pts.length-1];
+    if(Math.abs(p.x-lp.x)>=Math.abs(p.y-lp.y))p.y=lp.y;else p.x=lp.x;
+  }
   state.snapInfo={x:p.x,y:p.y,kind:sp.kind};
   return p;
 }
@@ -1479,6 +1483,7 @@ function renderPanel(){
     p.appendChild(row(ductManual(s)?'Diâmetro (mm) — manual':'Diâmetro (mm) — automático',numField(function(){return ductDia(s)},function(v){if(v>0){s.dia=v;s.diaSet=true}})));
     var tsel=selEl([['cor','Corrugado (flexível)'],['rig','Rígido PVC']],dTp(s));tsel.onchange=function(){s.tp=tsel.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Tipo',tsel));
     var isel=selEl([['pe','Embutido na parede'],['pa','Aparente na parede'],['so','Embutido no solo/piso'],['ae','Aéreo (teto/forro)']],dIns(s));isel.onchange=function(){s.ins=isel.value;s.tp=insTp(s.ins);pushHist();syncPanel();invalidate()};p.appendChild(row('Instalação',isel));
+    p.appendChild(row('Raio das curvas (m; 0 = retas)',numField(function(){return s.rad||0},function(v){s.rad=v>0?Math.min(1,v):undefined})));
     p.appendChild(row('3D: altura do eletroduto (m)',numField(function(){return ductZ(s)},function(v){s.zd=v})));
     var ln=document.createElement('div');ln.className='row';ln.innerHTML='<label>Comprimento em planta: '+ductLen(s).toFixed(2).replace('.',',')+' m</label>';ln.firstChild.style.fontSize='12px';p.appendChild(ln);
     var sg=ductSuggest(s);if(sg){var sn=document.createElement('div');sn.className='row';sn.innerHTML='<label>Fiação: '+sg.txt+'</label>';sn.firstChild.style.fontSize='12px';p.appendChild(sn);
@@ -1633,7 +1638,7 @@ function renderPanel(){
 }
 
 /* ---------- ferramentas e interface ---------- */
-var HINTS={fio:'Fiação: toque no eletroduto para colocar o número do trecho. Arraste o número para organizar. Toque nele para apagar.',hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Com ele escolhido, arraste uma bolinha das pontas para esticar ou encolher. Setas do painel: ajuste fino.',
+var HINTS={duct:'Eletroduto: toque os pontos do traçado. Com Orto ligado fica reto (90°). Toque duas vezes no último ponto para concluir. Curvas: escolha o raio na barra de baixo.',fio:'Fiação: toque no eletroduto para colocar o número do trecho. Arraste o número para organizar. Toque nele para apagar.',hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Com ele escolhido, arraste uma bolinha das pontas para esticar ou encolher. Setas do painel: ajuste fino.',
   wall:'Parede: arraste ou toque dois pontos. Digite a medida e confirme.',line:'Linha de marcação, só 2D. Serve para indicar mesas e equipamentos.',
   rect:'Retângulo de marcação, só 2D. Arraste a diagonal ou digite 2 x 1.',cut:'Corte: marque Longitudinal A / Transversal B e arraste a linha vermelha. No 3D o desenho aparece cortado.',floor:'Piso: toque dentro de uma sala fechada para criar o piso dela, ou marque os cantos (Alt força manual).',room:'Sala com paredes: arraste a diagonal ou digite 4 x 3.',
   circle:'Toque o centro e depois um ponto do raio.',sym:'Escolha o item em Sistemas e toque no desenho para colocar. Gire antes com o botão Girar.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',slide:'Toque em cima de uma parede para colocar uma porta de correr.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
@@ -3447,7 +3452,7 @@ function drawFloorDraft(){
   f.pts.forEach(function(z){var c=toS(z.x,z.y);ctx.beginPath();ctx.arc(c[0],c[1],4,0,7);ctx.fill()});ctx.restore();
 }
 function flBarUpd(){
-  var b=$('#flBar');if(!b)return;var on=(state.tool==='floor'||state.tool==='duct')&&state.mode==='2d';b.hidden=!on;if(!on)return;var dc=state.tool==='duct';$('#flMode').hidden=dc;$('#dTp').hidden=!dc;$('#dSis').hidden=!dc;$('#dSis').value=DDEF.sis;$('#dIns').hidden=!dc;$('#dTp').value=DDEF.tp;$('#dIns').value=DDEF.ins;
+  var b=$('#flBar');if(!b)return;var on=(state.tool==='floor'||state.tool==='duct')&&state.mode==='2d';b.hidden=!on;if(!on)return;var dc=state.tool==='duct';$('#flMode').hidden=dc;$('#dTp').hidden=!dc;$('#dSis').hidden=!dc;$('#dSis').value=DDEF.sis;$('#dIns').hidden=!dc;$('#dRad').hidden=!dc;$('#dRad').value=String(DDEF.rad||0);$('#dTp').value=DDEF.tp;$('#dIns').value=DDEF.ins;
   var f=state.fl,n=f?f.pts.length:0;
   $('#flMode').setAttribute('aria-pressed',String(state.floorAuto));$('#flMode').textContent=state.floorAuto?'Automático':'Manual';
   $('#flInfo').textContent=n?('Piso: '+n+' ponto'+(n>1?'s':'')+(n>=3?'. Toque no primeiro ponto ou em Concluir':'')):(state.floorAuto?'Toque dentro de uma sala fechada (ou marque pontos fora das salas)':'Toque os cantos do piso');
@@ -3544,6 +3549,7 @@ function roomPolyAt(w){
 $('#dIns').addEventListener('change',function(){DDEF.ins=this.value;DDEF.tp=insTp(this.value);flBarUpd()});
 $('#dSis').addEventListener('change',function(){DDEF.sis=this.value});
 $('#dTp').addEventListener('change',function(){DDEF.tp=this.value});
+$('#dRad').addEventListener('change',function(){DDEF.rad=parseFloat(this.value)||0});
 $('#flMode').addEventListener('click',function(){state.floorAuto=!state.floorAuto;flBarUpd()});
 $('#flUndo').addEventListener('click',function(){var f=state.fl;if(f&&f.pts.length){f.pts.pop();flBarUpd();invalidate()}});
 $('#flDone').addEventListener('click',floorFinish);
@@ -3767,7 +3773,7 @@ function buildTopo(){
 var COD={1.5:3.0,2.5:3.7,4:4.3,6:4.9,10:6.4,16:8.0,25:10,35:11.5};
 var EDR=[[20,16],[25,21],[32,27],[40,35],[50,44],[60,53],[75,66],[85,75],[110,100]],EDC=[[20,16],[25,21],[32,27],[40,35],[50,44]];
 var SKETCH=false;try{var m0=localStorage.getItem('rascunho-modo');SKETCH=m0===null?(window.matchMedia&&matchMedia('(pointer:coarse)').matches):m0==='s'}catch(e){}
-var DDEF={tp:'cor',ins:'pe',sis:'ele'},SISN={ele:'Elétrica',som:'Sonorização',rede:'Rede e CFTV',aut:'Automação'},SISC={ele:'#c8a060',som:'#ff8a3d',rede:'#7dd3fc',aut:'#fde047'};
+var DDEF={tp:'cor',ins:'pe',sis:'ele',rad:0},SISN={ele:'Elétrica',som:'Sonorização',rede:'Rede e CFTV',aut:'Automação'},SISC={ele:'#c8a060',som:'#ff8a3d',rede:'#7dd3fc',aut:'#fde047'};
 function dSis(d){return d.sis||'ele'}
 var DDEFX=0,INSN={pe:'embutido na parede',pa:'aparente na parede',so:'subterrâneo (embutido no solo/piso)',ae:'aéreo (teto/forro)'},TPN={cor:'Corrugado',rig:'Rígido PVC'};
 function insTp(i){return (i==='pa'||i==='ae')?'rig':'cor'}
@@ -3877,14 +3883,17 @@ function addDuct(q){
   var a=q[0],ck;
   var near=function(pt){var best=null,bd=0.35;state.shapes.forEach(function(z){if(z.type==='sym'&&z.ckt&&ELV[z.key]){var d=Math.hypot(z.a.x-pt.x,z.a.y-pt.y);if(d<bd){bd=d;best=z.ckt}}});return best};
   ck=near(q[q.length-1])||near(q[0]);
-  state.shapes.push({id:state.nextId++,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),ckt:DDEF.sis==='ele'?(ck||undefined):undefined,sis:DDEF.sis,tp:DDEF.tp,ins:DDEF.ins,h:0,t:0});
+  state.shapes.push({id:state.nextId++,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),ckt:DDEF.sis==='ele'?(ck||undefined):undefined,sis:DDEF.sis,tp:DDEF.tp,ins:DDEF.ins,rad:DDEF.rad>0?DDEF.rad:undefined,h:0,t:0});
   pushHist();invalidate();
 }
 function drawDucts(){
   state.shapes.forEach(function(d){
     if(d.type!=='duct'||!vis(d))return;var q=fpts(d),sel=isSel(d.id),col=sel?C.accent:(dSis(d)!=='ele'?SISC[dSis(d)]:d.ckt?cktColor(d.ckt):'#c8a060');
     ctx.save();ctx.strokeStyle=col;ctx.lineWidth=(sel?3:2)*Math.min(1.6,Math.max(0.7,ductDia(d)/20));ctx.setLineDash(({pe:[10,4],pa:[],so:[14,3,3,3],ae:[3,4]})[dIns(d)]);ctx.lineJoin='round';ctx.beginPath();
-    q.forEach(function(z,i){var c=toS(z.x,z.y);if(i)ctx.lineTo(c[0],c[1]);else ctx.moveTo(c[0],c[1])});ctx.stroke();ctx.setLineDash([]);
+    if(d.rad>0&&q.length>2){var rp=d.rad*state.view.s,P0=q.map(function(z){return toS(z.x,z.y)});ctx.moveTo(P0[0][0],P0[0][1]);
+      for(var ci=1;ci<P0.length-1;ci++){var l1=Math.hypot(P0[ci][0]-P0[ci-1][0],P0[ci][1]-P0[ci-1][1]),l2=Math.hypot(P0[ci+1][0]-P0[ci][0],P0[ci+1][1]-P0[ci][1]);ctx.arcTo(P0[ci][0],P0[ci][1],P0[ci+1][0],P0[ci+1][1],Math.max(0.5,Math.min(rp,l1*0.5,l2*0.5)))}
+      ctx.lineTo(P0[P0.length-1][0],P0[P0.length-1][1])}
+    else q.forEach(function(z,i){var c=toS(z.x,z.y);if(i)ctx.lineTo(c[0],c[1]);else ctx.moveTo(c[0],c[1])});ctx.stroke();ctx.setLineDash([]);
     var bi=0,bl=0;for(var i=0;i<q.length-1;i++){var l=Math.hypot(q[i+1].x-q[i].x,q[i+1].y-q[i].y);if(l>bl){bl=l;bi=i}}
     if(q.length>1&&bl*state.view.s>46){
       ctx.font='600 10.5px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='bottom';var tb=(d.ckt?'C'+d.ckt+' ':'')+'Ø'+ductDia(d),tl=dSis(d)!=='ele'?' · '+f1(ductLen(d))+' m':'',ti=(dSis(d)==='ele'&&(dTp(d)!=='cor'||dIns(d)!=='pe'))?' '+(dTp(d)==='cor'?'cor':'rig')+'·'+({pe:'emb',pa:'apar',so:'solo',ae:'aér'})[dIns(d)]:'',tx=null,sw=bl*state.view.s-14;
