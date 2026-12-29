@@ -883,6 +883,7 @@ function sysItems(cat,si){
   var rest=all.filter(function(d){return !used[d.key]});if(rest.length)L.push(['Outros',rest]);
   return si===undefined?L:L[si]}
 function openSysMenu(){
+  sysSt.only=false;
   var m=$('#sysMenu'),b=document.querySelector('[data-tool="'+(state.symMode==='mob'?'mob':state.symMode==='esq'?'esq':'sym')+'"]'),r=b.getBoundingClientRect();
   m.hidden=false;m.style.left=(r.right+6)+'px';m.style.top=Math.max(6,Math.min(r.top,innerHeight-m.offsetHeight-6))+'px';
   if(state.symMode==='mob')sysSt.c='mob';else if(state.symMode==='esq')sysSt.c='esq';else if(!sysSt.c||sysSt.c==='mob'||sysSt.c==='esq')sysSt.c='ele';sysSt.s=0;renderSysMenu();
@@ -894,10 +895,11 @@ var DUCTI=[['pe','Embutido na parede','M4 18h6V8h10'],['pa','Aparente na parede'
 function sysTool(label,svgPath,fn,on){var b=document.createElement('button');b.className='it';b.setAttribute('aria-pressed',String(!!on));
   b.innerHTML='<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);margin:4px 0"><path d="'+svgPath+'"/></svg>';
   var nm=document.createElement('span');nm.textContent=label;b.appendChild(nm);b.onclick=fn;return b}
+var FIOM=[['man','só os que eu indicar'],['let','todos os trechos'],['trac','traços e textos'],['amb','todos e traços'],['off','escondida']];
 function renderSysMenu(){
   var m=$('#sysMenu');m.replaceChildren();var mode=state.symMode;
   function mi(txt,sel,arrow){var b=document.createElement('button');b.className='mi';b.setAttribute('role','menuitem');b.setAttribute('aria-pressed',String(!!sel));var sp=document.createElement('span');sp.textContent=txt;b.appendChild(sp);if(arrow){var a=document.createElement('i');a.textContent='▸';b.appendChild(a)}return b}
-  if(mode!=='mob'&&mode!=='esq'){
+  if(mode!=='mob'&&mode!=='esq'&&!sysSt.only){
     var c1=document.createElement('div');c1.className='col';
     SYMCAT.filter(function(c){return c[0]!=='mob'}).concat([['duct','Eletrodutos']]).forEach(function(c){var b=mi(c[1],sysSt.c===c[0],true);
       var go=function(){if(sysSt.c!==c[0]){sysSt.c=c[0];sysSt.s=0;if(c[0]!=='duct')state.symCat=c[0]}renderSysMenu()};
@@ -907,7 +909,7 @@ function renderSysMenu(){
   var dp=window.devicePixelRatio||1,subs,names;
   if(sysSt.c==='esq'){names=ESQ.map(function(q){return q[0]})}
   else if(sysSt.c==='duct'){names=Object.keys(SISN).map(function(k){return SISN[k]})}
-  else{subs=sysItems(sysSt.c);names=subs.map(function(q){return q[0]})}
+  else{subs=sysItems(sysSt.c);names=subs.map(function(q){return q[0]});if(sysSt.c==='ele'&&!SKETCH){subs.push(['Fiação',null]);names.push('Fiação')}}
   if(sysSt.s===null||sysSt.s===undefined||sysSt.s>=names.length)sysSt.s=0;
   names.forEach(function(n,i){var b=mi(n,sysSt.s===i,true);var go=function(){if(sysSt.s!==i){sysSt.s=i;renderSysMenu()}};b.onclick=go;b.onpointerenter=function(e){if(e.pointerType==='mouse')go()};c2.appendChild(b)});
   m.appendChild(c2);
@@ -918,6 +920,10 @@ function renderSysMenu(){
     DUCTI.forEach(function(q){c3.appendChild(sysTool(q[1],q[2],function(){
       DDEF.sis=sk;DDEF.ins=q[0];DDEF.tp=insTp(q[0]);['dSis','dIns','dTp'].forEach(function(id,ix){var e=$('#'+id);if(e)e.value=[DDEF.sis,DDEF.ins,DDEF.tp][ix]});
       closeSysMenu();setTool('duct');toast('Eletroduto '+SISN[sk].toLowerCase()+' ('+INSN[q[0]]+'): marque o traçado.')},state.tool==='duct'&&DDEF.sis===sk&&DDEF.ins===q[0]))})}
+  else if(sysSt.c==='ele'&&subs[sysSt.s][1]===null){
+    c3.appendChild(sysTool('Indicar trecho (número)','M3 12h18M8 7v10M12 8v8M16 9v6',function(){closeSysMenu();setTool('fio');toast('Fiação: toque no eletroduto onde quer o número do trecho. Toque no número de novo para apagar.')},state.tool==='fio'));
+    c3.appendChild(sysTool('Mostrar: '+(FIOM.filter(function(z){return z[0]===(state.elet.fio||'man')})[0]||FIOM[0])[1],'M4 6h16M4 12h16M4 18h10',function(){var i=FIOM.findIndex(function(z){return z[0]===(state.elet.fio||'man')});state.elet.fio=FIOM[(i+1)%FIOM.length][0];save();fioUpd();invalidate();renderSysMenu()},false));
+    c3.appendChild(sysTool('Apagar todos os números','M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12',function(){if(state.elet.ftags&&state.elet.ftags.length){state.elet.ftags=[];save();invalidate();toast('Números dos trechos apagados.')}},false))}
   else{
     subs[sysSt.s][1].forEach(function(d){
       var b=document.createElement('button');b.className='it';b.setAttribute('aria-pressed',String(state.symKey===d.key));
@@ -1331,6 +1337,7 @@ c2.addEventListener('pointerdown',function(e){
     var h2=hit(w);if(h2){state.shapes=state.shapes.filter(function(s){return s!==h2});if(state.sel===h2.id)state.sel=null;pushHist();renderPanel();invalidate()}
   }else if(t==='floor'||t==='duct'){floorClick(w,e)}
   else if(t==='cut'){cutDown(w)}
+  else if(t==='fio'){fioTagClick(w)}
   else if(t==='text'){addText(w)}
   else if(t==='call'){var tc=target(w.x,w.y);callD={a:{x:tc.x,y:tc.y},b:{x:tc.x,y:tc.y},px:p.x,py:p.y,moved:false};invalidate()}
   else if(t==='sym'){addSym(w)}
@@ -1619,7 +1626,7 @@ function renderPanel(){
 }
 
 /* ---------- ferramentas e interface ---------- */
-var HINTS={hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Com ele escolhido, arraste uma bolinha das pontas para esticar ou encolher. Setas do painel: ajuste fino.',
+var HINTS={fio:'Fiação: toque no eletroduto para colocar o número do trecho. Toque no número para apagar.',hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Com ele escolhido, arraste uma bolinha das pontas para esticar ou encolher. Setas do painel: ajuste fino.',
   wall:'Parede: arraste ou toque dois pontos. Digite a medida e confirme.',line:'Linha de marcação, só 2D. Serve para indicar mesas e equipamentos.',
   rect:'Retângulo de marcação, só 2D. Arraste a diagonal ou digite 2 x 1.',cut:'Corte: marque Longitudinal A / Transversal B e arraste a linha vermelha. No 3D o desenho aparece cortado.',floor:'Piso: toque dentro de uma sala fechada para criar o piso dela, ou marque os cantos (Alt força manual).',room:'Sala com paredes: arraste a diagonal ou digite 4 x 3.',
   circle:'Toque o centro e depois um ponto do raio.',sym:'Escolha o item em Sistemas e toque no desenho para colocar. Gire antes com o botão Girar.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',slide:'Toque em cima de uma parede para colocar uma porta de correr.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
@@ -2917,7 +2924,7 @@ var LDRAW={
     lT(g,r.ph.map(function(p,k){return 'F'+(k+1)+': '+fmtVA(p)+' VA'}).join('   ')+(r.ent?'   ·   Entrada: cabo '+r.ent.cab+' mm², eletroduto '+r.ent.eld+' mm, disjuntor geral '+r.ent.disj+' A':''),3,y+rh*(Math.max(n,1)+1)+rh*0.9,fs*1.05,false,'left','#333')},
   unif:function(g,it){var r=calcQuadro();if(!r.list.length){lT(g,'Sem circuitos. Atribua o número do circuito aos pontos na planta.',3,8,4);return}
     var cv=unifilarCanvas(r,{nostamp:true}),sc=Math.min(it.w/cv.width,it.h/cv.height);g.drawImage(cv,(it.w-cv.width*sc)/2,(it.h-cv.height*sc)/2,cv.width*sc,cv.height*sc)},
-  fio:function(g,it){var f=fioCalc(),n=f.rows.length,hd=7,CL={F:'#c0392b',N:'#1f6fd0',PE:'#1e9e4a',R:'#d68a00'},cw=[0.14,0.66,0.2],tw=1.3,gh=3.4,lw=it.w*cw[1]-4;
+  fio:function(g,it){var f0=fioCalc(),tg0=state.elet.ftags||[],f=f0;if((state.elet.fio||'man')==='man'&&tg0.length){var us={};tg0.forEach(function(t){var q=fioNear(f0,t.x,t.y);if(q)us[q]=1});f={rows:f0.rows.filter(function(r){return us[r.letter]})}}var n=f.rows.length,hd=7,CL={F:'#c0392b',N:'#1f6fd0',PE:'#1e9e4a',R:'#d68a00'},cw=[0.14,0.66,0.2],tw=1.3,gh=3.4,lw=it.w*cw[1]-4;
     lT(g,'LEGENDA DE FIAÇÃO',it.w/2,5,3.2,true,'center');g.lineWidth=0.25;g.strokeStyle='#111';g.beginPath();g.moveTo(0,hd);g.lineTo(it.w,hd);g.stroke();
     if(!n){lT(g,'Sem trechos: ligue o quadro e os pontos por eletrodutos.',3,hd+6,2.6,false,'left','#555');return}
     var lay=f.rows.map(function(r){var ln=[[]],w=0;r.groups.forEach(function(q){var nt=q.F+q.N+q.PE+q.R,gw=Math.max(7,nt*tw+3);if(w+gw>lw-12&&ln[ln.length-1].length){ln.push([]);w=0}ln[ln.length-1].push({q:q,gw:gw});w+=gw});return {ln:ln,h:ln.length*10+4}});
@@ -3231,9 +3238,8 @@ function tabsUpd(){
 var _ls0=loadStored;loadStored=function(){var r=_ls0.apply(this,arguments);tabsUpd();if(typeof fioUpd==='function')fioUpd();return r};
 var _lc0=layClose;layClose=function(){_lc0();tabsUpd()};
 $('#mLook').addEventListener('click',function(){LOOK=!LOOK;try{localStorage.setItem('rascunho-look',LOOK?'a':'m')}catch(e){}applyLook()});
-var FIOM=[['let','só letras dos trechos'],['trac','traços e textos'],['amb','letras e traços'],['off','escondida']];
-function fioUpd(){var m=FIOM.filter(function(z){return z[0]===(state.elet.fio||'let')})[0]||FIOM[0];$('#mFio').textContent='Fiação nos eletrodutos: '+m[1]}
-$('#mFio').addEventListener('click',function(){var i=FIOM.findIndex(function(z){return z[0]===(state.elet.fio||'let')});state.elet.fio=FIOM[(i+1)%FIOM.length][0];save();fioUpd();invalidate()});fioUpd();
+function fioUpd(){var m=FIOM.filter(function(z){return z[0]===(state.elet.fio||'man')})[0]||FIOM[0];$('#mFio').textContent='Fiação nos eletrodutos: '+m[1]}
+$('#mFio').addEventListener('click',function(){var i=FIOM.findIndex(function(z){return z[0]===(state.elet.fio||'man')});state.elet.fio=FIOM[(i+1)%FIOM.length][0];save();fioUpd();invalidate()});fioUpd();
 $('#mCur').addEventListener('click',function(){CUR=CUR==='g'?'p':CUR==='p'?'n':'g';try{localStorage.setItem('rascunho-cur',CUR)}catch(e){}applyLook()});
 applyLook();tabsUpd();
 
@@ -3243,7 +3249,7 @@ var ribB=document.createElement('div');ribB.id='ribbon';ribB.className='only2d';
 function ribOpen(c,btn){
   var m=$('#sysMenu');
   if(c==='mob'){setTool('mob');sysSt.c='mob'}else if(c==='esq'){setTool('sym');state.symMode='esq';sysSt.c='esq'}else{setTool('sym');state.symMode='sym';sysSt.c=c;if(c!=='duct')state.symCat=c}
-  sysSt.s=0;m.hidden=false;renderSysMenu();var r=btn.getBoundingClientRect();m.style.left=Math.max(6,Math.min(r.left,innerWidth-m.offsetWidth-6))+'px';m.style.top=(r.bottom+4)+'px';
+  sysSt.s=0;sysSt.only=true;m.hidden=false;renderSysMenu();var r=btn.getBoundingClientRect();m.style.left=Math.max(6,Math.min(r.left,innerWidth-m.offsetWidth-6))+'px';m.style.top=(r.bottom+4)+'px';
   document.querySelectorAll('#ribbon .rb').forEach(function(b){b.setAttribute('aria-pressed',String(b===btn))});
 }
 function ribBuild(){
@@ -3254,7 +3260,7 @@ function ribBuild(){
   lab('SISTEMAS');
   RIB.forEach(function(r){
     var b0,ic=btn(r[1],function(){var m=$('#sysMenu');if(!m.hidden&&sysSt.c===r[0]&&this.getAttribute('aria-pressed')==='true'){closeSysMenu();this.setAttribute('aria-pressed','false')}else ribOpen(r[0],this)},'Clique para ver os itens de '+r[1].toLowerCase());
-    var b=ic.parentNode;b.onpointerenter=function(e){if(e.pointerType==='mouse'&&!$('#sysMenu').hidden&&sysSt.c!==r[0])ribOpen(r[0],b)};
+    var b=ic.parentNode;
     if(r[2]&&SYMD[r[2]]){var d=SYMD[r[2]],cv=document.createElement('canvas');cv.width=28*dp;cv.height=28*dp;cv.style.cssText='width:28px;height:28px';ic.appendChild(cv);var x=cv.getContext('2d');x.scale(dp,dp);drawSymOps(x,d,14,14,22/Math.max(d.w,d.h),0,SYMC[d.cat],1.5)}
     else ic.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+r[3]+'"/></svg>';
   });
@@ -3698,10 +3704,18 @@ function fioCalc(){
     var cs=pc.circs.slice().sort(num);
     return {letter:L(i),groups:groups,circs:cs,fio:'',sec:'',dia:dia,len:o.len}});
   var marks=[];Object.keys(gr).forEach(function(r){var g=gr[r];if(g.len<0.4)return;var p=g.best;marks.push({x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2,letter:lt[g.sig]})});
-  FIOC={rows:rows,marks:marks};FIOK=k;return FIOC;
+  var all=[];Object.keys(gr).forEach(function(r){var g=gr[r];g.idx.forEach(function(ix){var p=ps[ix];all.push({x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2,letter:lt[g.sig]})})});
+  FIOC={rows:rows,marks:marks,all:all};FIOK=k;return FIOC;
 }
+function fioNear(f,x,y){var best=null,bd=0.5;(f.all||[]).forEach(function(m){var dx=m.x2-m.x1,dy=m.y2-m.y1,L2=dx*dx+dy*dy||1e-9,t=Math.max(0,Math.min(1,((x-m.x1)*dx+(y-m.y1)*dy)/L2)),d=Math.hypot(x-m.x1-t*dx,y-m.y1-t*dy);if(d<bd){bd=d;best=m.letter}});return best}
+function fioTagClick(w){var f=fioCalc(),tg=state.elet.ftags||(state.elet.ftags=[]),r=14/state.view.s;
+  for(var i=0;i<tg.length;i++){if(Math.hypot(tg[i].x-w.x,(tg[i].y+14/state.view.s)-w.y)<r+0.1||Math.hypot(tg[i].x-w.x,tg[i].y-w.y)<r){tg.splice(i,1);save();invalidate();return}}
+  var n=fioNear(f,w.x,w.y);if(!n){toast('Toque em cima de um eletroduto ligado ao quadro.');return}
+  tg.push({x:w.x,y:w.y});if(!state.elet.fio||state.elet.fio==='off')state.elet.fio='man';save();invalidate()}
 function drawFio(){
-  if(SKETCH)return;var md=state.elet.fio||'let';if(md==='off'||!layerOn('fio'))return;
+  if(SKETCH)return;var md=state.elet.fio||'man';if(md==='off'||!layerOn('fio'))return;
+  if(md==='man'){var tg=state.elet.ftags||[];if(!tg.length)return;var f0=fioCalc();ctx.save();ctx.setLineDash([]);ctx.font='700 11px "IBM Plex Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    tg.forEach(function(t){var n=fioNear(f0,t.x,t.y);if(!n)return;var P=toS(t.x,t.y),w=Math.max(9,ctx.measureText(n).width/2+4);ctx.beginPath();ctx.arc(P[0],P[1]-14,w,0,7);ctx.fillStyle=C.bg;ctx.fill();ctx.strokeStyle='#e0a24a';ctx.lineWidth=1.6;ctx.stroke();ctx.beginPath();ctx.moveTo(P[0],P[1]);ctx.lineTo(P[0],P[1]-14+w);ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#e0a24a';ctx.fillText(n,P[0],P[1]-13.5)});ctx.restore();return}
   if(md==='trac'||md==='amb')drawFioTicks();
   if(md==='let'||md==='amb'){var f=fioCalc();if(!f.marks.length)return;
     ctx.save();ctx.setLineDash([]);ctx.font='700 11px "IBM Plex Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
