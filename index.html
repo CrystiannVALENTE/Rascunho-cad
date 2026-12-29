@@ -4257,6 +4257,7 @@ $('#defH').value=fmtNum(state.defH);$('#defT').value=fmtNum(state.defT);
 hist=[snapshot()];hi=0;updUndo();
 document.body.dataset.mode='2d';
 if(window.ResizeObserver)new ResizeObserver(resize).observe($('#stage'));window.addEventListener('resize',resize);
+window.addEventListener('error',function(e){try{toast('Erro no app: '+(e.message||'desconhecido')+'. Recarregue a página.')}catch(x){}});
 updDims();resize();setTool('wall');schedRooms();
 if(!had){fit2D();toast('Exemplo carregado. Use Arquivo > Projetos > Novo projeto para começar do zero.')}
 })();
