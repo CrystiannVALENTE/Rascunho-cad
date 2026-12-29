@@ -1726,6 +1726,8 @@ c2.addEventListener('contextmenu',function(e){
   var L=selShapes().filter(function(z){return z.type!=='opening'}),n=L.length,it=[];
   var fam=null;if(n&&L.every(function(z){return z.type==='sym'})){Object.keys(SUBS).some(function(ck){return SUBS[ck].some(function(g){if(g[1].indexOf(L[0].key)>=0&&L.every(function(z){return g[1].indexOf(z.key)>=0})){fam=g[1];return true}return false})})}
   if(fam&&fam.length>1){it.push({t:'Trocar ponto por:',dis:true});fam.forEach(function(k){var d=SYMD[k];if(!d)return;it.push({t:d.name,on:L.every(function(z){return z.key===k}),fn:function(){L.forEach(function(z){z.key=k});pushHist();renderPanel();invalidate()}})});it.push('-')}
+  var nl=L.filter(function(z){return z.type==='line'&&!(z.h>0&&z.t>0)}).length;
+  if(nl){['ele','som','rede','aut'].forEach(function(sk){it.push({t:'Linha → eletroduto de '+SISN[sk].toLowerCase()+(nl>1?' ('+nl+' linhas)':''),fn:function(){var c=linesToDucts(selShapes(),sk);toast(c+' eletroduto'+(c>1?'s':'')+' criado'+(c>1?'s':'')+'. Para mudar o tipo, abra Propriedades.')}})});it.push('-')}
   var anyG=L.some(function(z){return z.g}),anyH=state.shapes.some(function(z){return z.hid}),anyL=state.shapes.some(function(z){return z.lock});
   if(n){var k0=kindOf(h&&isSel(h.id)?h:L[L.length-1]),cnt=state.shapes.filter(function(z){return z.type!=='opening'&&vis(z)&&!z.lock&&kindOf(z)===k0}).length;
     it.push({t:'Propriedades… ('+n+')',k:'Ctrl+1',fn:openProps},{t:'Selecionar '+kindName(k0)+' ('+cnt+')',fn:function(){selSame(k0)}},{t:'Selecionar tudo',k:'Ctrl+A',fn:selectAll},'-',
@@ -3157,6 +3159,21 @@ function drawFio(){
 }
 /* ---------- eletroduto ---------- */
 function ductLen(s){var q=fpts(s),L=0;for(var i=0;i<q.length-1;i++)L+=Math.hypot(q[i+1].x-q[i].x,q[i+1].y-q[i].y);return L}
+function linesToDucts(L,sis){
+  var segs=L.filter(function(z){return z.type==='line'&&!(z.h>0&&z.t>0)&&Math.hypot(z.b.x-z.a.x,z.b.y-z.a.y)>1e-6});if(!segs.length)return 0;
+  var used={},chains=[],TOL=0.03,eq=function(p,q){return Math.hypot(p.x-q.x,p.y-q.y)<=TOL};
+  segs.forEach(function(z0){if(used[z0.id])return;used[z0.id]=1;var ch=[{x:z0.a.x,y:z0.a.y},{x:z0.b.x,y:z0.b.y}],ext=true;
+    while(ext){ext=false;segs.forEach(function(z){if(used[z.id])return;var e=ch[ch.length-1],f=ch[0];
+      if(eq(z.a,e)){ch.push({x:z.b.x,y:z.b.y})}else if(eq(z.b,e)){ch.push({x:z.a.x,y:z.a.y})}else if(eq(z.b,f)){ch.unshift({x:z.a.x,y:z.a.y})}else if(eq(z.a,f)){ch.unshift({x:z.b.x,y:z.b.y})}else return;
+      used[z.id]=1;ext=true})}
+    chains.push(ch)});
+  var ids={};segs.forEach(function(z){ids[z.id]=1});state.shapes=state.shapes.filter(function(z){return !ids[z.id]});
+  var near=function(pt){var best=null,bd=0.35;state.shapes.forEach(function(z){if(z.type==='sym'&&z.ckt&&ELV[z.key]){var d=Math.hypot(z.a.x-pt.x,z.a.y-pt.y);if(d<bd){bd=d;best=z.ckt}}});return best};
+  var nid=[];
+  chains.forEach(function(q){var a=q[0],ck=sis==='ele'?(near(q[q.length-1])||near(q[0])):null,id=state.nextId++;nid.push(id);
+    state.shapes.push({id:id,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),ckt:ck||undefined,sis:sis,tp:DDEF.tp,ins:DDEF.ins,h:0,t:0})});
+  pushHist();invalidate();try{setMulti(nid)}catch(e){}return chains.length;
+}
 function addDuct(q){
   var a=q[0],ck;
   var near=function(pt){var best=null,bd=0.35;state.shapes.forEach(function(z){if(z.type==='sym'&&z.ckt&&ELV[z.key]){var d=Math.hypot(z.a.x-pt.x,z.a.y-pt.y);if(d<bd){bd=d;best=z.ckt}}});return best};
