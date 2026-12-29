@@ -1926,15 +1926,15 @@ function build3D(){
   function tube(p,q,r,col){var dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,L=Math.sqrt(dx*dx+dy*dy+dz*dz);if(L<0.005)return;
     var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,8),mat3(col,'#c8a060'));m.position.set((p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz).normalize());T.group.add(m)}
-  var dsegs=[];
+  var dsegs=[],DUCTS3=state.shapes.filter(function(z){return z.type==='duct'&&vis(z)}),SYMS3=state.shapes.filter(function(z){return z.type==='sym'&&vis(z)});
   state.shapes.forEach(function(d){
-    if(d.type!=='duct'||!vis(d))return;var q=fpts(d),z=ductZ(d),sis=dSis(d),col=SISC[sis],r=Math.max(ductManual(d)?d.dia/2000:0.012,0.012);
-    for(var i=0;i<q.length-1;i++){tube({x:q[i].x,y:z,z:-q[i].y},{x:q[i+1].x,y:z,z:-q[i+1].y},r,col);dsegs.push({a:q[i],b:q[i+1],z:z,sis:sis,col:col,r:r})}
+    if(d.type!=='duct'||!vis(d))return;var q=fpts(d),z=ductZ(d),sis=dSis(d),col=SISC[sis],r=Math.max(ductManual(d)?d.dia/2000:0.012,0.012),vz=ductVz(d,DUCTS3,SYMS3);
+    for(var i=0;i<q.length-1;i++){var za=vz?vz[i]:z,zb=vz?vz[i+1]:z;tube({x:q[i].x,y:za,z:-q[i].y},{x:q[i+1].x,y:zb,z:-q[i+1].y},r,col);dsegs.push({a:q[i],b:q[i+1],z:z,za:za,zb:zb,sis:sis,col:col,r:r})}
   });
   state.shapes.forEach(function(o){
     if(o.type!=='sym'||!vis(o)||!dsegs.length)return;var ks=DUCTSYM(o);if(!ks.length)return;var best=null,bd=0.5;
     dsegs.forEach(function(sg){if(ks.indexOf(sg.sis)<0)return;var dx=sg.b.x-sg.a.x,dy=sg.b.y-sg.a.y,L2=dx*dx+dy*dy,t=L2?Math.max(0,Math.min(1,((o.a.x-sg.a.x)*dx+(o.a.y-sg.a.y)*dy)/L2)):0,px=sg.a.x+t*dx,py=sg.a.y+t*dy,dd2=Math.hypot(o.a.x-px,o.a.y-py);if(dd2<bd){bd=dd2;best={sg:sg,px:px,py:py}}});
-    if(!best)return;var zs=symZ(o),zd=best.sg.z,g3=sym3D(o),zt=g3?g3.z0+g3.h:0;
+    if(!best)return;var zs=symZ(o),sgt=0;(function(){var dx=best.sg.b.x-best.sg.a.x,dy=best.sg.b.y-best.sg.a.y,L=Math.hypot(dx,dy);sgt=L?Math.hypot(best.px-best.sg.a.x,best.py-best.sg.a.y)/L:0})();var zd=best.sg.za!==undefined?best.sg.za+(best.sg.zb-best.sg.za)*sgt:best.sg.z,g3=sym3D(o),zt=g3?g3.z0+g3.h:0;
     if(g3&&zt>=PD3-0.01&&zd<zt){var zu=zt+0.04;tube({x:best.px,y:zd,z:-best.py},{x:best.px,y:zu,z:-best.py},best.sg.r,best.sg.col);tube({x:best.px,y:zu,z:-best.py},{x:o.a.x,y:zu,z:-o.a.y},best.sg.r,best.sg.col);tube({x:o.a.x,y:zu,z:-o.a.y},{x:o.a.x,y:zt,z:-o.a.y},best.sg.r,best.sg.col);return}
     tube({x:best.px,y:zd,z:-best.py},{x:o.a.x,y:zd,z:-o.a.y},best.sg.r,best.sg.col);tube({x:o.a.x,y:zd,z:-o.a.y},{x:o.a.x,y:zs,z:-o.a.y},best.sg.r,best.sg.col);
   });
@@ -3015,6 +3015,20 @@ function topoSig(){
 function getTopo(){var sg=topoSig();if(sg!==TOPOSIG||!TOPO){TOPOSIG=sg;TOPO=buildTopo()}return TOPO}
 function vertAdd(res,list){res.vsum=0;list.forEach(function(v){var z=state.shapes.filter(function(q){return q.id===v.duct})[0];if(!z||v.len<0.001)return;var kx=dTp(z)+'|'+res.dd[z.id]+'|'+dIns(z);res.dmx[kx]=(res.dmx[kx]||0)+v.len;res.vsum+=v.len})}
 function ductZ(d){return d.zd!==undefined?d.zd:({pe:PD3-0.1,pa:PD3-0.2,ae:PD3-0.15,so:-0.1})[dIns(d)]}
+/* altura automática do eletroduto: segue a altura dos pontos ligados (médio com médio, médio com baixo...) */
+function dSymSis(k){var a=[];if(ELV[k]||k==='quadro'||k==='medidor')a.push('ele');if(SPK[k]||RXK[k]||k==='atenuador'||k==='trafo_linha'||k==='trafo_tronco')a.push('som');if(NETK[k])a.push('rede');if(isAut(k))a.push('aut');return a}
+function ductVz(d,ducts,syms){
+  if(d.zd!==undefined)return null;var q=fpts(d),sis=dSis(d),cum=[0],i;for(i=1;i<q.length;i++)cum.push(cum[i-1]+Math.hypot(q[i].x-q[i-1].x,q[i].y-q[i-1].y));
+  var cp=[],ceil=false;
+  syms.forEach(function(o){var ks=dSymSis(o.key);if(ks.indexOf(sis)<0)return;var best=null,bd=0.5;
+    for(var j=0;j<q.length-1;j++){var dx=q[j+1].x-q[j].x,dy=q[j+1].y-q[j].y,L2=dx*dx+dy*dy,t=L2?Math.max(0,Math.min(1,((o.a.x-q[j].x)*dx+(o.a.y-q[j].y)*dy)/L2)):0,dd=Math.hypot(o.a.x-(q[j].x+t*dx),o.a.y-(q[j].y+t*dy));if(dd<bd){bd=dd;best={j:j,t:t}}}
+    if(!best)return;var g=sym3D(o);if(!g)return;
+    if(g.z0+g.h>=PD3-0.01){ceil=true;return}
+    var sl=cum[best.j+1]-cum[best.j];cp.push({s:cum[best.j]+best.t*sl,z:symZ(o)})});
+  if(ceil||!cp.length)return null;cp.sort(function(a,b){return a.s-b.s});
+  return q.map(function(_,i){var s0=cum[i];if(s0<=cp[0].s)return cp[0].z;if(s0>=cp[cp.length-1].s)return cp[cp.length-1].z;
+    for(var k=0;k<cp.length-1;k++)if(s0<=cp[k+1].s){var u=cp[k+1].s>cp[k].s?(s0-cp[k].s)/(cp[k+1].s-cp[k].s):0;return cp[k].z+(cp[k+1].z-cp[k].z)*u}return cp[0].z});
+}
 function symZ(z){var g=sym3D(z);return g?g.z0+g.h/2:1.1}
 var SLK=0.2;
 function buildTopo(){
@@ -3027,7 +3041,8 @@ function buildTopo(){
   if(!ducts.length)return {ok:false,hasQD:false,pieces:[],circ:{},ducts:0,vert:[],ram:null};
   var ends=[];
   ducts.forEach(function(d){DZ[d.id]=ductZ(d)});
-  ducts.forEach(function(d){curZ=DZ[d.id];curD=d.id;var q=fpts(d),prev=-1;q.forEach(function(pt,i){var n=getNode(pt,true,TOL);if(prev>=0&&prev!==n)edges.push({a:prev,b:n,duct:d.id,len:hyp(pt.x-q[i-1].x,pt.y-q[i-1].y)});prev=n});ends.push(getNode(q[0],false,TOL));ends.push(getNode(q[q.length-1],false,TOL))});
+  var VZ={};ducts.forEach(function(d){VZ[d.id]=ductVz(d,ducts,syms)});
+  ducts.forEach(function(d){curZ=DZ[d.id];curD=d.id;var q=fpts(d),prev=-1;q.forEach(function(pt,i){if(VZ[d.id])curZ=VZ[d.id][i];var n=getNode(pt,true,TOL);if(prev>=0&&prev!==n)edges.push({a:prev,b:n,duct:d.id,len:hyp(pt.x-q[i-1].x,pt.y-q[i-1].y)});prev=n});ends.push(getNode(q[0],false,TOL));ends.push(getNode(q[q.length-1],false,TOL))});
   function splitNear(pt,tol,connect){
     var best=null,bd=tol;
     edges.forEach(function(e,i){if(e.a===connect||e.b===connect)return;var A=nodes[e.a],B=nodes[e.b],dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy;if(!L2)return;
