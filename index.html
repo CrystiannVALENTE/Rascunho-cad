@@ -935,10 +935,10 @@ function renderSysMenu(){
     var sk=Object.keys(SISN)[sysSt.s];
     DUCTI.forEach(function(q){c3.appendChild(sysTool(q[1],q[2],function(){
       DDEF.sis=sk;DDEF.ins=q[0];DDEF.tp=insTp(q[0]);['dSis','dIns','dTp'].forEach(function(id,ix){var e=$('#'+id);if(e)e.value=[DDEF.sis,DDEF.ins,DDEF.tp][ix]});
-      closeSysMenu();setTool('duct');toast('Eletroduto '+SISN[sk].toLowerCase()+' ('+INSN[q[0]]+'): marque o traçado.')},state.tool==='duct'&&DDEF.sis===sk&&DDEF.ins===q[0]&&DDEF.tp!=='cal'))});
+      ddefSave();closeSysMenu();setTool('duct');toast('Eletroduto '+SISN[sk].toLowerCase()+' ('+INSN[q[0]]+'): marque o traçado.')},state.tool==='duct'&&DDEF.sis===sk&&DDEF.ins===q[0]&&DDEF.tp!=='cal'))});
     [['50x50','M3 8h18v8H3z'],['100x50','M3 7h18v10H3z'],['100x100','M5 5h14v14H5z'],['200x50','M2 9h20v6H2z'],['200x100','M2 6h20v12H2z']].forEach(function(q){c3.appendChild(sysTool('Eletrocalha '+q[0]+' mm',q[1],function(){
       DDEF.sis=sk;DDEF.ins='pa';DDEF.tp='cal';DDEF.cw=q[0];['dSis','dIns','dTp','dCw'].forEach(function(id,ix){var e=$('#'+id);if(e)e.value=[DDEF.sis,DDEF.ins,DDEF.tp,DDEF.cw][ix]});
-      closeSysMenu();setTool('duct');toast('Eletrocalha '+q[0]+' ('+SISN[sk].toLowerCase()+'): marque o traçado. Instalação e medida na barra de baixo.')},state.tool==='duct'&&DDEF.sis===sk&&DDEF.tp==='cal'&&DDEF.cw===q[0]))})}
+      ddefSave();closeSysMenu();setTool('duct');toast('Eletrocalha '+q[0]+' ('+SISN[sk].toLowerCase()+'): marque o traçado. Instalação e medida na barra de baixo.')},state.tool==='duct'&&DDEF.sis===sk&&DDEF.tp==='cal'&&DDEF.cw===q[0]))})}
   else if(sysSt.c==='ele'&&subs[sysSt.s][1]===null){
     c3.appendChild(sysTool('Indicar trecho (número)','M3 12h18M8 7v10M12 8v8M16 9v6',function(){closeSysMenu();setTool('fio');toast('Fiação: toque no eletroduto onde quer o número do trecho. Toque no número de novo para apagar.')},state.tool==='fio'));
     c3.appendChild(sysTool('Numerar todos os trechos (editável)','M4 7h4M4 12h4M4 17h4M11 7h9M11 12h9M11 17h9',function(){var f=fioCalc();if(!f.marks.length){toast('Ligue o quadro e os pontos por eletrodutos primeiro.');return}state.elet.ftags=f.marks.map(function(m){return {x:(m.x1+m.x2)/2,y:(m.y1+m.y2)/2}});state.elet.fio='man';save();closeSysMenu();invalidate();toast('Pronto: '+f.marks.length+' números. Escolha Selecionar ou Mover e arraste cada círculo.')},false));
@@ -3391,8 +3391,12 @@ applyLook();tabsUpd();
 /* ---------- faixa superior com os sistemas a um clique ---------- */
 var RIB=[['ele','Elétrica','tomada_m'],['hid','Hidráulica','af'],['cli','Climatização','split'],['av','Som e imagem','cx_embutida'],['red','Rede e CFTV','dados'],['aut','Automação','ai1'],['seg','Segurança','cam_dome'],['duct','Eletrodutos',null,'M4 18h6V8h10'],['mob','Mobiliário',null,'M4 14h16v4H4zM6 14V9h12v5'],['esq','Esquadrias',null,'M5 21V3h10v18M15 3l4 2v14l-4 2']];
 var ribB=document.createElement('div');ribB.id='ribbon';ribB.className='only2d';$('#stage').parentNode.parentNode.insertBefore(ribB,$('#stage').parentNode);
+function ddefSave(){try{DDEF.used=true;localStorage.setItem('rascunho-ddef',JSON.stringify(DDEF))}catch(e){}}
 function ribOpen(c,btn){
   var m=$('#sysMenu');
+  if(c==='duct'&&DDEF.used&&state.tool!=='duct'){closeSysMenu();setTool('duct');
+    document.querySelectorAll('#ribbon .rb').forEach(function(b){b.setAttribute('aria-pressed',String(b===btn))});
+    toast((DDEF.tp==='cal'?'Eletrocalha '+(DDEF.cw||'50x50'):'Eletroduto')+' '+SISN[DDEF.sis].toLowerCase()+' ('+INSN[DDEF.ins]+'): último usado. Para trocar, toque em Eletrodutos de novo.');return}
   if(c==='mob'){setTool('mob');sysSt.c='mob'}else if(c==='esq'){setTool('sym');state.symMode='esq';sysSt.c='esq'}else{setTool('sym');state.symMode='sym';sysSt.c=c;if(c!=='duct')state.symCat=c}
   sysSt.s=0;sysSt.only=true;m.hidden=false;renderSysMenu();var r=btn.getBoundingClientRect();m.style.left=Math.max(6,Math.min(r.left,innerWidth-m.offsetWidth-6))+'px';m.style.top=(r.bottom+4)+'px';
   document.querySelectorAll('#ribbon .rb').forEach(function(b){b.setAttribute('aria-pressed',String(b===btn))});
@@ -3575,11 +3579,11 @@ function roomPolyAt(w){
   if(R.length<3)return null;
   return R.map(function(p){return {x:+(x0+p.x*res).toFixed(3),y:+(y1-p.y*res).toFixed(3)}});
 }
-$('#dIns').addEventListener('change',function(){DDEF.ins=this.value;DDEF.tp=insTp(this.value);flBarUpd()});
-$('#dSis').addEventListener('change',function(){DDEF.sis=this.value});
-$('#dTp').addEventListener('change',function(){DDEF.tp=this.value;$('#dCw').hidden=DDEF.tp!=='cal'});
-$('#dCw').addEventListener('change',function(){DDEF.cw=this.value});
-$('#dRad').addEventListener('change',function(){DDEF.rad=parseFloat(this.value)||0});
+$('#dIns').addEventListener('change',function(){DDEF.ins=this.value;DDEF.tp=insTp(this.value);ddefSave();flBarUpd()});
+$('#dSis').addEventListener('change',function(){DDEF.sis=this.value;ddefSave()});
+$('#dTp').addEventListener('change',function(){DDEF.tp=this.value;ddefSave();$('#dCw').hidden=DDEF.tp!=='cal'});
+$('#dCw').addEventListener('change',function(){DDEF.cw=this.value;ddefSave()});
+$('#dRad').addEventListener('change',function(){DDEF.rad=parseFloat(this.value)||0;ddefSave()});
 $('#flMode').addEventListener('click',function(){state.floorAuto=!state.floorAuto;flBarUpd()});
 $('#flUndo').addEventListener('click',function(){var f=state.fl;if(f&&f.pts.length){f.pts.pop();flBarUpd();invalidate()}});
 $('#flDone').addEventListener('click',floorFinish);
@@ -3806,6 +3810,7 @@ var SKETCH=false;try{var m0=localStorage.getItem('rascunho-modo');SKETCH=m0===nu
 var DDEF={tp:'cor',ins:'pe',sis:'ele',rad:0},SISN={ele:'Elétrica',som:'Sonorização',rede:'Rede e CFTV',aut:'Automação'},SISC={ele:'#c8a060',som:'#ff8a3d',rede:'#7dd3fc',aut:'#fde047'};
 function dSis(d){return d.sis||'ele'}
 var DDEFX=0,INSN={pe:'embutido na parede',pa:'aparente na parede',so:'subterrâneo (embutido no solo/piso)',ae:'aéreo (teto/forro)'},TPN={cor:'Corrugado',rig:'Rígido PVC',cal:'Eletrocalha'};
+try{var _dd=JSON.parse(localStorage.getItem('rascunho-ddef')||'null');if(_dd&&SISN[_dd.sis]&&INSN[_dd.ins])Object.assign(DDEF,_dd)}catch(e){}
 function insTp(i){return (i==='pa'||i==='ae')?'rig':'cor'}
 function dIns(d){return d.ins||'pe'}
 function dTp(d){return d.tp||insTp(dIns(d))}
