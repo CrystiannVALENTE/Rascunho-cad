@@ -379,7 +379,27 @@ function drawGrid(){
 }
 
 function dimHandle(s){var dx=s.b.x-s.a.x,dy=s.b.y-s.a.y,L=Math.hypot(dx,dy)||1,o=(s.off===undefined?0.4:s.off);return toS((s.a.x+s.b.x)/2-dy/L*o,(s.a.y+s.b.y)/2+dx/L*o)}
-var dOff=null,ldDrag=null,callD=null;
+var dOff=null,ldDrag=null,callD=null,epDrag=null;
+function epList(s){
+  if(s.type==='line'||s.type==='dim')return [{x:s.a.x,y:s.a.y},{x:s.b.x,y:s.b.y}];
+  if(s.type==='rect')return [{x:s.a.x,y:s.a.y},{x:s.b.x,y:s.a.y},{x:s.b.x,y:s.b.y},{x:s.a.x,y:s.b.y}];
+  if(s.type==='floor'||s.type==='duct')return fpts(s);
+  return [];
+}
+function epSet(s,i,t){
+  if(s.type==='line'||s.type==='dim'){if(i===0)s.a={x:t.x,y:t.y};else s.b={x:t.x,y:t.y}}
+  else if(s.type==='rect'){
+    if(i===0){s.a={x:t.x,y:t.y}}else if(i===1){s.b={x:t.x,y:s.b.y};s.a={x:s.a.x,y:t.y}}
+    else if(i===2){s.b={x:t.x,y:t.y}}else{s.a={x:t.x,y:s.a.y};s.b={x:s.b.x,y:t.y}}
+  }else if(s.type==='floor'||s.type==='duct'){
+    var q=fpts(s);q[i]={x:t.x,y:t.y};s.a={x:q[0].x,y:q[0].y};s.rel=q.map(function(z){return {x:z.x-q[0].x,y:z.y-q[0].y}})
+  }
+}
+function epOpenings(s,orig,i){
+  if(s.type!=='line'||!epDrag)return;
+  var L0=Math.hypot(orig.b.x-orig.a.x,orig.b.y-orig.a.y),L1=Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y);
+  epDrag.ops.forEach(function(q){var o=q.o,v=i===0?L1-(L0-q.s):q.s,hw=(o.w||0.9)/2;o.s=L1>2*hw?clamp(v,hw,L1-hw):L1/2})
+}
 function drawDim(s,col){
   var a=s.a,b=s.b,dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(L<1e-9)return;
   var nx=-dy/L,ny=dx/L,off=(s.off===undefined?0.4:s.off),sg=off<0?-1:1,ext=(s.ext===undefined?0.12:s.ext)*sg,gp=(s.gap||0)*sg;
@@ -451,7 +471,8 @@ function drawShape(s,isDraft){
   ctx.setLineDash([]);
   if(sel&&s.type==='text'&&s.ld&&state.ms.length===1){var lh0=toS(s.ld.x,s.ld.y);ctx.fillStyle=C.accent;ctx.fillRect(lh0[0]-5,lh0[1]-5,10,10);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(lh0[0]-5,lh0[1]-5,10,10)}
   if(sel&&s.type==='dim'&&state.ms.length===1){var hp=dimHandle(s);ctx.fillStyle=C.accent;ctx.fillRect(hp[0]-5,hp[1]-5,10,10);ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(hp[0]-5,hp[1]-5,10,10)}
-  if(sel&&(s.type==='line'||s.type==='dim')){[s.a,s.b].forEach(function(p){var q=toS(p.x,p.y);ctx.fillStyle=C.accent;ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill()})}
+  if(sel&&!state.printing&&state.tool==='select'&&state.ms.length===1){epList(s).forEach(function(p){var q=toS(p.x,p.y);ctx.fillStyle=C.accent;ctx.beginPath();ctx.arc(q[0],q[1],6,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()})}
+  else if(sel&&(s.type==='line'||s.type==='dim')){[s.a,s.b].forEach(function(p){var q=toS(p.x,p.y);ctx.fillStyle=C.accent;ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill()})}
   if(s.type!=='dim'&&s.type!=='text'&&(isDraft||showLbl(s,sel)))drawLabels(s,isDraft||sel?C.accent:C.muted);
 }
 
@@ -1236,6 +1257,8 @@ c2.addEventListener('pointerdown',function(e){
     var sd=state.shapes.filter(function(q){return q.id===state.ms[0]})[0];
     if(sd&&sd.type==='text'&&sd.ld){var lq=toS(sd.ld.x,sd.ld.y);if(Math.hypot(lq[0]-p.x,lq[1]-p.y)<=16){ldDrag={s:sd,moved:false};invalidate();return}}
     if(sd&&sd.type==='dim'){var hp0=dimHandle(sd);if(Math.hypot(hp0[0]-p.x,hp0[1]-p.y)<=16){dOff={s:sd,o:sd.off===undefined?0.4:sd.off};invalidate();return}}
+    if(sd){var el=epList(sd),rr=e.pointerType==='mouse'?11:18,bi=-1,bd2=rr;el.forEach(function(q,qi){var c=toS(q.x,q.y),d=Math.hypot(c[0]-p.x,c[1]-p.y);if(d<=bd2){bd2=d;bi=qi}});
+      if(bi>=0){epDrag={s:sd,i:bi,orig:clone(sd),moved:false,ops:sd.type==='line'?state.shapes.filter(function(o){return o.type==='opening'&&o.wid===sd.id}).map(function(o){return {o:o,s:o.s}}):[]};invalidate();return}}
   }
   if(t==='select'){
     var h=hit(w),mk=e.shiftKey||e.ctrlKey||e.metaKey||state.addSel;
@@ -1288,6 +1311,9 @@ c2.addEventListener('pointermove',function(e){
   var w=toW(p.x,p.y);setCoords(w);
   if(ldDrag&&primary===e.pointerId){var tq=target(w.x,w.y);ldDrag.s.ld={x:tq.x,y:tq.y};ldDrag.moved=true;invalidate();return}
   if(callD&&primary===e.pointerId){var tq2=target(w.x,w.y);callD.b={x:tq2.x,y:tq2.y};if(Math.hypot(p.x-callD.px,p.y-callD.py)>6)callD.moved=true;invalidate();return}
+  if(epDrag&&primary===e.pointerId){var es=epDrag.s,et=target(w.x,w.y),tp={x:et.x,y:et.y};
+    if((state.ortho||e.shiftKey)&&(es.type==='line'||es.type==='dim')){var fx=epDrag.i===0?es.b:es.a;if(Math.abs(tp.x-fx.x)>=Math.abs(tp.y-fx.y))tp.y=fx.y;else tp.x=fx.x}
+    epSet(es,epDrag.i,tp);epOpenings(es,epDrag.orig,epDrag.i);epDrag.moved=true;state.snapInfo={x:tp.x,y:tp.y,kind:et.kind};invalidate();return}
   if(dOff&&primary===e.pointerId){var ds=dOff.s,ddx=ds.b.x-ds.a.x,ddy=ds.b.y-ds.a.y,dL=Math.hypot(ddx,ddy)||1,v=(w.x-(ds.a.x+ds.b.x)/2)*(-ddy/dL)+(w.y-(ds.a.y+ds.b.y)/2)*(ddx/dL);v=Math.round(v*100)/100;if(Math.abs(v)<0.01)v=v<0?-0.01:0.01;ds.off=v;dOff.moved=true;invalidate();return}
   if(state.marq&&primary===e.pointerId){state.marq.b=w;invalidate();return}
   if(bgMv&&primary===e.pointerId&&state.bg){state.bg.x=bgMv.x+(w.x-bgMv.start.x);state.bg.y=bgMv.y+(w.y-bgMv.start.y);invalidate();return}
@@ -1321,7 +1347,7 @@ function endPtr(e){
   if(pan&&pan.id===e.pointerId){pan=null;save()}
   if(primary!==e.pointerId){if(!pts.size)primary=null;return}
   primary=null;
-  if(e.type==='pointercancel'){state.marq=null;bgMv=null;if(mv){mv.restore();mv=null}if(state.draft&&!state.draft.pending)state.draft=null;refreshEntry();invalidate();return}
+  if(e.type==='pointercancel'){if(epDrag){Object.assign(epDrag.s,epDrag.orig);epDrag.ops.forEach(function(q){q.o.s=q.s});epDrag=null}state.marq=null;bgMv=null;if(mv){mv.restore();mv=null}if(state.draft&&!state.draft.pending)state.draft=null;refreshEntry();invalidate();return}
   if(cutDrag){cutDrag=null;save();return}
   if(ldDrag){if(ldDrag.moved)pushHist();ldDrag=null;syncPanel();invalidate();return}
   if(callD){var cd=callD;callD=null;
@@ -1329,6 +1355,7 @@ function endPtr(e){
       sh.a={x:cd.b.x+(left?th.hw:-th.hw),y:cd.b.y+th.hh+0.02*sz};state.shapes.push(sh);pushHist();setTool('select');select(sh.id);
       setTimeout(function(){var ta=$('#panel textarea');if(ta){ta.focus();ta.select()}},60)}
     invalidate();return}
+  if(epDrag){if(epDrag.moved){pushHist();save()}epDrag=null;syncPanel();invalidate();return}
   if(dOff){if(dOff.moved)pushHist();dOff=null;syncPanel();invalidate();return}
   if(state.marq){finishMarq();invalidate();return}
   if(bgMv){bgMv=null;save();return}
@@ -1549,11 +1576,11 @@ function renderPanel(){
 }
 
 /* ---------- ferramentas e interface ---------- */
-var HINTS={hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Use as setas do painel para ajuste fino.',
+var HINTS={hand:'Move a vista toda. Pinça com dois dedos para o zoom.',select:'Toque num objeto para escolher e arraste para mover só ele. Com ele escolhido, arraste uma bolinha das pontas para esticar ou encolher. Setas do painel: ajuste fino.',
   wall:'Parede: arraste ou toque dois pontos. Digite a medida e confirme.',line:'Linha de marcação, só 2D. Serve para indicar mesas e equipamentos.',
   rect:'Retângulo de marcação, só 2D. Arraste a diagonal ou digite 2 x 1.',cut:'Corte: marque Longitudinal A / Transversal B e arraste a linha vermelha. No 3D o desenho aparece cortado.',floor:'Piso: toque dentro de uma sala fechada para criar o piso dela, ou marque os cantos (Alt força manual).',room:'Sala com paredes: arraste a diagonal ou digite 4 x 3.',
   circle:'Toque o centro e depois um ponto do raio.',sym:'Escolha o item em Sistemas e toque no desenho para colocar. Gire antes com o botão Girar.',text:'Toque onde o texto deve ficar. Depois digite no painel.',door:'Toque em cima de uma parede para abrir o vão da porta.',slide:'Toque em cima de uma parede para colocar uma porta de correr.',window:'Toque em cima de uma parede para abrir o vão da janela.',dim:'Toque os dois pontos a medir.',erase:'Toque num objeto para apagar.'};
-function updHint(){$('#hint').textContent=(state.tool==='select'&&state.pick?'Toque num objeto para escolher (não move). Arraste no vazio para selecionar vários. Para mover, use Mover (M).':HINTS[state.tool])+(state.penSeen&&state.tool!=='hand'?' A caneta desenha, os dedos movem a vista.':'')}
+function updHint(){$('#hint').textContent=(state.tool==='select'&&state.pick?'Toque num objeto para escolher (não move). Arraste a bolinha de uma ponta para esticar ou encolher. Arraste no vazio para selecionar vários. Para mover, use Mover (M).':HINTS[state.tool])+(state.penSeen&&state.tool!=='hand'?' A caneta desenha, os dedos movem a vista.':'')}
 function setTool(t){
   if(t==='pick'){state.pick=true;t='select'}else if(t==='select')state.pick=false;
   if(t==='esq'){state.symMode='esq';setTimeout(openSysMenu,0);return}
