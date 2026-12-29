@@ -2843,7 +2843,7 @@ function layNew(kind,paper,name){
   var car=mkIt('car',pw-M-cw,ph-M-ch,cw,ch,{titulo:kind==='cargas'?'QUADRO DE CARGAS E UNIFILAR':kind==='branco'?'':'PLANTA BAIXA',proj:curProj().name,cli:pr.cli||'',end:pr.end||'',rt:pr.rt||'',crea:pr.crea||'',des:pr.des||'',esc:'',data:'',pr:'',logo:pr.logo||null});
   if(kind==='planta'){
     var nh=Math.round((ph-2*M)*0.24),vp=mkIt('vp',M,M,pw-2*M-cw-3,ph-2*M-nh-3,{cx:0,cy:0,N:50,mono:false,area:false,bg:false,off:{},title:'PLANTA BAIXA',sb:true});
-    vpFit(vp);it.push(vp);var hc=ph-2*M-ch-3,hl=Math.round(hc*0.58);it.push(mkIt('leg',pw-M-cw,M,cw,hl,{fs:pw>500?1.3:1}));it.push(mkIt('fio',pw-M-cw,M+hl+3,cw,hc-hl-3,{}));it.push(mkIt('nt',M,ph-M-nh,pw-2*M-cw-3,nh,{txt:null,fs:0}));
+    vpFit(vp);it.push(vp);var hc=ph-2*M-ch-3,hl=Math.round(hc*0.38);it.push(mkIt('leg',pw-M-cw,M,cw,hl,{fs:pw>500?1.3:1}));it.push(mkIt('fio',pw-M-cw,M+hl+3,cw,hc-hl-3,{}));it.push(mkIt('nt',M,ph-M-nh,pw-2*M-cw-3,nh,{txt:null,fs:0}));
   }else if(kind==='cargas'){
     var nq=0;try{nq=calcQuadro().list.length}catch(e){}var qh=Math.max(30,Math.min(Math.round((ph-2*M)*0.38),Math.round((nq+4)*7.5+4)));
     it.push(mkIt('quadro',M,M,pw-2*M,qh,{}));
@@ -2917,13 +2917,25 @@ var LDRAW={
     lT(g,r.ph.map(function(p,k){return 'F'+(k+1)+': '+fmtVA(p)+' VA'}).join('   ')+(r.ent?'   ·   Entrada: cabo '+r.ent.cab+' mm², eletroduto '+r.ent.eld+' mm, disjuntor geral '+r.ent.disj+' A':''),3,y+rh*(Math.max(n,1)+1)+rh*0.9,fs*1.05,false,'left','#333')},
   unif:function(g,it){var r=calcQuadro();if(!r.list.length){lT(g,'Sem circuitos. Atribua o número do circuito aos pontos na planta.',3,8,4);return}
     var cv=unifilarCanvas(r,{nostamp:true}),sc=Math.min(it.w/cv.width,it.h/cv.height);g.drawImage(cv,(it.w-cv.width*sc)/2,(it.h-cv.height*sc)/2,cv.width*sc,cv.height*sc)},
-  fio:function(g,it){var f=fioCalc(),n=f.rows.length,hd=7,rh=Math.max(4,Math.min(8,(it.h-hd-2)/Math.max(n,1))),fs=Math.min(2.8,rh*0.42),cw=[0.12,0.25,0.43,0.2],cl=['Trecho','Circuitos','Fiação','Eletroduto'],x=0;
-    lT(g,'LEGENDA DE FIAÇÃO',3,5,3.2,true);g.lineWidth=0.25;g.strokeStyle='#111';g.beginPath();g.moveTo(0,hd);g.lineTo(it.w,hd);g.stroke();
+  fio:function(g,it){var f=fioCalc(),n=f.rows.length,hd=7,CL={F:'#c0392b',N:'#1f6fd0',PE:'#1e9e4a',R:'#d68a00'},cw=[0.14,0.66,0.2],tw=1.3,gh=3.4,lw=it.w*cw[1]-4;
+    lT(g,'LEGENDA DE FIAÇÃO',it.w/2,5,3.2,true,'center');g.lineWidth=0.25;g.strokeStyle='#111';g.beginPath();g.moveTo(0,hd);g.lineTo(it.w,hd);g.stroke();
     if(!n){lT(g,'Sem trechos: ligue o quadro e os pontos por eletrodutos.',3,hd+6,2.6,false,'left','#555');return}
-    var y0=hd;x=0;cw.forEach(function(c,k){if(k){g.beginPath();g.moveTo(x,y0);g.lineTo(x,y0+rh*n);g.stroke()}x+=it.w*c});
-    f.rows.forEach(function(r,i){var y=y0+rh*i,yy=y+rh*0.68;x=0;if(i){g.beginPath();g.moveTo(0,y);g.lineTo(it.w,y);g.stroke()}
-      var vals=[r.letter,r.circs.map(function(c){return 'C'+c}).join(', '),r.fio+(r.sec?' · '+r.sec:''),(r.dia?'Ø'+r.dia+' mm':'—')];
-      cw.forEach(function(c,k){var w=it.w*c;lT(g,lFit(g,vals[k],w-2,fs,k===0),k===0?x+w/2:x+1.2,yy,fs,k===0,k===0?'center':'left');x+=w})})},
+    var lay=f.rows.map(function(r){var ln=[[]],w=0;r.groups.forEach(function(q){var nt=q.F+q.N+q.PE+q.R,gw=Math.max(7,nt*tw+3);if(w+gw>lw-12&&ln[ln.length-1].length){ln.push([]);w=0}ln[ln.length-1].push({q:q,gw:gw});w+=gw});return {ln:ln,h:ln.length*10+4}});
+    var tot=0;lay.forEach(function(l){tot+=l.h});var sc=Math.min(1,(it.h-hd-6)/tot),y=hd,W=it.w/sc;
+    g.save();g.translate(0,hd);g.scale(sc,sc);y=0;
+    lay.forEach(function(L,i){var r=f.rows[i],h=L.h;g.strokeStyle='#111';g.lineWidth=0.25;if(i){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+      g.beginPath();g.moveTo(W*cw[0],y);g.lineTo(W*cw[0],y+h);g.moveTo(W*(cw[0]+cw[1]),y);g.lineTo(W*(cw[0]+cw[1]),y+h);g.stroke();
+      var cx=W*cw[0]/2,cy=y+h/2;g.lineWidth=0.3;g.beginPath();g.arc(cx,cy,3.6,0,7);g.stroke();lT(g,r.letter,cx,cy+1.2,3.2,true,'center');
+      L.ln.forEach(function(row,li){var ly=y+4+li*10+6,x0=W*cw[0]+2,x=x0;g.strokeStyle='#111';g.lineWidth=0.25;g.beginPath();g.moveTo(x0,ly);
+        var xe=x0+row.reduce(function(a,o){return a+o.gw},0)+4;g.lineTo(xe,ly);g.stroke();
+        row.forEach(function(o){var q=o.q,nt=q.F+q.N+q.PE+q.R,gx=x+o.gw/2-(nt-1)*tw/2,seq=[];for(var k=0;k<q.F;k++)seq.push('F');for(var k2=0;k2<q.N;k2++)seq.push('N');for(var k3=0;k3<q.PE;k3++)seq.push('PE');for(var k4=0;k4<q.R;k4++)seq.push('R');
+          seq.forEach(function(t,k){g.strokeStyle=CL[t];g.lineWidth=0.4;g.beginPath();g.moveTo(gx+k*tw-0.7,ly+gh/2);g.lineTo(gx+k*tw+0.7,ly-gh/2);g.stroke()});
+          lT(g,String(q.c),x+o.gw/2,ly-gh/2-0.8,2.3,true,'center');lT(g,'#'+String(q.sec).replace('.',','),x+o.gw/2,ly+gh/2+2.4,1.9,false,'center','#444');x+=o.gw});
+        if(li===L.ln.length-1){lT(g,'QD',xe+1,ly+0.8,2.4,true,'left')}});
+      lT(g,r.dia?'Ø'+r.dia+' mm':'—',W*(cw[0]+cw[1])+W*cw[2]/2,cy+1,2.6,false,'center');y+=h});
+    g.restore();
+    var ly2=it.h-2.2;lT(g,'F fase   N neutro   T terra   R retorno',3,ly2,1.9,false,'left','#444');
+    [['F','#c0392b'],['N','#1f6fd0'],['PE','#1e9e4a'],['R','#d68a00']].forEach(function(z,k){g.strokeStyle=z[1];g.lineWidth=0.5;g.beginPath();g.moveTo(it.w-30+k*7,ly2+0.5);g.lineTo(it.w-28.6+k*7,ly2-2.3);g.stroke()})},
   car:function(g,it,pg){
     var L=layInit(),idx=L.pages.indexOf(pg),vals={proj:it.proj,titulo:it.titulo,cli:it.cli,end:it.end,rt:it.rt,crea:it.crea,des:it.des,esc:it.esc||layAutoEsc(pg),data:it.data||new Date().toLocaleDateString('pt-BR'),pr:it.pr||((idx+1)+' de '+L.pages.length)};
     var lab={proj:'PROJETO',titulo:'TÍTULO DA PRANCHA',cli:'CLIENTE / RESPONSÁVEL',end:'ENDEREÇO / OBRA',rt:'RESP. TÉCNICO',crea:'CREA / CAU',des:'DESENHO',esc:'ESCALA',data:'DATA',pr:'PRANCHA'},w=it.w,h=it.h,rows,lw=0,lg=it.logo?layImg(it.logo,function(){if(LE)layPaint()}):null;
@@ -3625,13 +3637,13 @@ function buildTopo(){
       var keys={};for(var L in a.sw)keys[L]=1;for(var L2 in a.ll)keys[L2]=1;
       Object.keys(keys).forEach(function(L){var sIn=a.sw[L]||0,lIn=a.ll[L]||0;if(!(totS[L]>0))return;if((sIn>0&&lIn<(totL[L]||0))||(sIn===0&&lIn>0))R.push(L)});
       var e=edges[pe[n]],kk=nF+nN+nPE+R.length;info.kLen+=kk*e.len;
-      var key=pe[n],pc=pieceMap[key]||(pieceMap[key]={e:e,F:0,N:0,PE:0,R:[],circs:[],k:[]});
-      pc.F+=nF;pc.N+=nN;pc.PE+=nPE;R.forEach(function(L){pc.R.push(L);if(info.R.indexOf(L)<0)info.R.push(L)});pc.circs.push(+k);pc.k.push(kk);
+      var key=pe[n],pc=pieceMap[key]||(pieceMap[key]={e:e,F:0,N:0,PE:0,R:[],circs:[],k:[],d:[]});
+      pc.F+=nF;pc.N+=nN;pc.PE+=nPE;R.forEach(function(L){pc.R.push(L);if(info.R.indexOf(L)<0)info.R.push(L)});pc.circs.push(+k);pc.k.push(kk);pc.d.push({F:nF,N:nN,PE:nPE,R:R.length});
     });
     if(info.reach>0)info.kV+=3*vq0;
     circ[k]=info;
   });
-  var pieces=Object.keys(pieceMap).map(function(k){var pc=pieceMap[k],e=pc.e;return {x1:nodes[e.a].x,y1:nodes[e.a].y,x2:nodes[e.b].x,y2:nodes[e.b].y,len:e.len,duct:e.duct,F:pc.F,N:pc.N,PE:pc.PE,R:pc.R,circs:pc.circs,k:pc.k}});
+  var pieces=Object.keys(pieceMap).map(function(k){var pc=pieceMap[k],e=pc.e;return {x1:nodes[e.a].x,y1:nodes[e.a].y,x2:nodes[e.b].x,y2:nodes[e.b].y,len:e.len,duct:e.duct,F:pc.F,N:pc.N,PE:pc.PE,R:pc.R,circs:pc.circs,k:pc.k,d:pc.d}});
   return {ok:true,hasQD:hasQD,pieces:pieces,circ:circ,ducts:ducts.length,vert:vert,ram:ram};
 }
 var COD={1.5:3.0,2.5:3.7,4:4.3,6:4.9,10:6.4,16:8.0,25:10,35:11.5};
@@ -3678,11 +3690,13 @@ function fioCalc(){
   var gr={};ps.forEach(function(p,i){var r=fd(i);(gr[r]||(gr[r]={sig:sg(p),idx:[],len:0,best:p})).idx.push(i);gr[r].len+=p.len;if(p.len>gr[r].best.len)gr[r].best=p});
   var sigs={};Object.keys(gr).forEach(function(r){var g=gr[r];(sigs[g.sig]||(sigs[g.sig]={sig:g.sig,pc:g.best,len:0,ducts:{}})).len+=g.len;sigs[g.sig].ducts[g.best.duct]=1});
   var order=Object.keys(sigs).map(function(k){return sigs[k]}).sort(function(a,b){var ca=a.pc.circs.slice().sort(num),cb=b.pc.circs.slice().sort(num);return (ca[0]||0)-(cb[0]||0)||a.sig.localeCompare(b.sig)});
-  var L=function(n){var t='';do{t=String.fromCharCode(65+n%26)+t;n=Math.floor(n/26)-1}while(n>=0);return t},lt={};
+  var L=function(n){return String(n+1)},lt={};
   var rows=order.map(function(o,i){var pc=o.pc,m={};pc.circs.forEach(function(c,ix){var sc=sec[c]||2.5;m[sc]=(m[sc]||0)+pc.k[ix]});lt[o.sig]=L(i);
     var dia=0;Object.keys(o.ducts).forEach(function(id){var d=state.shapes.filter(function(z){return String(z.id)===String(id)})[0];if(d)dia=Math.max(dia,ductDia(d));else if(q.dd&&q.dd[id])dia=Math.max(dia,q.dd[id])});
+    var gm={};pc.circs.forEach(function(c,ix){var d=pc.d&&pc.d[ix]||{F:0,N:0,PE:0,R:0},g=gm[c]||(gm[c]={c:c,F:0,N:0,PE:0,R:0,sec:sec[c]||2.5});g.F+=d.F;g.N+=d.N;g.PE+=d.PE;g.R+=d.R});
+    var groups=Object.keys(gm).map(function(c){return gm[c]}).sort(function(x,y){return x.c-y.c});
     var cs=pc.circs.slice().sort(num);
-    return {letter:L(i),circs:cs,fio:(pc.F?pc.F+'F':'')+(pc.N?' '+pc.N+'N':'')+(pc.PE?' '+pc.PE+'T':'')+(pc.R.length?' '+pc.R.length+'R':''),sec:Object.keys(m).sort(function(a,b){return b-a}).map(function(s0){return m[s0]+' × '+String(s0).replace('.',',')+' mm²'}).join(' + '),dia:dia,len:o.len}});
+    return {letter:L(i),groups:groups,circs:cs,fio:'',sec:'',dia:dia,len:o.len}});
   var marks=[];Object.keys(gr).forEach(function(r){var g=gr[r];if(g.len<0.4)return;var p=g.best;marks.push({x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2,letter:lt[g.sig]})});
   FIOC={rows:rows,marks:marks};FIOK=k;return FIOC;
 }
