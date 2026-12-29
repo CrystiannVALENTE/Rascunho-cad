@@ -1502,7 +1502,7 @@ function renderPanel(){
   }
   if(s.type==='duct'){
     var ssel=selEl([['ele','Elétrica'],['som','Sonorização'],['rede','Rede e CFTV'],['aut','Automação']],dSis(s));ssel.onchange=function(){s.sis=ssel.value;if(s.sis!=='ele')delete s.ckt;pushHist();syncPanel();invalidate()};p.appendChild(row('Sistema',ssel));
-    if(dSis(s)==='ele')p.appendChild(cktRow('Circuito (opcional; ligado ao quadro é automático)',function(){return s.ckt||0},function(v){s.ckt=v>0?Math.round(v):undefined}));
+    if(dSis(s)==='ele'){var ni=document.createElement('div');ni.style.cssText='font-size:12px;color:var(--muted);margin:0 0 8px';ni.textContent='Circuitos: automático (calculado pelo caminho até o quadro).';p.appendChild(ni)}
     p.appendChild(row(ductManual(s)?'Diâmetro (mm) — manual':'Diâmetro (mm) — automático',numField(function(){return ductDia(s)},function(v){if(v>0){s.dia=v;s.diaSet=true}})));
     var tsel=selEl([['cor','Corrugado (flexível)'],['rig','Rígido PVC']],dTp(s));tsel.onchange=function(){s.tp=tsel.value;pushHist();syncPanel();invalidate()};p.appendChild(row('Tipo',tsel));
     var isel=selEl([['pe','Embutido na parede'],['pa','Aparente na parede'],['so','Embutido no solo/piso'],['ae','Aéreo (teto/forro)']],dIns(s));isel.onchange=function(){s.ins=isel.value;s.tp=insTp(s.ins);pushHist();syncPanel();invalidate()};p.appendChild(row('Instalação',isel));
@@ -2436,7 +2436,7 @@ function renderMultiPanel(p){
   p.hidden=false;p.replaceChildren();
   var h=document.createElement('h3'),t=document.createElement('span');t.textContent=state.ms.length+' objetos';h.appendChild(t);
   var x=document.createElement('button');x.className='btn mini';x.textContent='✕';x.setAttribute('aria-label','Fechar');x.onclick=function(){select(null)};h.appendChild(x);p.appendChild(h);
-  var loads=list.filter(function(z){return z.type==='duct'||(z.type==='sym'&&ELV[z.key])});
+  var loads=list.filter(function(z){return z.type==='sym'&&ELV[z.key]});
   if(loads.length){
     var cv=loads[0].ckt||0;
     p.appendChild(cktRow('Circuito dos '+loads.length+' pontos',function(){return cv},function(v){cv=v;loads.forEach(function(z){z.ckt=v>0?Math.round(v):undefined})}));
@@ -3907,7 +3907,7 @@ function addDuct(q){
   var a=q[0],ck;
   var near=function(pt){var best=null,bd=0.35;state.shapes.forEach(function(z){if(z.type==='sym'&&z.ckt&&ELV[z.key]){var d=Math.hypot(z.a.x-pt.x,z.a.y-pt.y);if(d<bd){bd=d;best=z.ckt}}});return best};
   ck=near(q[q.length-1])||near(q[0]);
-  state.shapes.push({id:state.nextId++,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),ckt:DDEF.sis==='ele'?(ck||undefined):undefined,sis:DDEF.sis,tp:DDEF.tp,ins:DDEF.ins,rad:DDEF.rad>0?DDEF.rad:undefined,h:0,t:0});
+  state.shapes.push({id:state.nextId++,type:'duct',a:{x:a.x,y:a.y},rel:q.map(function(z){return {x:z.x-a.x,y:z.y-a.y}}),sis:DDEF.sis,tp:DDEF.tp,ins:DDEF.ins,rad:DDEF.rad>0?DDEF.rad:undefined,h:0,t:0});
   pushHist();invalidate();
 }
 function drawDucts(){
