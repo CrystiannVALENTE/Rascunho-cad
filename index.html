@@ -228,6 +228,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" id="mSpread" title="Afasta os blocos que estão um em cima do outro e leva junto a ponta do eletroduto ligada a eles">Afastar blocos sobrepostos</button>
         <button class="btn" id="mLook" title="Troca entre o visual parecido com o AutoCAD e o visual moderno">Visual: AutoCAD</button>
         <button class="btn" id="mCur" title="Tipo de cursor do mouse no desenho">Cursor: mira grande</button>
+        <button class="btn" id="mFio" title="Como mostrar a fiação dos circuitos sobre os eletrodutos">Fiação nos eletrodutos: só letras</button>
         <button class="btn" id="mLeg">Legenda no desenho: ligada</button>
         <button class="btn" id="mModo">Modo: completo (PC)</button>
         <button class="btn" id="mUi">Tamanho dos botões: normal</button>
@@ -523,7 +524,7 @@ function draw(){
     else if(si.kind==='edge'){ctx.strokeStyle=C.accent;ctx.beginPath();ctx.moveTo(q[0]-5,q[1]-5);ctx.lineTo(q[0]+5,q[1]+5);ctx.moveTo(q[0]+5,q[1]-5);ctx.lineTo(q[0]-5,q[1]+5);ctx.stroke()}
     else{ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.stroke()}
   }
-  drawDucts();drawSomLegend();drawCuts();drawFloorDraft();drawRuler();drawMarq();drawBgCal();drawAcad();
+  drawDucts();drawFio();drawSomLegend();drawCuts();drawFloorDraft();drawRuler();drawMarq();drawBgCal();drawAcad();
 }
 
 /* ---------- cota por fora ---------- */
@@ -2249,7 +2250,7 @@ $('#m3').addEventListener('click',function(){setMode('3d')});
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 /* ---------- camadas ---------- */
-var LAYERS=[['dim','Cotas'],['text','Textos'],['ele','Sistemas: elétrica'],['hid','Sistemas: hidráulica'],['cli','Sistemas: climatização'],['av','Sistemas: som e imagem'],['red','Sistemas: rede e CFTV'],['aut','Símbolos: automação'],['seg','Símbolos: segurança'],['mob','Símbolos: mobiliário'],['area','Áreas dos ambientes'],['bg','Imagem de fundo'],['grid','Grade e eixos']];
+var LAYERS=[['dim','Cotas'],['text','Textos'],['ele','Sistemas: elétrica'],['hid','Sistemas: hidráulica'],['cli','Sistemas: climatização'],['av','Sistemas: som e imagem'],['red','Sistemas: rede e CFTV'],['aut','Símbolos: automação'],['seg','Símbolos: segurança'],['mob','Símbolos: mobiliário'],['area','Áreas dos ambientes'],['bg','Imagem de fundo'],['fio','Fiação dos eletrodutos (letras dos trechos)'],['grid','Grade e eixos']];
 function layerOn(k){return state.layers[k]!==false}
 function vis(s){
   if(s.hid)return false;
@@ -2842,7 +2843,7 @@ function layNew(kind,paper,name){
   var car=mkIt('car',pw-M-cw,ph-M-ch,cw,ch,{titulo:kind==='cargas'?'QUADRO DE CARGAS E UNIFILAR':kind==='branco'?'':'PLANTA BAIXA',proj:curProj().name,cli:pr.cli||'',end:pr.end||'',rt:pr.rt||'',crea:pr.crea||'',des:pr.des||'',esc:'',data:'',pr:'',logo:pr.logo||null});
   if(kind==='planta'){
     var nh=Math.round((ph-2*M)*0.24),vp=mkIt('vp',M,M,pw-2*M-cw-3,ph-2*M-nh-3,{cx:0,cy:0,N:50,mono:false,area:false,bg:false,off:{},title:'PLANTA BAIXA',sb:true});
-    vpFit(vp);it.push(vp);it.push(mkIt('leg',pw-M-cw,M,cw,ph-2*M-ch-3,{fs:pw>500?1.3:1}));it.push(mkIt('nt',M,ph-M-nh,pw-2*M-cw-3,nh,{txt:null,fs:0}));
+    vpFit(vp);it.push(vp);var hc=ph-2*M-ch-3,hl=Math.round(hc*0.58);it.push(mkIt('leg',pw-M-cw,M,cw,hl,{fs:pw>500?1.3:1}));it.push(mkIt('fio',pw-M-cw,M+hl+3,cw,hc-hl-3,{}));it.push(mkIt('nt',M,ph-M-nh,pw-2*M-cw-3,nh,{txt:null,fs:0}));
   }else if(kind==='cargas'){
     var nq=0;try{nq=calcQuadro().list.length}catch(e){}var qh=Math.max(30,Math.min(Math.round((ph-2*M)*0.38),Math.round((nq+4)*7.5+4)));
     it.push(mkIt('quadro',M,M,pw-2*M,qh,{}));
@@ -2916,6 +2917,13 @@ var LDRAW={
     lT(g,r.ph.map(function(p,k){return 'F'+(k+1)+': '+fmtVA(p)+' VA'}).join('   ')+(r.ent?'   ·   Entrada: cabo '+r.ent.cab+' mm², eletroduto '+r.ent.eld+' mm, disjuntor geral '+r.ent.disj+' A':''),3,y+rh*(Math.max(n,1)+1)+rh*0.9,fs*1.05,false,'left','#333')},
   unif:function(g,it){var r=calcQuadro();if(!r.list.length){lT(g,'Sem circuitos. Atribua o número do circuito aos pontos na planta.',3,8,4);return}
     var cv=unifilarCanvas(r,{nostamp:true}),sc=Math.min(it.w/cv.width,it.h/cv.height);g.drawImage(cv,(it.w-cv.width*sc)/2,(it.h-cv.height*sc)/2,cv.width*sc,cv.height*sc)},
+  fio:function(g,it){var f=fioCalc(),n=f.rows.length,hd=7,rh=Math.max(4,Math.min(8,(it.h-hd-2)/Math.max(n,1))),fs=Math.min(2.8,rh*0.42),cw=[0.12,0.25,0.43,0.2],cl=['Trecho','Circuitos','Fiação','Eletroduto'],x=0;
+    lT(g,'LEGENDA DE FIAÇÃO',3,5,3.2,true);g.lineWidth=0.25;g.strokeStyle='#111';g.beginPath();g.moveTo(0,hd);g.lineTo(it.w,hd);g.stroke();
+    if(!n){lT(g,'Sem trechos: ligue o quadro e os pontos por eletrodutos.',3,hd+6,2.6,false,'left','#555');return}
+    var y0=hd;x=0;cw.forEach(function(c,k){if(k){g.beginPath();g.moveTo(x,y0);g.lineTo(x,y0+rh*n);g.stroke()}x+=it.w*c});
+    f.rows.forEach(function(r,i){var y=y0+rh*i,yy=y+rh*0.68;x=0;if(i){g.beginPath();g.moveTo(0,y);g.lineTo(it.w,y);g.stroke()}
+      var vals=[r.letter,r.circs.map(function(c){return 'C'+c}).join(', '),r.fio+(r.sec?' · '+r.sec:''),(r.dia?'Ø'+r.dia+' mm':'—')];
+      cw.forEach(function(c,k){var w=it.w*c;lT(g,lFit(g,vals[k],w-2,fs,k===0),k===0?x+w/2:x+1.2,yy,fs,k===0,k===0?'center':'left');x+=w})})},
   car:function(g,it,pg){
     var L=layInit(),idx=L.pages.indexOf(pg),vals={proj:it.proj,titulo:it.titulo,cli:it.cli,end:it.end,rt:it.rt,crea:it.crea,des:it.des,esc:it.esc||layAutoEsc(pg),data:it.data||new Date().toLocaleDateString('pt-BR'),pr:it.pr||((idx+1)+' de '+L.pages.length)};
     var lab={proj:'PROJETO',titulo:'TÍTULO DA PRANCHA',cli:'CLIENTE / RESPONSÁVEL',end:'ENDEREÇO / OBRA',rt:'RESP. TÉCNICO',crea:'CREA / CAU',des:'DESENHO',esc:'ESCALA',data:'DATA',pr:'PRANCHA'},w=it.w,h=it.h,rows,lw=0,lg=it.logo?layImg(it.logo,function(){if(LE)layPaint()}):null;
@@ -2944,7 +2952,7 @@ function layBmp(it,pg,K,cap){
   var base=layBase(it,pg),e=layCache[it.id];if(e&&e.key===base&&(e.K===K||layFast))return e.c;
   var Kc=Math.min(K,Math.sqrt((cap||10e6)/(it.w*it.h))),c=document.createElement('canvas');c.width=Math.max(2,Math.round(it.w*Kc));c.height=Math.max(2,Math.round(it.h*Kc));
   var g=c.getContext('2d');g.setTransform(c.width/it.w,0,0,c.height/it.h,0,0);
-  try{LDRAW[it.t](g,it,pg);var bd=(it.t==='vp'||it.t==='leg'||it.t==='nt'||it.t==='quadro')?it.nob!==true:(it.t==='unif'||it.t==='txt'||it.t==='img')?it.bd===true:false;
+  try{LDRAW[it.t](g,it,pg);var bd=(it.t==='vp'||it.t==='leg'||it.t==='nt'||it.t==='quadro'||it.t==='fio')?it.nob!==true:(it.t==='unif'||it.t==='txt'||it.t==='img')?it.bd===true:false;
     if(bd){g.lineWidth=0.35;g.strokeStyle='#111';g.strokeRect(0,0,it.w,it.h)}}
   catch(err){g.fillStyle='#c00';g.font='4px sans-serif';g.fillText('erro: '+err.message,2,6)}
   layCache[it.id]={key:base,K:K,c:c};return c;
@@ -3054,7 +3062,7 @@ function lbBuild(){
   L.pages.forEach(function(pg,i){bar.appendChild(lbBtn(pg.name||('Layout '+(i+1)),function(){L.cur=i;LE.sel=null;layFitView();lbBuild();lpBuild();layPaint();save()},i===L.cur))});
   bar.appendChild(lbBtn('＋',layNewDlg,false,'Nova prancha'));
   var sp=document.createElement('span');sp.style.flex='1';bar.appendChild(sp);
-  var ins=selEl([['','Inserir…'],['vp','Vista da planta'],['leg','Legenda'],['nt','Notas gerais'],['quadro','Quadro de cargas'],['unif','Diagrama unifilar'],['car','Carimbo'],['txt','Texto'],['ret','Retângulo'],['img','Imagem / logo']],'');ins.style.cssText='width:auto;min-height:34px;font-size:13px';
+  var ins=selEl([['','Inserir…'],['vp','Vista da planta'],['leg','Legenda'],['nt','Notas gerais'],['quadro','Quadro de cargas'],['unif','Diagrama unifilar'],['fio','Legenda de fiação'],['car','Carimbo'],['txt','Texto'],['ret','Retângulo'],['img','Imagem / logo']],'');ins.style.cssText='width:auto;min-height:34px;font-size:13px';
   ins.onchange=function(){var t=ins.value;ins.value='';if(t)layAdd(t)};bar.appendChild(ins);
   LE.bUndo=lbBtn('Desfazer',function(){layUndo(-1)});LE.bRedo=lbBtn('Refazer',function(){layUndo(1)});bar.appendChild(LE.bUndo);bar.appendChild(LE.bRedo);
   bar.appendChild(lbBtn('−',function(){lZoom(1/1.25)},false,'Diminuir'));bar.appendChild(lbBtn('+',function(){lZoom(1.25)},false,'Aumentar'));bar.appendChild(lbBtn('Ajustar',function(){layFitView();layPaint()}));
@@ -3084,7 +3092,7 @@ function lpBuild(){
     if(L.pages.length>1)B('Excluir prancha',function(){if(!confirm('Excluir esta prancha?'))return;L.pages.splice(L.cur,1);L.cur=Math.max(0,L.cur-1);LE.sel=null;layCommit();lbBuild();lpBuild();layFitView();layPaint()},'danger');
     return;
   }
-  var NM={vp:'Vista da planta',leg:'Legenda',nt:'Notas gerais',quadro:'Quadro de cargas',unif:'Diagrama unifilar',car:'Carimbo',txt:'Texto',ret:'Retângulo',img:'Imagem'};
+  var NM={vp:'Vista da planta',leg:'Legenda',nt:'Notas gerais',quadro:'Quadro de cargas',unif:'Diagrama unifilar',fio:'Legenda de fiação',car:'Carimbo',txt:'Texto',ret:'Retângulo',img:'Imagem'};
   H(NM[it.t]);
   var gr=document.createElement('div');gr.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
   [['x','X (mm)'],['y','Y (mm)'],['w','Largura'],['h','Altura']].forEach(function(f){var d=lpNum(f[1],function(){return it[f[0]]},function(v){it[f[0]]=Math.max(f[0]==='w'||f[0]==='h'?5:-2000,v)});LE.geo[f[0]]=d.inp;gr.appendChild(d)});pn.appendChild(gr);
@@ -3122,7 +3130,7 @@ function lpBuild(){
   }
   if(it.t==='ret'){pn.appendChild(lpNum('Espessura da linha (mm)',function(){return it.lw||0.35},function(v){it.lw=Math.max(0.05,Math.min(3,v))}));var cf2=chk('Preenchimento cinza claro',!!it.fill);cf2.cb.onchange=function(){it.fill=cf2.cb.checked?'#eeeeee':null;layCommit();layPaint()};pn.appendChild(cf2)}
   if(it.t==='img')B(it.src?'Trocar imagem':'Escolher imagem',function(){lpLogo(function(d){it.src=d;layCommit();lpBuild();layPaint()})});
-  if(['vp','leg','nt','quadro'].indexOf(it.t)>=0){var cn=chk('Borda',it.nob!==true);cn.cb.onchange=function(){it.nob=!cn.cb.checked;layCommit();layPaint()};pn.appendChild(cn)}
+  if(['vp','leg','nt','quadro','fio'].indexOf(it.t)>=0){var cn=chk('Borda',it.nob!==true);cn.cb.onchange=function(){it.nob=!cn.cb.checked;layCommit();layPaint()};pn.appendChild(cn)}
   if(['unif','txt','img'].indexOf(it.t)>=0){var cn2=chk('Borda',it.bd===true);cn2.cb.onchange=function(){it.bd=cn2.cb.checked;layCommit();layPaint()};pn.appendChild(cn2)}
   var sep=document.createElement('div');sep.style.cssText='height:1px;background:var(--line);margin:10px 0';pn.appendChild(sep);
   B('Para frente',function(){var a=pg.items,i=a.indexOf(it);if(i<a.length-1){a.splice(i,1);a.push(it);layCommit();layPaint()}});B('Para trás',function(){var a=pg.items,i=a.indexOf(it);if(i>0){a.splice(i,1);a.unshift(it);layCommit();layPaint()}});
@@ -3132,7 +3140,7 @@ function layDup(){var it=laySel();if(!it)return;var c=JSON.parse(JSON.stringify(
 function layDel(){var it=laySel();if(!it)return;var a=layCur().items;a.splice(a.indexOf(it),1);LE.sel=null;layCommit();lpBuild();layPaint()}
 function layAdd(t){
   var pg=layCur(),P=PAPER[pg.paper]||PAPER.A3,M=P[0]>500?12:8,it;
-  var def={vp:[P[0]*0.5,P[1]*0.5],leg:[Math.min(80,P[0]*0.22),P[1]*0.6],nt:[P[0]*0.5,P[1]*0.22],quadro:[P[0]*0.6,P[1]*0.3],unif:[P[0]*0.5,P[1]*0.4],txt:[80,14],ret:[80,50],img:[50,30]};
+  var def={vp:[P[0]*0.5,P[1]*0.5],leg:[Math.min(80,P[0]*0.22),P[1]*0.6],nt:[P[0]*0.5,P[1]*0.22],quadro:[P[0]*0.6,P[1]*0.3],fio:[Math.min(110,P[0]*0.26),P[1]*0.3],unif:[P[0]*0.5,P[1]*0.4],txt:[80,14],ret:[80,50],img:[50,30]};
   if(t==='car'){var tmp=layNew('branco',pg.paper);it=tmp.items[0];it.id=layInit().nid++}
   else{var d=def[t];it=mkIt(t,M+4,M+4,Math.round(d[0]),Math.round(d[1]),{});
     if(t==='vp'){Object.assign(it,{cx:0,cy:0,N:50,mono:false,area:false,bg:false,off:{},title:'PLANTA BAIXA',sb:true});vpFit(it)}
@@ -3208,9 +3216,12 @@ function tabsUpd(){
   ((L&&L.pages)||[]).forEach(function(p,i){mk(p.name||('Prancha '+(i+1)),false,function(){layInit().cur=i;openLayout()},'Abrir esta prancha (layout)')});
   mk('＋',false,function(){var had=!!(state.lay&&state.lay.pages&&state.lay.pages.length);openLayout();if(had&&LE)layNewDlg()},'Nova prancha (layout)');
 }
-var _ls0=loadStored;loadStored=function(){var r=_ls0.apply(this,arguments);tabsUpd();return r};
+var _ls0=loadStored;loadStored=function(){var r=_ls0.apply(this,arguments);tabsUpd();if(typeof fioUpd==='function')fioUpd();return r};
 var _lc0=layClose;layClose=function(){_lc0();tabsUpd()};
 $('#mLook').addEventListener('click',function(){LOOK=!LOOK;try{localStorage.setItem('rascunho-look',LOOK?'a':'m')}catch(e){}applyLook()});
+var FIOM=[['let','só letras dos trechos'],['trac','traços e textos'],['amb','letras e traços'],['off','escondida']];
+function fioUpd(){var m=FIOM.filter(function(z){return z[0]===(state.elet.fio||'let')})[0]||FIOM[0];$('#mFio').textContent='Fiação nos eletrodutos: '+m[1]}
+$('#mFio').addEventListener('click',function(){var i=FIOM.findIndex(function(z){return z[0]===(state.elet.fio||'let')});state.elet.fio=FIOM[(i+1)%FIOM.length][0];save();fioUpd();invalidate()});fioUpd();
 $('#mCur').addEventListener('click',function(){CUR=CUR==='g'?'p':CUR==='p'?'n':'g';try{localStorage.setItem('rascunho-cur',CUR)}catch(e){}applyLook()});
 applyLook();tabsUpd();
 
@@ -3653,7 +3664,39 @@ function ductSuggest(d){
   var sg=ductSuggestWith(d,tr,sec);if(!sg)return null;
   sg.txt=sg.txt+' → Ø'+sg.dia+' mm (ocupação até 40%)'+(sg.over?' ⚠ passa do máximo do '+TPN[dTp(d)].toLowerCase()+'; divida os circuitos ou use rígido maior':'');return sg;
 }
+/* ---------- legenda de fiação: letra por trecho (mesma composição de circuitos) ---------- */
+var FIOC=null,FIOK='';
+function fioCalc(){
+  var q=getQ(),tp=getTopo(),k=TOPOSIG+'#'+JSON.stringify(state.elet);if(FIOC&&FIOK===k)return FIOC;
+  var sec={};q.list.forEach(function(c){sec[c.n]=c.sec||2.5});
+  var ps=(tp.ok&&tp.hasQD)?tp.pieces:[],num=function(a,b){return a-b};
+  var sg=function(pc){return pc.circs.slice().sort(num).join(',')+'|'+pc.F+'.'+pc.N+'.'+pc.PE+'.'+pc.R.slice().sort().join('')};
+  var par=ps.map(function(_,i){return i});function fd(i){while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i}
+  var tc=function(a,b,c,d){return Math.hypot(a-c,b-d)<0.06};
+  for(var i=0;i<ps.length;i++)for(var j=i+1;j<ps.length;j++){var A=ps[i],B=ps[j];if(A.duct!==B.duct||sg(A)!==sg(B))continue;
+    if(tc(A.x1,A.y1,B.x1,B.y1)||tc(A.x1,A.y1,B.x2,B.y2)||tc(A.x2,A.y2,B.x1,B.y1)||tc(A.x2,A.y2,B.x2,B.y2))par[fd(i)]=fd(j)}
+  var gr={};ps.forEach(function(p,i){var r=fd(i);(gr[r]||(gr[r]={sig:sg(p),idx:[],len:0,best:p})).idx.push(i);gr[r].len+=p.len;if(p.len>gr[r].best.len)gr[r].best=p});
+  var sigs={};Object.keys(gr).forEach(function(r){var g=gr[r];(sigs[g.sig]||(sigs[g.sig]={sig:g.sig,pc:g.best,len:0,ducts:{}})).len+=g.len;sigs[g.sig].ducts[g.best.duct]=1});
+  var order=Object.keys(sigs).map(function(k){return sigs[k]}).sort(function(a,b){var ca=a.pc.circs.slice().sort(num),cb=b.pc.circs.slice().sort(num);return (ca[0]||0)-(cb[0]||0)||a.sig.localeCompare(b.sig)});
+  var L=function(n){var t='';do{t=String.fromCharCode(65+n%26)+t;n=Math.floor(n/26)-1}while(n>=0);return t},lt={};
+  var rows=order.map(function(o,i){var pc=o.pc,m={};pc.circs.forEach(function(c,ix){var sc=sec[c]||2.5;m[sc]=(m[sc]||0)+pc.k[ix]});lt[o.sig]=L(i);
+    var dia=0;Object.keys(o.ducts).forEach(function(id){var d=state.shapes.filter(function(z){return String(z.id)===String(id)})[0];if(d)dia=Math.max(dia,ductDia(d));else if(q.dd&&q.dd[id])dia=Math.max(dia,q.dd[id])});
+    var cs=pc.circs.slice().sort(num);
+    return {letter:L(i),circs:cs,fio:(pc.F?pc.F+'F':'')+(pc.N?' '+pc.N+'N':'')+(pc.PE?' '+pc.PE+'T':'')+(pc.R.length?' '+pc.R.length+'R':''),sec:Object.keys(m).sort(function(a,b){return b-a}).map(function(s0){return m[s0]+' × '+String(s0).replace('.',',')+' mm²'}).join(' + '),dia:dia,len:o.len}});
+  var marks=[];Object.keys(gr).forEach(function(r){var g=gr[r];if(g.len<0.4)return;var p=g.best;marks.push({x1:p.x1,y1:p.y1,x2:p.x2,y2:p.y2,letter:lt[g.sig]})});
+  FIOC={rows:rows,marks:marks};FIOK=k;return FIOC;
+}
 function drawFio(){
+  if(SKETCH)return;var md=state.elet.fio||'let';if(md==='off'||!layerOn('fio'))return;
+  if(md==='trac'||md==='amb')drawFioTicks();
+  if(md==='let'||md==='amb'){var f=fioCalc();if(!f.marks.length)return;
+    ctx.save();ctx.setLineDash([]);ctx.font='700 11px "IBM Plex Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    f.marks.forEach(function(m){var A=toS(m.x1,m.y1),B=toS(m.x2,m.y2),sl=Math.hypot(B[0]-A[0],B[1]-A[1])||1,ux=(B[0]-A[0])/sl,uy=(B[1]-A[1])/sl,mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,cx=mx-uy*14,cy=my+ux*14,w=Math.max(9,ctx.measureText(m.letter).width/2+4);
+      ctx.strokeStyle='#e0a24a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(mx,my);ctx.lineTo(cx,cy);ctx.stroke();
+      ctx.beginPath();ctx.arc(cx,cy,w,0,7);ctx.fillStyle=C.bg;ctx.fill();ctx.lineWidth=1.6;ctx.stroke();ctx.fillStyle='#e0a24a';ctx.fillText(m.letter,cx,cy+0.5)});
+    ctx.restore()}
+}
+function drawFioTicks(){
   var tp=getTopo();if(!tp.ok||!tp.hasQD)return;
   ctx.save();ctx.lineWidth=1.3;ctx.font='600 10px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.textBaseline='top';
   tp.pieces.forEach(function(pc){
