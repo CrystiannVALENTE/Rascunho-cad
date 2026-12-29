@@ -2764,15 +2764,16 @@ function openSheet(){
     var rb=document.createElement('button');rb.className='btn';rb.style.cssText='min-height:32px;margin-top:6px';rb.textContent='Restaurar notas padrão';rb.onclick=function(){taN.value=NOTAS_DEF};
     var nw=document.createElement('div');nw.appendChild(taN);nw.appendChild(rb);stN=stk('Notas (edite à vontade; cada linha é um parágrafo)',nw);stN.hidden=true;b.appendChild(stN);
     sS.onchange=function(){stN.hidden=sS.value!=='notas'};
+    cM=selEl([['0','Colorida (como na tela)'],['1','Monocromática (planta cinza, só os sistemas coloridos)']],pref.mono?'1':'0');b.appendChild(stk('Cores da planta',cM));
     iPn=inp(String(pref.pn||1),'nº');iPt=inp(String(pref.pt||''),'total');var pr=document.createElement('div');pr.style.cssText='display:flex;gap:8px;align-items:center';pr.appendChild(iPn);var ds=document.createElement('span');ds.textContent='de';ds.style.color='var(--muted)';pr.appendChild(ds);pr.appendChild(iPt);b.appendChild(stk('Prancha (deixe o total vazio para não numerar)',pr));
     sP=selEl([['A4','A4 (297 x 210 mm)'],['A3','A3 (420 x 297 mm)'],['A2','A2 (594 x 420 mm)'],['A1','A1 (841 x 594 mm)'],['A0','A0 (1189 x 841 mm)']],pref.paper||'A4');b.appendChild(stk('Papel (deitado)',sP));
     sE=selEl([['0','Automática (a maior que couber)'],['20','1:20'],['25','1:25'],['50','1:50'],['75','1:75'],['100','1:100'],['125','1:125'],['150','1:150'],['200','1:200'],['250','1:250'],['500','1:500']],String(pref.scale||0));b.appendChild(stk('Escala',sE));
-    cA=chk('Mostrar áreas dos ambientes',pref.areaOn===true);b.appendChild(cA);cM=chk('Planta monocromática (só os sistemas coloridos)',!!pref.mono);b.appendChild(cM);
+    cA=chk('Mostrar áreas dos ambientes',pref.areaOn===true);b.appendChild(cA);
     cB=chk('Mostrar imagem de fundo',!!pref.bg);b.appendChild(cB);
     var n=document.createElement('div');n.className='stk';n.innerHTML='<label>Imprima em 100% (tamanho real do papel) para a escala valer.</label>';b.appendChild(n);
   },[{t:'Fechar'},{t:'Baixar PNG',fn:function(){go('png');return false}},{t:'Baixar PDF',cls:'primary',fn:function(){go('pdf');return false}}]);
   function go(kind){
-    var o={name:iN.value.trim()||'Projeto',cliente:iC.value.trim(),paper:sP.value,scale:+sE.value||0,area:cA.cb.checked,mono:cM.cb.checked,notas:taN.value,bg:cB.cb.checked,src:sS.value,pn:Math.max(1,parseInt(iPn.value)||1),pt:Math.max(0,parseInt(iPt.value)||0)};
+    var o={name:iN.value.trim()||'Projeto',cliente:iC.value.trim(),paper:sP.value,scale:+sE.value||0,area:cA.cb.checked,mono:cM.value==='1',notas:taN.value,bg:cB.cb.checked,src:sS.value,pn:Math.max(1,parseInt(iPn.value)||1),pt:Math.max(0,parseInt(iPt.value)||0)};
     if(o.src==='notas'){state.notas=(o.notas&&o.notas.trim()&&o.notas!==NOTAS_DEF)?o.notas:null;save()}
     if(o.src==='3d'){o.cap=cap3D(false,true);if(!o.cap){toast('Abra a vista 3D uma vez antes e deixe como quer na folha.');return}}
     try{localStorage.setItem('rascunho-folha-v1',JSON.stringify({cliente:o.cliente,paper:o.paper,scale:o.scale,areaOn:o.area,mono:o.mono,bg:o.bg,pn:o.pt?Math.min(o.pt,o.pn+1):o.pn,pt:o.pt}))}catch(e){}
