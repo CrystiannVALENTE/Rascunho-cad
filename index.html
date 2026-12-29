@@ -3917,6 +3917,7 @@ function drawDucts(){
           var r=[mx-tw2/2-1,my-15,mx+tw2/2+1,my-2];if(!lblFree(r[0],r[1],r[2],r[3]))return false;LBLR.push(r);
           ctx.lineWidth=3;ctx.strokeStyle=C.bg;ctx.strokeText(tx,mx,my-3);ctx.fillStyle=col;ctx.fillText(tx,mx,my-3);return true})}}
     ctx.restore();
+    if(sel&&!state.printing&&state.tool==='select'&&state.ms.length===1){epList(d).forEach(function(p,pi){var c=toS(p.x,p.y),mid=pi>=d.rel.length;ctx.save();ctx.fillStyle=mid?'#fff':C.accent;ctx.strokeStyle=mid?C.accent:'#fff';ctx.lineWidth=1.8;ctx.beginPath();if(mid){ctx.moveTo(c[0],c[1]-8);ctx.lineTo(c[0]+8,c[1]);ctx.lineTo(c[0],c[1]+8);ctx.lineTo(c[0]-8,c[1]);ctx.closePath()}else ctx.arc(c[0],c[1],6,0,7);ctx.fill();ctx.stroke();ctx.restore()})}
   });
 }
 /* ---------- elétrica: circuitos e quadro de cargas ---------- */
