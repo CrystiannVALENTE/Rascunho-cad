@@ -75,6 +75,25 @@ body.curon.hasmouse #c2{cursor:none}
 .hint{position:absolute;left:10px;top:10px;max-width:60%;padding:6px 10px;border-radius:8px;background:rgba(23,28,35,.88);border:1px solid var(--line);color:var(--muted);font-size:13px;pointer-events:none}
 .views{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px)}
 .panel{position:absolute;right:10px;top:10px;width:272px;max-height:calc(100% - 20px);overflow-y:auto;padding:12px;border-radius:14px;background:rgba(23,28,35,.97);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#dock{width:300px;flex:none;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0}
+body.dkoff #dock{display:none}
+#dock .dkh{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);letter-spacing:.06em}
+#dock .dkh .btn{min-height:30px;min-width:30px;padding:0 8px}
+#dock .panel{position:static;width:auto;max-height:48%;flex:none;border-radius:0;border:0;border-bottom:1px solid var(--line);box-shadow:none;background:transparent}
+#dkLeg{flex:1;min-height:0;overflow-y:auto;padding:8px 10px 14px;font-size:12.5px}
+#dkLeg .gh{display:flex;align-items:center;gap:6px;margin:10px 0 3px;font-weight:700;font-size:11px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+#dkLeg .gh i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#dkLeg .gh span{margin-left:auto;font-weight:500}
+#dkLeg .lr{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:7px;cursor:pointer;min-height:30px}
+#dkLeg .lr:hover,#dkLeg .lr.on{background:var(--panel2)}
+#dkLeg .lr img{width:26px;height:26px;flex:none}
+#dkLeg .lr .ln{width:26px;height:0;border-top:3px solid;flex:none}
+#dkLeg .lr .t{flex:1;min-width:0}
+#dkLeg .lr .t small{display:block;color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"IBM Plex Mono",monospace}
+#dkLeg .lr b{font-family:"IBM Plex Mono",monospace;font-size:12px}
+#dkOpen{position:absolute;right:0;top:10px;z-index:6;min-height:34px;min-width:30px;padding:0 6px;border-radius:10px 0 0 10px;display:none}
+body.dkoff #dkOpen{display:inline-flex}
+body[data-mode="3d"] #dkOpen{display:none}
 .panel h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
 .row label{color:var(--muted);font-size:13px}
@@ -221,6 +240,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <button class="btn" id="dim3Del" title="Apagar a última cota ou nota do 3D">Apagar</button>
       </div>
       <aside class="panel" id="panel" hidden></aside>
+      <button class="btn only2d" id="dkOpen" title="Abrir o painel lateral (legenda e propriedades)">«</button>
       <div class="menu" id="menu" hidden>
         <h4>Desenho</h4>
         <button class="btn" id="mProj">Projetos…</button>
@@ -287,6 +307,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
       <div class="dlg" id="dlgX" hidden><div class="box" id="dlgXb"></div></div>
       <div class="toast" id="toast" hidden></div>
     </section>
+    <aside id="dock" class="only2d" aria-label="Painel lateral"><div class="dkh"><span>PAINEL · PROPRIEDADES E LEGENDA</span><button class="btn" id="dkX" title="Fechar o painel">»</button></div><div id="dkLeg"></div></aside>
   </div>
   <footer class="status only2d" id="status">
     <span class="coords" id="coords">x 0,00  y 0,00</span>
@@ -544,7 +565,7 @@ function draw(){
     else if(si.kind==='edge'){ctx.strokeStyle=C.accent;ctx.beginPath();ctx.moveTo(q[0]-5,q[1]-5);ctx.lineTo(q[0]+5,q[1]+5);ctx.moveTo(q[0]+5,q[1]-5);ctx.lineTo(q[0]-5,q[1]+5);ctx.stroke()}
     else{ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.stroke()}
   }
-  drawDucts();drawFio();drawSomLegend();drawCuts();drawFloorDraft();drawRuler();drawMarq();drawBgCal();drawAcad();
+  drawDucts();drawFio();drawSomLegend();dockUpd();drawCuts();drawFloorDraft();drawRuler();drawMarq();drawBgCal();drawAcad();
 }
 
 /* ---------- cota por fora ---------- */
@@ -857,14 +878,60 @@ function somLegendList(){
 }
 function drawSomLegend(){
   if(!LEGON||state.printing)return;var L=somLegendList();if(!L.length)return;
-  ctx.save();ctx.font='500 11px "IBM Plex Sans",sans-serif';var w=0;L.forEach(function(r){w=Math.max(w,ctx.measureText(r[1]).width)});w+=52;var h=L.length*17+30,x=12,y=H-h-12;
+  ctx.save();var _bx=!document.body.classList.contains('dkoff')&&state.mode==='2d'&&$('#dock')&&$('#dock').offsetWidth>0;if(!_bx){ctx.font='500 11px "IBM Plex Sans",sans-serif';var w=0;L.forEach(function(r){w=Math.max(w,ctx.measureText(r[1]).width)});w+=52;var h=L.length*17+30,x=12,y=H-h-12;
   ctx.fillStyle='rgba(16,20,26,0.86)';ctx.strokeStyle=C.muted;ctx.lineWidth=1;ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
   ctx.fillStyle=C.text||'#e6e9ee';ctx.font='700 11px "IBM Plex Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('LEGENDA',x+10,y+14);
-  ctx.font='500 11px "IBM Plex Sans",sans-serif';L.forEach(function(r,i){var yy=y+31+i*17;ctx.strokeStyle=r[0];ctx.fillStyle=r[0];if(r[2]){ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x+8,yy);ctx.lineTo(x+26,yy);ctx.stroke()}else{var df=SYMD[r[3]];drawSymOps(ctx,df,x+17,yy,15/Math.max(df.w,df.h),0,r[0],1.3)}ctx.fillStyle=C.text||'#e6e9ee';ctx.fillText(r[1],x+34,yy)});
+  ctx.font='500 11px "IBM Plex Sans",sans-serif';L.forEach(function(r,i){var yy=y+31+i*17;ctx.strokeStyle=r[0];ctx.fillStyle=r[0];if(r[2]){ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x+8,yy);ctx.lineTo(x+26,yy);ctx.stroke()}else{var df=SYMD[r[3]];drawSymOps(ctx,df,x+17,yy,15/Math.max(df.w,df.h),0,r[0],1.3)}ctx.fillStyle=C.text||'#e6e9ee';ctx.fillText(r[1],x+34,yy)})}
   /* escala */
   var m=[0.5,1,2,5,10,20].filter(function(v){return v*state.view.s>=60})[0]||20,bw=m*state.view.s,bx=W-bw-24,by2=H-22;
   ctx.strokeStyle=C.text||'#e6e9ee';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx,by2-5);ctx.lineTo(bx,by2);ctx.lineTo(bx+bw,by2);ctx.lineTo(bx+bw,by2-5);ctx.stroke();ctx.textAlign='center';ctx.fillText(m+' m',bx+bw/2,by2-12);
   ctx.restore();
+}
+
+/* ===== painel lateral: propriedades + legenda completa ===== */
+var DKI={},DKSIG='';
+(function(){
+  var dk=$('#dock');dk.insertBefore($('#panel'),$('#dkLeg'));
+  var off=false;try{var v=localStorage.getItem('rascunho-dock');off=v===null?window.innerWidth<1000:v==='0'}catch(e){}
+  function setDk(o){document.body.classList.toggle('dkoff',o);try{localStorage.setItem('rascunho-dock',o?'0':'1')}catch(e){}setTimeout(resize,30)}
+  setDk(off);$('#dkX').onclick=function(){setDk(true)};$('#dkOpen').onclick=function(){setDk(false)};
+})();
+function dkIcon(k){if(!DKI[k])DKI[k]=symIcon(k);return DKI[k]}
+function natCmp(a,b){return String(a).localeCompare(String(b),'pt',{numeric:true})}
+function dockUpd(){
+  var dk=$('#dock');if(!dk||state.mode!=='2d'||document.body.classList.contains('dkoff'))return;
+  var by={},du={},sig=[state.ms.join(',')];
+  state.shapes.forEach(function(z){
+    if(!vis(z))return;
+    if(z.type==='sym'&&SYMD[z.key]){(by[z.key]=by[z.key]||[]).push(z);sig.push(z.id+z.key+(z.label||''))}
+    else if(z.type==='duct'){var q=z.pts||[],a=0;q.forEach(function(p){a+=p.x*3+p.y});var kk=dSis(z)+(z.tp==='cal'?'c'+(z.cw||''):'');(du[kk]=du[kk]||[]).push(z);sig.push(z.id+kk+q.length+a.toFixed(2)+(z.cv?JSON.stringify(z.cv):''))}
+  });
+  var sg=sig.join('|');if(sg===DKSIG)return;DKSIG=sg;
+  var L=$('#dkLeg'),h='',tot=0,keys=Object.keys(by);keys.forEach(function(k){tot+=by[k].length});
+  h+='<div class="gh" style="margin-top:2px;color:var(--text)">Legenda<span>'+tot+' pontos</span></div>';
+  if(!tot&&!Object.keys(du).length)h+='<div style="color:var(--muted);padding:8px 2px">Nada lançado ainda. Os símbolos e eletrodutos que você colocar aparecem aqui, com quantidade e códigos.</div>';
+  SYMCAT.forEach(function(c){
+    var ks=keys.filter(function(k){return SYMD[k].cat===c[0]});if(!ks.length)return;
+    var n=0;ks.forEach(function(k){n+=by[k].length});
+    h+='<div class="gh"><i style="background:'+SYMC[c[0]]+'"></i>'+c[1]+'<span>'+n+'</span></div>';
+    ks.sort(function(a,b){return natCmp(SYMD[a].name,SYMD[b].name)}).forEach(function(k){
+      var cs=by[k].map(function(z){return z.label||SOMC[z.id]||''}).filter(Boolean).sort(natCmp),sel=by[k].every(function(z){return isSel(z.id)});
+      var cd=cs.length>4?cs[0]+' … '+cs[cs.length-1]:cs.join(', ');
+      h+='<div class="lr'+(sel?' on':'')+'" data-k="'+k+'" title="Toque para selecionar os '+by[k].length+' pontos: '+SYMD[k].name+(cs.length?'\n'+cs.join(', '):'')+'"><img src="'+dkIcon(k)+'"><div class="t">'+SYMD[k].name+(cd?'<small>'+cd+'</small>':'')+'</div><b>'+by[k].length+'</b></div>'});
+  });
+  var dk2=Object.keys(du);
+  if(dk2.length){
+    h+='<div class="gh">Eletrodutos<span>'+state.shapes.filter(function(z){return z.type==='duct'&&vis(z)}).length+' trechos</span></div>';
+    dk2.sort().forEach(function(k){
+      var cal=k.indexOf('c')>0||/c\d/.test(k.slice(3)),sk=k.slice(0,3)==='rede'?'rede':k.slice(0,3),sis=['ele','som','rede','aut'].filter(function(x){return k.indexOf(x)===0})[0]||'ele',m=0;
+      du[k].forEach(function(z){m+=ductLen(z)});
+      var cw=k.slice(sis.length);cw=cw.charAt(0)==='c'?cw.slice(1):'';
+      h+='<div class="lr" data-d="'+k+'" title="Toque para selecionar estes eletrodutos"><span class="ln" style="border-color:'+SISC[sis]+(cw?';border-top-style:double;border-top-width:5px':'')+'"></span><div class="t">'+(cw?'Eletrocalha '+cw+' · ':'')+SISN[sis]+'<small>'+m.toFixed(1).replace('.',',')+' m</small></div><b>'+du[k].length+'</b></div>'});
+  }
+  L.innerHTML=h;
+  Array.prototype.forEach.call(L.querySelectorAll('.lr'),function(el){el.onclick=function(){
+    var ids=el.dataset.k?by[el.dataset.k].map(function(z){return z.id}):du[el.dataset.d].map(function(z){return z.id});
+    if(state.tool!=='select')setTool('pick');state.ms=ids;renderPanel();invalidate();toast(ids.length+' selecionado'+(ids.length>1?'s':'')+'.')}});
 }
 function drawSymShape(s,sel){
   var _nid='';if(!SKETCH){_nid=(NETK[s.key])?netId(s):'';if(isAut(s.key))_nid=(_nid?_nid+' ':'')+autTag(s)}
