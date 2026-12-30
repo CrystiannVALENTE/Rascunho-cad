@@ -727,6 +727,7 @@ S('tomada_220','ele','Tomada 220 V',0.3,0.44,[['G',0,-0.02,0.1,-0.02,0,0.15],['g
 S('tomada_piso','ele','Tomada de piso',0.3,0.3,[['r',0,0,0.26,0.26],['g',-0.08,-0.09,-0.08,0.09,0.1,0]]);
 S('tomada_teto','ele','Tomada de teto',0.3,0.3,[['r',0,0,0.26,0.26],['G',-0.08,-0.09,-0.08,0.09,0.1,0]]);
 S('interr','ele','Interruptor simples (1,20 m do piso)',0.26,0.32,[['c',0,0.03,0.1],['l',0,-0.15,0,-0.07],['t','S',0.16,-0.1,0.1]]);
+S('interr_touch','ele','Interruptor touch Zigbee, com neutro (1,20 m do piso)',0.3,0.34,[['r',0,0,0.22,0.28],['c',0,0.05,0.07],['l',0,-0.14,0,-0.06],['t','T',0.2,-0.1,0.1]]);
 S('interr2','ele','Interruptor duplo (1,20 m do piso)',0.26,0.32,[['c',0,0.03,0.1],['l',0,-0.15,0,-0.07],['l',-0.1,0.03,0.1,0.03],['t','S2',0.17,-0.1,0.09]]);
 S('interr3','ele','Interruptor triplo (1,20 m do piso)',0.26,0.32,[['c',0,0.03,0.1],['l',0,-0.15,0,-0.07],['l',0,0.03,0.087,0.08],['l',0,0.03,-0.087,0.08],['l',0,0.03,-0,-0.07],['t','S3',0.17,-0.1,0.09]]);
 S('dimmer','ele','Dimmer',0.26,0.32,[['c',0,0.03,0.1],['l',0,-0.15,0,-0.07],['t','D',0,0.03,0.12]]);
@@ -1029,7 +1030,7 @@ function symPaths(s){
   return {lines:lines,texts:texts};
 }
 var SUBS={
- ele:[['Tomadas',['tomada_b','tomada_m','tomada_a','tomada_piso','tomada_teto','tomada_220','forca','carregador_ve']],['Interruptores',['interr','interr2','interr3','dimmer','bl_i1t','bl_i2t']],['Iluminação',['luz_teto','arandela','spot','lum_linear','ventilador']],['Chuveiro elétrico (220 V)',['chuv_55', 'chuv_67', 'chuv_75']],['Ar-condicionado split inverter (220 V)',['ac_12', 'ac_18', 'ac_24', 'ac_30', 'ac_36', 'ac_48', 'ac_58']],['Quadro e proteção',['medidor','quadro','dps','cxp_piso','cxp_b','cxpass','cxp_a','cxp_teto']]],
+ ele:[['Tomadas',['tomada_b','tomada_m','tomada_a','tomada_piso','tomada_teto','tomada_220','forca','carregador_ve']],['Interruptores',['interr_touch','interr','interr2','interr3','dimmer','bl_i1t','bl_i2t']],['Iluminação',['luz_teto','arandela','spot','lum_linear','ventilador']],['Chuveiro elétrico (220 V)',['chuv_55', 'chuv_67', 'chuv_75']],['Ar-condicionado split inverter (220 V)',['ac_12', 'ac_18', 'ac_24', 'ac_30', 'ac_36', 'ac_48', 'ac_58']],['Quadro e proteção',['medidor','quadro','dps','cxp_piso','cxp_b','cxpass','cxp_a','cxp_teto']]],
  hid:[['Água',['af','aq','torneira','chuveiro','registro','hidrometro']],['Esgoto',['esgoto','ralo','sifonada','gordura','inspecao']],['Gás',['gas']]],
  cli:[['Equipamentos',['split','condensadora','cassete','exaustor']],['Distribuição',['grelha','dreno','ponto_ac']]],
  av:[['Caixas de som',['cx_embutida','cx_parede','sub']],['Equipamentos de áudio',['soundbar','receiver','amp_teto','mesa_som','atenuador','trafo_linha','trafo_tronco']],['TV, projetor e fontes de mídia',['tv','projetor','hdmi','streamer','srv_midia']]],
@@ -1768,8 +1769,8 @@ function renderPanel(){
       if(ELV[s.key].t!=='cmd')p.appendChild(row('Potência (VA)',numField(function(){return s.va!==undefined?s.va:ELV[s.key].va},function(v){s.va=v})));
       if(ELV[s.key].t==='cmd'||ELV[s.key].t==='ilu'){
         var lr=document.createElement('div');lr.className='row';lr.innerHTML='<label>'+(ELV[s.key].t==='cmd'?'Letras do comando: 1 por tecla (ex.: a, b)':'Comandada pelo interruptor (letra)')+'</label>';
-        var li=document.createElement('input');li.className='fld';li.maxLength=14;li.style.width='96px';li.placeholder=({interr:'a',interr2:'a, b',interr3:'a, b, c',dimmer:'a'})[s.key]||'a';li.value=s.cmd||'';
-        var TK={interr:1,interr2:2,interr3:3,dimmer:1}[s.key],nt=document.createElement('div');nt.className='row';nt.style.display='none';
+        var li=document.createElement('input');li.className='fld';li.maxLength=14;li.style.width='96px';li.placeholder=({interr:'a',interr_touch:'a',interr2:'a, b',interr3:'a, b, c',dimmer:'a'})[s.key]||'a';li.value=s.cmd||'';
+        var TK={interr:1,interr_touch:1,interr2:2,interr3:3,dimmer:1}[s.key],nt=document.createElement('div');nt.className='row';nt.style.display='none';
         function chkT(){if(!TK){return}var n=cmdL(s).length;nt.style.display='';nt.innerHTML='<label style="font-size:12px;color:'+(n===TK?'var(--muted)':'var(--warm)')+'">'+TK+' tecla'+(TK>1?'s':'')+': informe '+TK+' letra'+(TK>1?'s':'')+' ('+n+' informada'+(n===1?'':'s')+')</label>'}
         li.oninput=function(){var v=li.value.trim().toLowerCase();s.cmd=v||undefined;chkT();invalidate()};li.onchange=function(){pushHist()};lr.appendChild(li);p.appendChild(lr);p.appendChild(nt);chkT();
       }
@@ -4177,7 +4178,7 @@ function drawDucts(){
 }
 /* ---------- elétrica: circuitos e quadro de cargas ---------- */
 var ELV={amp_teto:{t:'tug',va:40},projetor:{t:'tug',va:350},streamer:{t:'tug',va:20},srv_midia:{t:'tug',va:60},soundbar:{t:'tug',va:150},tomada_b:{t:'tug',va:100},tomada_m:{t:'tug',va:100},tomada_a:{t:'tug',va:100},tomada_piso:{t:'tug',va:100},tomada_teto:{t:'tug',va:100},tomada_220:{t:'tue',va:2500,v:220},chuv_55:{t:'tue',va:5500,v:220},chuv_67:{t:'tue',va:6700,v:220},chuv_75:{t:'tue',va:7500,v:220},ac_12:{t:'tue',va:1300,v:220},ac_18:{t:'tue',va:1800,v:220},ac_24:{t:'tue',va:2300,v:220},ac_30:{t:'tue',va:3000,v:220},ac_36:{t:'tue',va:3600,v:220},ac_48:{t:'tue',va:4800,v:220},ac_58:{t:'tue',va:5800,v:220},
-  interr:{t:'cmd'},interr2:{t:'cmd'},interr3:{t:'cmd'},dimmer:{t:'cmd'},luz_teto:{t:'ilu',va:100},arandela:{t:'ilu',va:60},spot:{t:'ilu',va:15},
+  interr:{t:'cmd'},interr_touch:{t:'cmd'},interr2:{t:'cmd'},interr3:{t:'cmd'},dimmer:{t:'cmd'},luz_teto:{t:'ilu',va:100},arandela:{t:'ilu',va:60},spot:{t:'ilu',va:15},
   lum_linear:{t:'ilu',va:40},forca:{t:'tue',va:1500},carregador_ve:{t:'tue',va:7400,v:220,ev:true},ventilador:{t:'tug',va:100},painel:{t:'tug',va:10},ctrl_irrig:{t:'tug',va:40}};
 var CKCOL=['#ff9f5a','#6fd3ff','#9be37c','#e58bff','#ffd75e','#ff7a70','#5fe3c0','#b4a0ff'];
 function cktColor(n){return CKCOL[(n-1)%CKCOL.length]}
@@ -5238,7 +5239,7 @@ function matchProps(){
     else if(z.type==='line'&&M.t>0){z.t=M.t;z.h=M.h}});
   MATCHP=null;pushHist();renderPanel();invalidate();toast(n?(n+' objeto'+(n>1?'s':'')+' igualado'+(n>1?'s':'')+' à origem.'):'Nenhum destino do mesmo tipo da origem.');
 }
-var SYMA={TB:'tomada_b',TM:'tomada_m',TA:'tomada_a',T2:'tomada_220',TPI:'tomada_piso',IT:'interr',I2:'interr2',I3:'interr3',DM:'dimmer',PL:'luz_teto',AR:'arandela',SP:'spot',QD:'quadro',DPS:'dps',FO:'forca',VE:'ventilador',AF:'af',AQ:'aq',TO:'torneira',CHV:'chuveiro',RL:'ralo',RG:'registro',SPL:'split',CD:'condensadora',CS:'cx_embutida',CX:'cx_parede',SB:'soundbar',SW:'sub',RX:'receiver',TV:'tv',PJ:'projetor',HD:'hdmi',DT:'dados',WF:'wifi',WX:'wifi_ext',RK:'rack',CF:'cam',CDM:'cam_dome',PTZ:'cam_ptz',PR:'presenca',CAMP:'campainha',IF:'interfone',FD:'fechadura',FF:'fech_facial',PV:'porteiro',AL:'alarme',PN:'painel',CT:'cortina',SA:'s_abertura',SV:'s_vazamento',ST:'s_temp',SF:'s_fumaca',TC:'tecla_cena',ZB:'zigbee',VI:'valv_irrig',VA:'valv_agua',IC:'ctrl_irrig',SE:'sensor_ext'};
+var SYMA={TB:'tomada_b',TM:'tomada_m',TA:'tomada_a',T2:'tomada_220',TPI:'tomada_piso',IT:'interr_touch',IT0:'interr',I2:'interr2',I3:'interr3',DM:'dimmer',PL:'luz_teto',AR:'arandela',SP:'spot',QD:'quadro',DPS:'dps',FO:'forca',VE:'ventilador',AF:'af',AQ:'aq',TO:'torneira',CHV:'chuveiro',RL:'ralo',RG:'registro',SPL:'split',CD:'condensadora',CS:'cx_embutida',CX:'cx_parede',SB:'soundbar',SW:'sub',RX:'receiver',TV:'tv',PJ:'projetor',HD:'hdmi',DT:'dados',WF:'wifi',WX:'wifi_ext',RK:'rack',CF:'cam',CDM:'cam_dome',PTZ:'cam_ptz',PR:'presenca',CAMP:'campainha',IF:'interfone',FD:'fechadura',FF:'fech_facial',PV:'porteiro',AL:'alarme',PN:'painel',CT:'cortina',SA:'s_abertura',SV:'s_vazamento',ST:'s_temp',SF:'s_fumaca',TC:'tecla_cena',ZB:'zigbee',VI:'valv_irrig',VA:'valv_agua',IC:'ctrl_irrig',SE:'sensor_ext'};
 function cmdSym(k){var d=SYMD[k];if(!d)return;state.symKey=k;if(state.tool!=='sym'||(d.cat==='mob')!==(state.symMode==='mob'))setTool(d.cat==='mob'?'mob':'sym');updSymSel();updHint();invalidate();toast(d.name+': toque no desenho ou digite x,y.')}
 var CMDS=[
  [['V','SEL','SELECIONAR'],'Selecionar (não move)',function(){setTool('pick')}],
