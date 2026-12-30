@@ -81,16 +81,16 @@ body.dkoff #dock{display:none}
 #dock .dkh .btn{min-height:30px;min-width:30px;padding:0 8px}
 #dock .panel{position:static;width:auto;max-height:48%;flex:none;border-radius:0;border:0;border-bottom:1px solid var(--line);box-shadow:none;background:transparent}
 #dkLeg{flex:1;min-height:0;overflow-y:auto;padding:8px 10px 14px;font-size:12.5px}
-#dkLeg .gh{display:flex;align-items:center;gap:6px;margin:10px 0 3px;font-weight:700;font-size:11px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
-#dkLeg .gh i{width:9px;height:9px;border-radius:50%;display:inline-block}
-#dkLeg .gh span{margin-left:auto;font-weight:500}
-#dkLeg .lr{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:7px;cursor:pointer;min-height:30px}
-#dkLeg .lr:hover,#dkLeg .lr.on{background:var(--panel2)}
-#dkLeg .lr img{width:26px;height:26px;flex:none}
-#dkLeg .lr .ln{width:26px;height:0;border-top:3px solid;flex:none}
-#dkLeg .lr .t{flex:1;min-width:0}
-#dkLeg .lr .t small{display:block;color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"IBM Plex Mono",monospace}
-#dkLeg .lr b{font-family:"IBM Plex Mono",monospace;font-size:12px}
+#dkLeg .gh,#dkCam .gh{display:flex;align-items:center;gap:6px;margin:10px 0 3px;font-weight:700;font-size:11px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+#dkLeg .gh i,#dkCam .gh i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#dkLeg .gh span,#dkCam .gh span{margin-left:auto;font-weight:500}
+#dkLeg .lr,#dkCam .lr{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:7px;cursor:pointer;min-height:30px}
+#dkLeg .lr:hover,#dkLeg .lr.on,#dkCam .lr:hover,#dkLeg .lr.on{background:var(--panel2)}
+#dkLeg .lr img,#dkCam .lr img{width:26px;height:26px;flex:none}
+#dkLeg .lr .ln,#dkCam .lr .ln{width:26px;height:0;border-top:3px solid;flex:none}
+#dkLeg .lr .t,#dkCam .lr .t{flex:1;min-width:0}
+#dkLeg .lr .t small,#dkCam .lr .t small{display:block;color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"IBM Plex Mono",monospace}
+#dkLeg .lr b,#dkCam .lr b{font-family:"IBM Plex Mono",monospace;font-size:12px}
 #dkOpen{position:absolute;right:0;top:10px;z-index:6;min-height:34px;min-width:30px;padding:0 6px;border-radius:10px 0 0 10px;display:none}
 body.dkoff #dkOpen{display:inline-flex}
 body[data-mode="3d"] #dkOpen{display:none}
@@ -105,6 +105,17 @@ body[data-mode="3d"] #dkOpen{display:none}
 #cmdsug div span{color:var(--text)}
 #cmdsug div.on,#cmdsug div:hover{background:var(--panel2)}
 @media (pointer:coarse){#cmdb{display:none}}
+#dock .dktabs{display:flex;gap:4px}
+#dock .dkt{background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);font:600 13px var(--font);padding:6px 10px;min-height:30px;cursor:pointer}
+#dock .dkt.on{color:var(--text);border-bottom-color:var(--accent)}
+#dock.tcam #panel,#dock.tcam #dkInfo,#dock.tcam #dkLeg{display:none}
+#dock:not(.tcam) #dkCam{display:none}
+#dkCam{flex:1;min-height:0;overflow-y:auto;padding:8px 10px 14px}
+.eye{flex:none;width:28px;height:28px;border-radius:7px;border:0;background:transparent;color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.eye:hover{background:var(--panel2)}.eye svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eye.off{color:var(--muted);opacity:.7}
+#dkLeg .lr.dim,#dkCam .lr.dim{opacity:.45}
+#dkLeg .gh .eye,#dkCam .gh .eye,#dkCam .gh .eye,#dkCam .gh .eye{margin-left:auto}
 #dkInfo{padding:8px 10px;border-bottom:1px solid var(--line);font-size:12px}
 #dkInfo .gh{margin:0 0 4px}
 #dkInfo table{width:100%;border-collapse:collapse}#dkInfo td{padding:2px 0}#dkInfo td:first-child{color:var(--muted)}#dkInfo td:last-child{text-align:right;font-family:"IBM Plex Mono",monospace}
@@ -324,7 +335,7 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
       <div class="dlg" id="dlgX" hidden><div class="box" id="dlgXb"></div></div>
       <div class="toast" id="toast" hidden></div>
     </section>
-    <aside id="dock" class="only2d" aria-label="Painel lateral"><div class="dkh"><span>PAINEL · PROPRIEDADES E LEGENDA</span><button class="btn" id="dkX" title="Fechar o painel">»</button></div><div id="dkInfo"></div><div id="dkLeg"></div></aside>
+    <aside id="dock" class="only2d" aria-label="Painel lateral"><div class="dkh"><span class="dktabs"><button class="dkt on" data-t="leg">Legenda</button><button class="dkt" data-t="cam">Camadas</button></span><button class="btn" id="dkX" title="Fechar o painel">»</button></div><div id="dkInfo"></div><div id="dkLeg"></div><div id="dkCam"></div></aside>
   </div>
   <div id="cmdb" class="only2d"><div id="cmdsug" hidden></div><span id="cmdlab">Comando:</span><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="L · LE eletroduto · M · Z · ou nome (tomada, cortina…) · AJ = lista"><span id="cmdlast"></span></div>
   <footer class="status only2d" id="status">
@@ -916,44 +927,73 @@ var DKI={},DKSIG='';
 })();
 function dkIcon(k){if(!DKI[k])DKI[k]=symIcon(k);return DKI[k]}
 function natCmp(a,b){return String(a).localeCompare(String(b),'pt',{numeric:true})}
+var EYE_ON='<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.7C3.6 8.6 2 12 2 12s4 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function eyeBtn(on,title,fn){var b=document.createElement('button');b.className='eye'+(on?'':' off');b.title=title+(on?' (ocultar)':' (mostrar)');b.innerHTML=on?EYE_ON:EYE_OFF;b.onclick=function(e){e.stopPropagation();fn()};return b}
+function togLayer(k){
+  if(layerOn(k))state.layers[k]=false;else delete state.layers[k];
+  if(state.ms.length&&!selShapes().some(vis))setMulti([]);
+  DKSIG='';save();invalidate();
+}
 function dockUpd(){
   var dk=$('#dock');if(!dk||state.mode!=='2d'||document.body.classList.contains('dkoff'))return;
   var inf=$('#dkInfo');
   if(state.ms.length){if(inf._t){inf._t='';inf.innerHTML=''}}
   else{var vt='<div class="gh">Sem seleção</div><table><tr><td>Centro X</td><td>'+state.view.cx.toFixed(2)+' m</td></tr><tr><td>Centro Y</td><td>'+state.view.cy.toFixed(2)+' m</td></tr><tr><td>Largura da tela</td><td>'+(W/state.view.s).toFixed(1)+' m</td></tr><tr><td>Altura da tela</td><td>'+(H/state.view.s).toFixed(1)+' m</td></tr><tr><td>Escala aprox.</td><td>1:'+Math.round(3779.5/state.view.s)+'</td></tr><tr><td>Objetos</td><td>'+state.shapes.length+'</td></tr></table>';if(inf._t!==vt){inf._t=vt;inf.innerHTML=vt}}
-  var by={},du={},sig=[state.ms.join(',')];
+  var by={},du={},sig=[state.ms.join(','),JSON.stringify(state.layers),dk.classList.contains('tcam')?'c':'l'];
   state.shapes.forEach(function(z){
-    if(!vis(z))return;
+    if(z.hid)return;
     if(z.type==='sym'&&SYMD[z.key]){(by[z.key]=by[z.key]||[]).push(z);sig.push(z.id+z.key+(z.label||''))}
     else if(z.type==='duct'){var q=z.pts||[],a=0;q.forEach(function(p){a+=p.x*3+p.y});var kk=dSis(z)+(z.tp==='cal'?'c'+(z.cw||''):'');(du[kk]=du[kk]||[]).push(z);sig.push(z.id+kk+q.length+a.toFixed(2)+(z.cv?JSON.stringify(z.cv):''))}
   });
   var sg=sig.join('|');if(sg===DKSIG)return;DKSIG=sg;
-  var L=$('#dkLeg'),h='',tot=0,keys=Object.keys(by);keys.forEach(function(k){tot+=by[k].length});
-  h+='<div class="gh" style="margin-top:2px;color:var(--text)">Legenda<span>'+tot+' pontos</span></div>';
-  if(!tot&&!Object.keys(du).length)h+='<div style="color:var(--muted);padding:8px 2px">Nada lançado ainda. Os símbolos e eletrodutos que você colocar aparecem aqui, com quantidade e códigos.</div>';
+  /* ---- aba Camadas ---- */
+  var C=$('#dkCam');C.replaceChildren();
+  var ch=document.createElement('div');ch.className='gh';ch.style.marginTop='2px';ch.innerHTML='<span style="margin:0;color:var(--text)">Camadas</span>';
+  var all=document.createElement('button');all.className='btn mini';all.style.cssText='margin-left:auto;min-height:26px';all.textContent='Mostrar tudo';all.onclick=function(){Object.keys(state.layers).forEach(function(k){delete state.layers[k]});DKSIG='';save();invalidate()};ch.appendChild(all);C.appendChild(ch);
+  LAYERS.forEach(function(L){
+    var on=layerOn(L[0]),r=document.createElement('div');r.className='lr'+(on?'':' dim');r.style.cursor='default';
+    var t=document.createElement('div');t.className='t';t.textContent=L[1];r.appendChild(t);r.appendChild(eyeBtn(on,L[1],function(){togLayer(L[0])}));C.appendChild(r)});
+  var hk=Object.keys(state.layers).filter(function(k){return k.indexOf('k:')===0&&state.layers[k]===false});
+  if(hk.length){var hh=document.createElement('div');hh.className='gh';hh.textContent='Tipos ocultos na legenda';C.appendChild(hh);
+    hk.forEach(function(k){var kk=k.slice(2),nm=kk.indexOf('duct:')===0?'Eletroduto · '+SISN[kk.slice(5)]:(SYMD[kk]?SYMD[kk].name:kk),r=document.createElement('div');r.className='lr dim';r.style.cursor='default';var t=document.createElement('div');t.className='t';t.textContent=nm;r.appendChild(t);r.appendChild(eyeBtn(false,nm,function(){togLayer(k)}));C.appendChild(r)})}
+  /* ---- aba Legenda ---- */
+  var L=$('#dkLeg');L.replaceChildren();
+  var keys=Object.keys(by),tot=0;keys.forEach(function(k){tot+=by[k].length});
+  function el(h,cls){var d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=h;return d}
+  L.appendChild(el('Legenda<span>'+tot+' pontos</span>','gh'));L.firstChild.style.cssText='margin-top:2px;color:var(--text)';
+  if(!tot&&!Object.keys(du).length)L.appendChild(el('<div style="color:var(--muted);padding:8px 2px">Nada lançado ainda. Os símbolos e eletrodutos que você colocar aparecem aqui, com quantidade e códigos.</div>'));
   SYMCAT.forEach(function(c){
     var ks=keys.filter(function(k){return SYMD[k].cat===c[0]});if(!ks.length)return;
-    var n=0;ks.forEach(function(k){n+=by[k].length});
-    h+='<div class="gh"><i style="background:'+SYMC[c[0]]+'"></i>'+c[1]+'<span>'+n+'</span></div>';
+    var n=0;ks.forEach(function(k){n+=by[k].length});var con=layerOn(c[0]);
+    var gh=el('<i style="background:'+SYMC[c[0]]+'"></i>'+c[1]+'<span>'+n+'</span>','gh');gh.appendChild(eyeBtn(con,c[1],function(){togLayer(c[0])}));gh.lastChild.style.marginLeft='4px';gh.querySelector('span').style.marginLeft='auto';L.appendChild(gh);
     ks.sort(function(a,b){return natCmp(SYMD[a].name,SYMD[b].name)}).forEach(function(k){
-      var cs=by[k].map(function(z){return z.label||SOMC[z.id]||''}).filter(Boolean).sort(natCmp),sel=by[k].every(function(z){return isSel(z.id)});
+      var cs=by[k].map(function(z){return z.label||SOMC[z.id]||''}).filter(Boolean).sort(natCmp),sel=by[k].every(function(z){return isSel(z.id)}),kon=layerOn('k:'+k);
       var cd=cs.length>4?cs[0]+' … '+cs[cs.length-1]:cs.join(', ');
-      h+='<div class="lr'+(sel?' on':'')+'" data-k="'+k+'" title="Toque para selecionar os '+by[k].length+' pontos: '+SYMD[k].name+(cs.length?'\n'+cs.join(', '):'')+'"><img src="'+dkIcon(k)+'"><div class="t">'+SYMD[k].name+(cd?'<small>'+cd+'</small>':'')+'</div><b>'+by[k].length+'</b></div>'});
+      var r=el('<img src="'+dkIcon(k)+'"><div class="t">'+SYMD[k].name+(cd?'<small>'+cd+'</small>':'')+'</div><b>'+by[k].length+'</b>','lr'+(sel?' on':'')+((con&&kon)?'':' dim'));
+      r.title='Toque para selecionar os '+by[k].length+' pontos: '+SYMD[k].name+(cs.length?'\n'+cs.join(', '):'');
+      r.onclick=function(){if(!(con&&kon)){toast('Esse tipo está oculto. Clique no olho para mostrar.');return}selIds(by[k].map(function(z){return z.id}))};
+      r.appendChild(eyeBtn(kon,SYMD[k].name,function(){togLayer('k:'+k)}));L.appendChild(r)});
   });
   var dk2=Object.keys(du);
   if(dk2.length){
-    h+='<div class="gh">Eletrodutos<span>'+state.shapes.filter(function(z){return z.type==='duct'&&vis(z)}).length+' trechos</span></div>';
+    L.appendChild(el('Eletrodutos<span>'+state.shapes.filter(function(z){return z.type==='duct'&&!z.hid}).length+' trechos</span>','gh'));
     dk2.sort().forEach(function(k){
-      var cal=k.indexOf('c')>0||/c\d/.test(k.slice(3)),sk=k.slice(0,3)==='rede'?'rede':k.slice(0,3),sis=['ele','som','rede','aut'].filter(function(x){return k.indexOf(x)===0})[0]||'ele',m=0;
+      var sis=['ele','som','rede','aut'].filter(function(x){return k.indexOf(x)===0})[0]||'ele',m=0;
       du[k].forEach(function(z){m+=ductLen(z)});
       var cw=k.slice(sis.length);cw=cw.charAt(0)==='c'?cw.slice(1):'';
-      h+='<div class="lr" data-d="'+k+'" title="Toque para selecionar estes eletrodutos"><span class="ln" style="border-color:'+SISC[sis]+(cw?';border-top-style:double;border-top-width:5px':'')+'"></span><div class="t">'+(cw?'Eletrocalha '+cw+' · ':'')+SISN[sis]+'<small>'+m.toFixed(1).replace('.',',')+' m</small></div><b>'+du[k].length+'</b></div>'});
+      var kon=layerOn('k:duct:'+sis)&&layerOn(({ele:'ele',som:'av',rede:'red',aut:'aut'})[sis]);
+      var r=el('<span class="ln" style="border-color:'+SISC[sis]+(cw?';border-top-style:double;border-top-width:5px':'')+'"></span><div class="t">'+(cw?'Eletrocalha '+cw+' · ':'')+SISN[sis]+'<small>'+m.toFixed(1).replace('.',',')+' m</small></div><b>'+du[k].length+'</b>','lr'+(kon?'':' dim'));
+      r.title='Toque para selecionar estes eletrodutos';
+      r.onclick=function(){if(!kon){toast('Eletrodutos ocultos. Clique no olho para mostrar.');return}selIds(du[k].map(function(z){return z.id}))};
+      r.appendChild(eyeBtn(layerOn('k:duct:'+sis),'Eletrodutos '+SISN[sis].toLowerCase(),function(){togLayer('k:duct:'+sis)}));L.appendChild(r)});
   }
-  L.innerHTML=h;
-  Array.prototype.forEach.call(L.querySelectorAll('.lr'),function(el){el.onclick=function(){
-    var ids=el.dataset.k?by[el.dataset.k].map(function(z){return z.id}):du[el.dataset.d].map(function(z){return z.id});
-    if(state.tool!=='select')setTool('pick');state.ms=ids;renderPanel();invalidate();toast(ids.length+' selecionado'+(ids.length>1?'s':'')+'.')}});
 }
+function selIds(ids){if(state.tool!=='select')setTool('pick');state.ms=ids;renderPanel();invalidate();toast(ids.length+' selecionado'+(ids.length>1?'s':'')+'.')}
+(function(){
+  Array.prototype.forEach.call(document.querySelectorAll('#dock .dkt'),function(b){b.onclick=function(){
+    Array.prototype.forEach.call(document.querySelectorAll('#dock .dkt'),function(x){x.classList.toggle('on',x===b)});
+    $('#dock').classList.toggle('tcam',b.dataset.t==='cam');DKSIG='';dockUpd()}});
+})();
 function drawSymShape(s,sel){
   var _nid='';if(!SKETCH){_nid=(NETK[s.key])?netId(s):'';if(isAut(s.key))_nid=(_nid?_nid+' ':'')+autTag(s)}
   var def=SYMD[s.key];if(!def)return;
@@ -2407,9 +2447,9 @@ function layerOn(k){return state.layers[k]!==false}
 function vis(s){
   if(s.hid)return false;
   if(s.type==='dim')return layerOn('dim');
-  if(s.type==='duct')return layerOn(({ele:'ele',som:'av',rede:'red',aut:'aut'})[dSis(s)]||'ele');
+  if(s.type==='duct')return layerOn(({ele:'ele',som:'av',rede:'red',aut:'aut'})[dSis(s)]||'ele')&&layerOn('k:duct:'+dSis(s));
   if(s.type==='text')return layerOn('text');
-  if(s.type==='sym'){var d=SYMD[s.key];return !d||layerOn(d.cat)}
+  if(s.type==='sym'){var d=SYMD[s.key];return (!d||layerOn(d.cat))&&layerOn('k:'+s.key)}
   return true;
 }
 
