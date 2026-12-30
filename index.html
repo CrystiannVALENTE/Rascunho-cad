@@ -255,6 +255,10 @@ body.ui-s .top .btn{min-height:32px;min-width:32px}body.ui-s .views{gap:3px!impo
         <small>O DXF sai com extensão .txt. Renomeie para .dxf no tablet ou no computador antes de abrir no AutoCAD.</small>
         <button class="btn" id="exJson">Salvar projeto em arquivo (JSON)</button>
         <button class="btn" id="imJson">Abrir projeto de arquivo (JSON)</button>
+        <button class="btn" id="imDxf">Importar DXF como base (planta de fundo)…</button>
+        <button class="btn" id="tgDxf" hidden>Ocultar base DXF</button>
+        <button class="btn" id="rmDxf" hidden>Remover base DXF</button>
+        <input type="file" id="fileDxf" accept=".dxf,.txt,text/plain" hidden>
         <button class="btn danger" id="newBtn">Limpar este desenho</button>
         <input type="file" id="file" accept=".json,application/json" hidden>
         <input type="file" id="bgFile" accept="image/*,application/pdf" hidden>
@@ -329,7 +333,7 @@ var state={tool:'wall',mode:'2d',shapes:[],nextId:1,sel:null,draft:null,
   view:{cx:2.5,cy:2,s:70},snapGrid:true,snapPts:true,symKey:null,symRot:0,symCat:'ele',nudge:0.001,ortho:false,dimMode:'sel',dimOut:true,
   defH:2.8,defT:0.15,defRect:'paredes',penSeen:false,snapInfo:null,cursor:{x:0,y:0}};
 (function(){var _s=null;Object.defineProperty(state,'sel',{enumerable:true,configurable:true,get:function(){return _s},set:function(v){_s=(v===undefined?null:v);state.ms=_s===null?[]:grpExpand([_s])}})})();
-state.ms=[];state.addSel=false;state.clip=null;state.layers={};state.cuts=newCuts();state.elet={f:3,v:127,drop:1.5};state.notas=null;state.lay=null;state.bg=null;state.ruler=null;state.rooms=[];state.printing=false;state.marq=null;state.bgCal=null;
+state.ms=[];state.addSel=false;state.clip=null;state.layers={};state.cuts=newCuts();state.elet={f:3,v:127,drop:1.5};state.notas=null;state.lay=null;state.bg=null;state.dxf=null;state.ruler=null;state.rooms=[];state.printing=false;state.marq=null;state.bgCal=null;
 var bgImg=null,bgMv=null;
 var hist=[],hi=-1;
 var DRAWT=['wall','line','rect','room','circle','dim'];
@@ -521,7 +525,7 @@ function drawShape(s,isDraft){
 function draw(){
   SOMC=somCodes();LBLR=[];ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
   drawGrid();
-  drawBg();
+  drawBg();drawDxf();
   drawFloors();
   drawWalls(wallPolys());
   drawOpenings();
@@ -1219,7 +1223,7 @@ function undo(){if(hi>0){hi--;loadSnap(hist[hi])}}
 function redo(){if(hi<hist.length-1){hi++;loadSnap(hist[hi])}}
 function updUndo(){$('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1}
 var saveT=0;
-function writeSave(){var js;try{js=JSON.stringify({shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,cuts:state.cuts,elet:state.elet,notas:state.notas,lay:state.lay,bg:state.bg})}catch(e){return}
+function writeSave(){var js;try{js=JSON.stringify({shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,cuts:state.cuts,elet:state.elet,notas:state.notas,lay:state.lay,bg:state.bg,dxf:state.dxf})}catch(e){return}
   var tt=Date.now();try{localStorage.setItem(dataKey(),js);curProj().t=tt;saveProjIndex()}catch(e){bkWarn()}
   bkPut(dataKey(),js,tt,false)}
 function flushSave(){clearTimeout(saveT);writeSave()}
@@ -1240,7 +1244,7 @@ function loadStored(){
     state.shapes.forEach(function(z){if(z.type==='dim'&&z.off===undefined)z.off=dimOff(z.a,z.b)});
     if(o.view&&isFinite(o.view.s))state.view=o.view;
     if(isFinite(o.defH))state.defH=o.defH;if(isFinite(o.defT))state.defT=o.defT;if(o.defRect)state.defRect=o.defRect;if(o.dimMode)state.dimMode=o.dimMode;
-    state.layers=o.layers||{};state.cuts=o.cuts||newCuts();state.elet=o.elet||{f:3,v:127};state.notas=o.notas||null;state.lay=o.lay||null;state.bg=o.bg||null;
+    state.layers=o.layers||{};state.cuts=o.cuts||newCuts();state.elet=o.elet||{f:3,v:127};state.notas=o.notas||null;state.lay=o.lay||null;state.bg=o.bg||null;state.dxf=o.dxf||null;
     return true;
   }catch(e){return false}
 }
@@ -1848,8 +1852,9 @@ $('#exPng').addEventListener('click',function(){
   cv.toBlob(function(b){if(b)saveFile('rascunho.png',b);else toast('Não foi possível gerar a imagem')},'image/png');
 });
 $('#exJson').addEventListener('click',function(){closeMenu();flushSave();
-  var o={app:'rascunho',v:2,name:curProj().name,shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,cuts:state.cuts,elet:state.elet,notas:state.notas,lay:state.lay,bg:state.bg};
+  var o={app:'rascunho',v:2,name:curProj().name,shapes:state.shapes,nextId:state.nextId,view:state.view,defH:state.defH,defT:state.defT,defRect:state.defRect,dimMode:state.dimMode,layers:state.layers,cuts:state.cuts,elet:state.elet,notas:state.notas,lay:state.lay,bg:state.bg,dxf:state.dxf};
   if(state.bg){try{var bd=localStorage.getItem(bgKey());if(bd)o.bgData=bd}catch(e){}}
+  if(state.dxf){try{var xd=localStorage.getItem(dxfKey());if(xd)o.dxfData=xd}catch(e){}}
   var nm=((curProj().name||'projeto').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'projeto');saveFile(nm+'.json',JSON.stringify(o));toast('Projeto salvo em arquivo. Abra-o no outro aparelho em Arquivo > Abrir projeto.')});
 $('#imJson').addEventListener('click',function(){closeMenu();$('#file').click()});
 c2.addEventListener('dblclick',function(e){var p=xy(e,c2),h=hit(toW(p.x,p.y));if(h&&h.type==='sym'&&h.key==='rack'){openRackCfg(h.id)}});
@@ -1858,8 +1863,8 @@ $('#file').addEventListener('change',function(){
   rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o||!Array.isArray(o.shapes))throw 0;
     flushSave();var id=newId(),nm=(o.name||fnm||'Projeto importado'),names=proj.list.map(function(q){return q.name});if(names.indexOf(nm)>=0)nm+=' (importado)';
     var key='rascunho-2d3d-p-'+id;proj.list.push({id:id,name:nm,key:key,t:Date.now()});
-    var bd=o.bgData;delete o.bgData;delete o.name;
-    localStorage.setItem(key,JSON.stringify(o));if(bd){try{localStorage.setItem(key+'-bg',bd)}catch(e){}}
+    var bd=o.bgData,xd=o.dxfData;delete o.bgData;delete o.dxfData;delete o.name;
+    localStorage.setItem(key,JSON.stringify(o));if(bd){try{localStorage.setItem(key+'-bg',bd)}catch(e){}}if(xd){try{localStorage.setItem(key+'-dxf',xd)}catch(e){}}
     openProject(id);toast('Projeto aberto como novo: '+nm)}catch(e){toast('Arquivo inválido')}};
   rd.readAsText(f);this.value='';
 });
@@ -2564,6 +2569,82 @@ function drawRooms(){
   ctx.restore();
 }
 
+
+/* ---------- base DXF (planta de fundo, só referência) ---------- */
+var DXFB=null;
+function dxfKey(){return curProj().key+'-dxf'}
+function loadDxf(){DXFB=null;if(!state.dxf)return;try{var d=localStorage.getItem(dxfKey());if(d)DXFB=JSON.parse(d)}catch(e){}try{dxfBtns()}catch(e){}invalidate()}
+function dxfUnitDet(txt){var m=txt.match(/\$INSUNITS\s*\r?\n\s*70\s*\r?\n\s*(\d+)/);var c=m?+m[1]:0;return {1:0.0254,2:0.3048,4:0.001,5:0.01,6:1}[c]||0}
+function dxfParse(txt,uf){
+  var Ls=txt.split(/\r?\n/),sec='',cur=null,ents=[],blks={},blk=null;
+  function add(e,g,v){if(g===10){e.p.push({x:parseFloat(v),y:0})}else if(g===20){if(e.p.length)e.p[e.p.length-1].y=parseFloat(v)}else if(g===42&&e.t==='LWPOLYLINE'){}else if(!(g in e.d))e.d[g]=v}
+  for(var i=0;i+1<Ls.length;i+=2){var g=parseInt(Ls[i],10),v=Ls[i+1].trim();
+    if(g===0&&v==='SECTION'){sec='?';continue}
+    if(g===2&&sec==='?'){sec=v;continue}
+    if(g===0&&v==='ENDSEC'){sec='';cur=null;blk=null;continue}
+    if(sec==='ENTITIES'){if(g===0){cur={t:v,d:{},p:[]};ents.push(cur)}else if(cur)add(cur,g,v)}
+    else if(sec==='BLOCKS'){if(g===0&&v==='BLOCK'){blk={n:'',e:[]};cur=null}else if(blk&&g===2&&!blk.n){blk.n=v;blks[v]=blk}else if(g===0&&v==='ENDBLK'){blk=null;cur=null}else if(blk){if(g===0){cur={t:v,d:{},p:[]};blk.e.push(cur)}else if(cur)add(cur,g,v)}}}
+  var K=1000*uf,P=[],T=[],last=null,lastEnd=null,li=null,nIns=0,nErr=0;
+  function mm(v){return Math.round(v*K)}
+  function poly(a){if(a.length>=4)P.push(a)}
+  function circ(cx,cy,r,a0,a1,X){var n=Math.max(12,Math.min(48,Math.ceil(Math.abs(a1-a0)/(Math.PI/12)))),a=[];for(var k=0;k<=n;k++){var t=a0+(a1-a0)*k/n,q=X(cx+r*Math.cos(t),cy+r*Math.sin(t));a.push(q[0],q[1])}poly(a)}
+  function geom(e,X){
+    if(e.t==='LINE'&&e.p.length&&e.d[11]!==undefined){var A=X(e.p[0].x,e.p[0].y),B=X(parseFloat(e.d[11]),parseFloat(e.d[21]));
+      if(last&&lastEnd&&Math.abs(lastEnd[0]-A[0])<=1&&Math.abs(lastEnd[1]-A[1])<=1&&li===e.d[8]){last.push(B[0],B[1])}else{last=[A[0],A[1],B[0],B[1]];P.push(last)}lastEnd=B;li=e.d[8];return}
+    last=null;
+    if(e.t==='LWPOLYLINE'||(e.t==='POLYLINE')){var a=[];e.p.forEach(function(q){var r=X(q.x,q.y);a.push(r[0],r[1])});if(parseInt(e.d[70]||0)&1&&a.length>=4)a.push(a[0],a[1]);poly(a)}
+    else if(e.t==='CIRCLE'&&e.p.length){circ(e.p[0].x,e.p[0].y,parseFloat(e.d[40]),0,Math.PI*2,X)}
+    else if(e.t==='ARC'&&e.p.length){var a0=parseFloat(e.d[50])*Math.PI/180,a1=parseFloat(e.d[51])*Math.PI/180;if(a1<=a0)a1+=Math.PI*2;circ(e.p[0].x,e.p[0].y,parseFloat(e.d[40]),a0,a1,X)}
+  }
+  function addTxt(e,X){if(!e.p.length)return;var t=(e.d[1]||'').replace(/\\P/g,' ').replace(/\{?\\[A-Za-z][^;]*;/g,'').replace(/[{}]/g,'');if(!t.trim())return;var q=X(e.p[0].x,e.p[0].y),h=parseFloat(e.d[40])||0.2,rot=parseFloat(e.d[50]||0);T.push([q[0],q[1],Math.max(20,mm(h*(X.sc||1)/uf*uf)),t,Math.round(rot)])}
+  var ID=function(x,y){return [mm(x),mm(y)]};ID.sc=1;
+  var lastInsX=null;
+  ents.forEach(function(e){
+    try{
+      if(e.t==='INSERT'){nIns++;var b=blks[e.d[2]],px=e.p[0].x,py=e.p[0].y,sx=parseFloat(e.d[41]||1),sy=parseFloat(e.d[42]||e.d[41]||1),r=parseFloat(e.d[50]||0)*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
+        lastInsX={sc:Math.abs(sx)};
+        if(b){var X=function(x,y){x*=sx;y*=sy;return [mm(px+x*cs-y*sn),mm(py+x*sn+y*cs)]};b.e.forEach(function(be){if(be.t!=='ATTDEF')geom(be,X)})}
+        last=null;return}
+      if(e.t==='ATTRIB'){if(parseInt(e.d[70]||0)&1)return;addTxt(e,ID);return}
+      if(e.t==='TEXT'||e.t==='MTEXT'){addTxt(e,ID);return}
+      if(e.t==='SEQEND'){last=null;return}
+      geom(e,ID);
+    }catch(er){nErr++}
+  });
+  return {P:P,T:T,n:ents.length,nIns:nIns,nErr:nErr}}
+function dxfBounds(d){var x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;d.P.forEach(function(a){for(var i=0;i<a.length;i+=2){if(a[i]<x0)x0=a[i];if(a[i]>x1)x1=a[i];if(a[i+1]<y0)y0=a[i+1];if(a[i+1]>y1)y1=a[i+1]}});d.T.forEach(function(t){if(t[0]<x0)x0=t[0];if(t[0]>x1)x1=t[0];if(t[1]<y0)y0=t[1];if(t[1]>y1)y1=t[1]});return x0>x1?null:[x0/1000,y0/1000,x1/1000,y1/1000]}
+function drawDxf(){
+  if(!DXFB||!state.dxf||state.dxf.vis===false)return;
+  var sc=state.view.s,cx=state.view.cx,cy=state.view.cy,hw=W/2,hh=H/2,k=sc/1000,ox=hw-cx*sc,oy=hh+cy*sc;
+  ctx.save();ctx.setLineDash([]);ctx.globalAlpha=state.printing?1:0.8;ctx.strokeStyle=state.printing?'#9aa0a8':'#6f7d90';ctx.lineWidth=1;ctx.beginPath();
+  var P=DXFB.P;for(var j=0;j<P.length;j++){var a=P[j],x=a[0]*k+ox,y=oy-a[1]*k,mnx=x,mxx=x,mny=y,mxy=y,L=a.length;
+    if(L>4){for(var i=2;i<L;i+=2){var xx=a[i]*k+ox,yy=oy-a[i+1]*k;if(xx<mnx)mnx=xx;if(xx>mxx)mxx=xx;if(yy<mny)mny=yy;if(yy>mxy)mxy=yy}}else{var x2=a[2]*k+ox,y2=oy-a[3]*k;mnx=Math.min(x,x2);mxx=Math.max(x,x2);mny=Math.min(y,y2);mxy=Math.max(y,y2)}
+    if(mxx<0||mnx>W||mxy<0||mny>H)continue;
+    ctx.moveTo(x,y);for(var i2=2;i2<L;i2+=2)ctx.lineTo(a[i2]*k+ox,oy-a[i2+1]*k)}
+  ctx.stroke();
+  ctx.fillStyle=state.printing?'#777':'#8fa0b8';ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  DXFB.T.forEach(function(t){var h=t[2]*k;if(h<5)return;var x=t[0]*k+ox,y=oy-t[1]*k;if(x<-200||x>W+200||y<-50||y>H+50)return;ctx.font=Math.min(h,60)+'px "IBM Plex Sans",sans-serif';if(t[4]){ctx.save();ctx.translate(x,y);ctx.rotate(-t[4]*Math.PI/180);ctx.fillText(t[3],0,0);ctx.restore()}else ctx.fillText(t[3],x,y)});
+  ctx.restore()}
+function dxfBtns(){var h=!!state.dxf;$('#tgDxf').hidden=!h;$('#rmDxf').hidden=!h;$('#tgDxf').textContent=(state.dxf&&state.dxf.vis===false)?'Mostrar base DXF':'Ocultar base DXF'}
+$('#imDxf').addEventListener('click',function(){closeMenu();$('#fileDxf').click()});
+$('#tgDxf').addEventListener('click',function(){closeMenu();if(!state.dxf)return;state.dxf.vis=state.dxf.vis===false;save();invalidate()});
+$('#rmDxf').addEventListener('click',function(){closeMenu();if(!state.dxf)return;try{localStorage.removeItem(dxfKey())}catch(e){}state.dxf=null;DXFB=null;save();invalidate();toast('Base DXF removida.')});
+$('#fileDxf').addEventListener('change',function(){
+  var f=this.files&&this.files[0];this.value='';if(!f)return;var rd=new FileReader();
+  rd.onload=function(){var tx=String(rd.result||'');if(!/SECTION/.test(tx)||!/ENTITIES/.test(tx)){toast('Isso não parece um DXF de texto (ASCII).');return}
+    var du=dxfUnitDet(tx);
+    modal('Importar DXF',function(b){var n=document.createElement('div');n.className='stk';n.innerHTML='<label>Unidade do desenho no DXF'+(du?' (detectada pelo arquivo)':' (o arquivo não informa)')+'</label>';b.appendChild(n);
+      var sl=selEl([['1','metros'],['0.01','centímetros'],['0.001','milímetros']],String(du||1));n.appendChild(sl);b._u=sl},
+    [{t:'Cancelar'},{t:'Importar',cls:'primary',fn:function(){var uf=parseFloat($('#dlgXb select').value)||1;
+      setTimeout(function(){var d;try{d=dxfParse(tx,uf)}catch(e){toast('Não consegui ler esse DXF.');return}
+        var bb=dxfBounds(d);if(!bb){toast('Nada para mostrar nesse DXF.');return}
+        var js=JSON.stringify({P:d.P,T:d.T});try{localStorage.setItem(dxfKey(),js)}catch(e){toast('DXF grande demais para guardar neste aparelho. Simplifique o arquivo.');return}
+        DXFB={P:d.P,T:d.T};state.dxf={name:f.name,vis:true,n:d.n};
+        state.view.cx=(bb[0]+bb[2])/2;state.view.cy=(bb[1]+bb[3])/2;var ww=Math.max(1,bb[2]-bb[0]),hh=Math.max(1,bb[3]-bb[1]);state.view.s=Math.min(W/ww,H/hh)*0.9;
+        save();invalidate();dxfBtns();toast('DXF importado como base: '+d.P.length+' traços, '+d.T.length+' textos. Ele serve só de referência.')},30)}}]);
+  };rd.readAsText(f);
+});
+
 /* ---------- imagem de fundo ---------- */
 function drawBg(){
   if(!bgImg||!state.bg||!layerOn('bg'))return;
@@ -2710,7 +2791,7 @@ function bkPut(key,js,tt,force){if(!BKREADY)return;
       var kq=vs.index('k').getAllKeys(key);kq.onsuccess=function(){var ks=kq.result||[];if(ks.length>BKMAX)ks.slice(0,ks.length-BKMAX).forEach(function(k){vs.delete(k)})}}}catch(e){}})}
 function bkPutIdx(ij){if(!BKREADY)return;bkOpen(function(d){if(!d)return;try{d.transaction('cur','readwrite').objectStore('cur').put({raw:ij,t:Date.now()},'__idx')}catch(e){}})}
 function bkDel(key){bkOpen(function(d){if(!d)return;try{d.transaction('cur','readwrite').objectStore('cur').delete(key)}catch(e){}})}
-function reloadCurrent(){resetDoc();loadStored();loadBgImg();hist=[snapshot()];hi=0;updUndo();updDims();$('#defH').value=fmtNum(state.defH);$('#defT').value=fmtNum(state.defT);renderPanel();refreshEntry();updProjName();schedRooms();if(state.mode==='3d')build3D();invalidate()}
+function reloadCurrent(){resetDoc();loadStored();loadBgImg();loadDxf();hist=[snapshot()];hi=0;updUndo();updDims();$('#defH').value=fmtNum(state.defH);$('#defT').value=fmtNum(state.defT);renderPanel();refreshEntry();updProjName();schedRooms();if(state.mode==='3d')build3D();invalidate()}
 function bkLsEmpty(){try{return !localStorage.getItem(PIDX)&&!localStorage.getItem(KEY)}catch(e){return false}}
 function bkStart(wasEmpty){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
@@ -2772,7 +2853,7 @@ function updProjName(){$('#projBtn').textContent=curProj().name}
 function resetDoc(){state.shapes=[];state.nextId=1;state.sel=null;state.draft=null;state.ruler=null;state.marq=null;state.bg=null;state.bgCal=null;bgImg=null;state.layers={};state.cuts=newCuts();state.elet={f:3,v:127};state.notas=null;state.lay=null;state.rooms=[];state.view={cx:0,cy:0,s:70}}
 function openProject(id){
   flushSave();proj.cur=id;saveProjIndex();resetDoc();
-  var had=loadStored();loadBgImg();
+  var had=loadStored();loadBgImg();loadDxf();
   hist=[snapshot()];hi=0;updUndo();updDims();$('#defH').value=fmtNum(state.defH);$('#defT').value=fmtNum(state.defT);
   renderPanel();refreshEntry();updProjName();
   if(!had){fit2D();writeSave()}else if(BKREADY){try{var rr0=localStorage.getItem(dataKey());if(rr0)bkPut(dataKey(),rr0,curProj().t||Date.now(),false)}catch(e){}}
@@ -2822,7 +2903,7 @@ function delProject(q){
   if(proj.list.length<2)return;
   try{localStorage.removeItem(q.key);localStorage.removeItem(q.key+'-bg')}catch(e){}bkDel(q.key);
   var wasCur=q.id===proj.cur;proj.list=proj.list.filter(function(z){return z!==q});
-  if(wasCur){proj.cur=proj.list[0].id;saveProjIndex();resetDoc();loadStored();loadBgImg();hist=[snapshot()];hi=0;updUndo();renderPanel();updProjName();schedRooms();invalidate()}
+  if(wasCur){proj.cur=proj.list[0].id;saveProjIndex();resetDoc();loadStored();loadBgImg();loadDxf();hist=[snapshot()];hi=0;updUndo();renderPanel();updProjName();schedRooms();invalidate()}
   else saveProjIndex();
 }
 
@@ -4976,7 +5057,7 @@ $('#mRede').addEventListener('click',openRede);
 /* ---------- início ---------- */
 var BK_LS0=bkLsEmpty();
 loadProjIndex();
-var had=loadStored();loadBgImg();updProjName();
+var had=loadStored();loadBgImg();loadDxf();updProjName();
 if(!had){sample()}
 $('#defH').value=fmtNum(state.defH);$('#defT').value=fmtNum(state.defT);
 hist=[snapshot()];hi=0;updUndo();
