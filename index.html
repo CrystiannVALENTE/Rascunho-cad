@@ -755,6 +755,19 @@ S('painel','aut','Painel touch (central de automação)',0.4,0.34,[['r',0,0,0.36
   blk('bl_ai2t','aut','Interruptor inteligente 2 botões + tomada','ai2',[['r',-0.15,0,0.22,0.22],['t','2',-0.15,0,0.14]]);
 })();
 S('ctrl_irrig','aut','Controlador de irrigação (por saída)',0.4,0.26,[['r',0,0,0.36,0.22],['t','IRR',0,0.03,0.09],['c',-0.1,-0.06,0.018],['c',-0.035,-0.06,0.018],['c',0.035,-0.06,0.018],['c',0.1,-0.06,0.018]]);
+S('cortina','aut','Motor de cortina',0.4,0.2,[['r',0,0,0.36,0.14],['t','M',0,0,0.11],['l',-0.18,-0.12,0.18,-0.12]]);
+S('s_abertura','aut','Sensor de abertura (porta/janela)',0.3,0.24,[['r',0,0,0.26,0.1],['l',0,-0.05,0,0.05],['t','SA',0,-0.15,0.09]]);
+S('s_vazamento','aut','Sensor de vazamento',0.3,0.3,[['c',0,0,0.12],['l',0,-0.07,0.045,0.01],['l',0,-0.07,-0.045,0.01],['t','V',0,0.02,0.1]]);
+S('s_temp','aut','Sensor de temperatura e umidade',0.3,0.3,[['c',0,0,0.12],['t','T/U',0,0,0.08]]);
+S('s_fumaca','aut','Sensor de fumaça ou gás',0.3,0.3,[['c',0,0,0.12],['c',0,0,0.07],['t','FG',0,-0.2,0.09]]);
+S('tecla_cena','aut','Tecla de cena',0.3,0.3,[['r',0,0,0.24,0.24],['t','C',0,0,0.13]]);
+S('zigbee','aut','Coordenador Zigbee',0.3,0.3,[['c',0,0,0.12],['t','ZB',0,0,0.09],['l',0.07,0.1,0.14,0.17],['l',-0.07,0.1,-0.14,0.17]]);
+S('valv_irrig','aut','Válvula de setor de irrigação',0.3,0.3,[['l',-0.11,-0.09,0.11,0.09],['l',-0.11,0.09,0.11,-0.09],['l',-0.11,-0.09,-0.11,0.09],['l',0.11,-0.09,0.11,0.09],['t','VI',0,-0.2,0.09]]);
+S('valv_agua','aut','Válvula motorizada de água',0.3,0.3,[['l',-0.11,-0.09,0.11,0.09],['l',-0.11,0.09,0.11,-0.09],['l',-0.11,-0.09,-0.11,0.09],['l',0.11,-0.09,0.11,0.09],['c',0,0.15,0.05],['t','VA',0,-0.2,0.09]]);
+S('sensor_ext','aut','Sensor externo (solo, chuva, vento)',0.3,0.3,[['c',0,0,0.12],['t','SE',0,0,0.09]]);
+S('fech_facial','seg','Fechadura com leitor facial',0.3,0.3,[['r',0,0,0.22,0.3],['c',0,0.03,0.07],['t','F',0,-0.09,0.08]]);
+S('porteiro','seg','Porteiro com vídeo',0.3,0.3,[['r',0,0,0.22,0.3],['c',0,0.07,0.05],['t','PV',0,-0.07,0.09]]);
+S('wifi_ext','red','Access point Wi-Fi externo',0.3,0.3,[['c',0,0,0.12],['t','AP',0,0,0.09],['l',0.09,0.09,0.15,0.15]]);
 S('tv','av','TV / ponto de TV',1.25,0.3,[['r',0,0,1.22,0.07],['t','TV',0,0.14,0.13]]);
 S('projetor','av','Projetor',0.45,0.3,[['r',0,0,0.4,0.22],['c',0.1,0,0.07],['t','PROJ',-0.1,0,0.07]]);
 S('streamer','av','Streaming (media player)',0.3,0.2,[['r',0,0,0.26,0.14],['t','ST',0,0,0.09]]);
@@ -2575,7 +2588,7 @@ var DXFB=null;
 function dxfKey(){return curProj().key+'-dxf'}
 function loadDxf(){DXFB=null;if(!state.dxf)return;try{var d=localStorage.getItem(dxfKey());if(d)DXFB=JSON.parse(d)}catch(e){}try{dxfBtns()}catch(e){}invalidate()}
 function dxfUnitDet(txt){var m=txt.match(/\$INSUNITS\s*\r?\n\s*70\s*\r?\n\s*(\d+)/);var c=m?+m[1]:0;return {1:0.0254,2:0.3048,4:0.001,5:0.01,6:1}[c]||0}
-function dxfParse(txt,uf){
+function dxfParse(txt,uf,skipIns){
   var Ls=txt.split(/\r?\n/),sec='',cur=null,ents=[],blks={},blk=null;
   function add(e,g,v){if(g===10){e.p.push({x:parseFloat(v),y:0})}else if(g===20){if(e.p.length)e.p[e.p.length-1].y=parseFloat(v)}else if(g===42&&e.t==='LWPOLYLINE'){}else if(!(g in e.d))e.d[g]=v}
   for(var i=0;i+1<Ls.length;i+=2){var g=parseInt(Ls[i],10),v=Ls[i+1].trim();
@@ -2601,11 +2614,11 @@ function dxfParse(txt,uf){
   var lastInsX=null;
   ents.forEach(function(e){
     try{
-      if(e.t==='INSERT'){nIns++;var b=blks[e.d[2]],px=e.p[0].x,py=e.p[0].y,sx=parseFloat(e.d[41]||1),sy=parseFloat(e.d[42]||e.d[41]||1),r=parseFloat(e.d[50]||0)*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
+      if(e.t==='INSERT'){nIns++;if(skipIns){last=null;return}var b=blks[e.d[2]],px=e.p[0].x,py=e.p[0].y,sx=parseFloat(e.d[41]||1),sy=parseFloat(e.d[42]||e.d[41]||1),r=parseFloat(e.d[50]||0)*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
         lastInsX={sc:Math.abs(sx)};
         if(b){var X=function(x,y){x*=sx;y*=sy;return [mm(px+x*cs-y*sn),mm(py+x*sn+y*cs)]};b.e.forEach(function(be){if(be.t!=='ATTDEF')geom(be,X)})}
         last=null;return}
-      if(e.t==='ATTRIB'){if(parseInt(e.d[70]||0)&1)return;addTxt(e,ID);return}
+      if(e.t==='ATTRIB'){if(skipIns)return;if(parseInt(e.d[70]||0)&1)return;addTxt(e,ID);return}
       if(e.t==='TEXT'||e.t==='MTEXT'){addTxt(e,ID);return}
       if(e.t==='SEQEND'){last=null;return}
       geom(e,ID);
@@ -2634,9 +2647,10 @@ $('#fileDxf').addEventListener('change',function(){
   rd.onload=function(){var tx=String(rd.result||'');if(!/SECTION/.test(tx)||!/ENTITIES/.test(tx)){toast('Isso não parece um DXF de texto (ASCII).');return}
     var du=dxfUnitDet(tx);
     modal('Importar DXF',function(b){var n=document.createElement('div');n.className='stk';n.innerHTML='<label>Unidade do desenho no DXF'+(du?' (detectada pelo arquivo)':' (o arquivo não informa)')+'</label>';b.appendChild(n);
-      var sl=selEl([['1','metros'],['0.01','centímetros'],['0.001','milímetros']],String(du||1));n.appendChild(sl);b._u=sl},
-    [{t:'Cancelar'},{t:'Importar',cls:'primary',fn:function(){var uf=parseFloat($('#dlgXb select').value)||1;
-      setTimeout(function(){var d;try{d=dxfParse(tx,uf)}catch(e){toast('Não consegui ler esse DXF.');return}
+      var sl=selEl([['1','metros'],['0.01','centímetros'],['0.001','milímetros']],String(du||1));n.appendChild(sl);
+      var n2=document.createElement('div');n2.className='stk';n2.innerHTML='<label>Blocos do DXF (símbolos com atributos)</label>';b.appendChild(n2);n2.appendChild(selEl([['0','Importar (desenho e códigos)'],['1','Ignorar (só paredes e textos)']],'0'))},
+    [{t:'Cancelar'},{t:'Importar',cls:'primary',fn:function(){var sels=document.querySelectorAll('#dlgXb select'),uf=parseFloat(sels[0].value)||1,skipI=sels[1]&&sels[1].value==='1';
+      setTimeout(function(){var d;try{d=dxfParse(tx,uf,skipI)}catch(e){toast('Não consegui ler esse DXF.');return}
         var bb=dxfBounds(d);if(!bb){toast('Nada para mostrar nesse DXF.');return}
         var js=JSON.stringify({P:d.P,T:d.T});try{localStorage.setItem(dxfKey(),js)}catch(e){toast('DXF grande demais para guardar neste aparelho. Simplifique o arquivo.');return}
         DXFB={P:d.P,T:d.T};state.dxf={name:f.name,vis:true,n:d.n};
