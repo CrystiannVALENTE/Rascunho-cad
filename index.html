@@ -3426,26 +3426,38 @@ function layPaintNow(){
   var ks=[1,1.5,2,3,4,6],K=ks.filter(function(k){return k>=s*dpr})[0]||6;LE.K=K;
   try{layPaintPage(g,pg,K,LE.gest)}catch(e){toast('Erro ao desenhar a prancha: '+e.message)}
   var it=laySel();
-  if(it){g.lineWidth=1.6/s;g.strokeStyle='#4cc2ff';g.setLineDash(LE.pan&&it.t==='vp'?[5/s,3/s]:[]);g.strokeRect(it.x,it.y,it.w,it.h);g.setLineDash([]);
-    var hs=9/s;g.fillStyle='#4cc2ff';[[it.x,it.y],[it.x+it.w,it.y],[it.x,it.y+it.h],[it.x+it.w,it.y+it.h]].forEach(function(c){g.fillRect(c[0]-hs/2,c[1]-hs/2,hs,hs)})}
+  if(it){g.lineWidth=1.6/s;g.strokeStyle=it.lock?'#ffb020':'#4cc2ff';g.setLineDash(LE.pan&&it.t==='vp'&&!it.lock?[5/s,3/s]:[]);g.strokeRect(it.x,it.y,it.w,it.h);g.setLineDash([]);
+    var hs=it.lock?0:9/s;g.fillStyle='#4cc2ff';[[it.x,it.y],[it.x+it.w,it.y],[it.x,it.y+it.h],[it.x+it.w,it.y+it.h]].forEach(function(c){g.fillRect(c[0]-hs/2,c[1]-hs/2,hs,hs)})}
+  pg.items.forEach(function(z){if(z.t!=='vp'||!z.lock)return;var u=1/s,bw=12*u,bh=9*u,bx=z.x+z.w-bw-4*u,by=z.y+z.h-bh-4*u;g.fillStyle='rgba(15,19,24,.85)';g.fillRect(bx-3*u,by-9*u,bw+6*u,bh+13*u);g.fillStyle='#ffb020';g.fillRect(bx,by,bw,bh);g.strokeStyle='#ffb020';g.lineWidth=1.8*u;g.beginPath();g.arc(bx+bw/2,by,3.6*u,Math.PI,0);g.stroke()});
   if(LE.guide){g.lineWidth=1/s;g.strokeStyle='#ff3df0';g.beginPath();if(LE.guide.x!=null){g.moveTo(LE.guide.x,0);g.lineTo(LE.guide.x,P[1])}if(LE.guide.y!=null){g.moveTo(0,LE.guide.y);g.lineTo(P[0],LE.guide.y)}g.stroke()}
 }
 function layHit(p){var pg=layCur(),a=pg.items;for(var i=a.length-1;i>=0;i--){var z=a[i];if(p.x>=z.x&&p.x<=z.x+z.w&&p.y>=z.y&&p.y<=z.y+z.h)return z}return null}
 function layHandle(it,p){var r=11/LE.v.s,c=[[it.x,it.y],[it.x+it.w,it.y],[it.x,it.y+it.h],[it.x+it.w,it.y+it.h]];for(var i=0;i<4;i++){if(Math.abs(p.x-c[i][0])<=r&&Math.abs(p.y-c[i][1])<=r)return i}return -1}
 function laySnapSet(it){var pg=layCur(),P=PAPER[pg.paper]||PAPER.A3,M=P[0]>500?12:8,X=[0,5,M,P[0]/2,P[0]-M,P[0]-5,P[0]],Y=[0,5,M,P[1]/2,P[1]-M,P[1]-5,P[1]];pg.items.forEach(function(z){if(z===it)return;X.push(z.x,z.x+z.w,z.x+z.w/2);Y.push(z.y,z.y+z.h,z.y+z.h/2)});return {X:X,Y:Y}}
 function snapV(v,cands,thr){var b=null,bd=thr;cands.forEach(function(c){var d=Math.abs(v-c);if(d<=bd){bd=d;b=c}});return b}
+function layCtxOut(e){var m=$('#layCtx');if(m&&m.contains(e.target))return;layCtxClose()}
+function layCtxClose(){var m=$('#layCtx');if(m)m.remove();document.removeEventListener('pointerdown',layCtxOut,true)}
 function layBind(){
   var cv=LE.cv;
   cv.onpointerdown=function(e){
-    cv.setPointerCapture(e.pointerId);var p=lpt(e),pg=layCur(),it=laySel(),K=LE.K||2;LE.guide=null;
-    if(it){var h=layHandle(it,p);if(h>=0){LE.gest={mode:'resize',it:it,h:h,sx:p.x,sy:p.y,o:{x:it.x,y:it.y,w:it.w,h:it.h},sn:laySnapSet(it),moved:false};if(it.t==='vp'||it.t==='unif')LE.gest.old=layBmp(it,pg,K);return}}
+    if(e.button===2)return;cv.setPointerCapture(e.pointerId);var p=lpt(e),pg=layCur(),it=laySel(),K=LE.K||2;LE.guide=null;
+    if(it&&!it.lock){var h=layHandle(it,p);if(h>=0){LE.gest={mode:'resize',it:it,h:h,sx:p.x,sy:p.y,o:{x:it.x,y:it.y,w:it.w,h:it.h},sn:laySnapSet(it),moved:false};if(it.t==='vp'||it.t==='unif')LE.gest.old=layBmp(it,pg,K);return}}
     var hit=layHit(p);
     if(hit){if(LE.sel!==hit.id){LE.sel=hit.id;lpBuild()}
-      if(LE.pan&&hit.t==='vp')LE.gest={mode:'pan',it:hit,sx:p.x,sy:p.y,old:layBmp(hit,pg,K),dx:0,dy:0,o:{cx:hit.cx,cy:hit.cy},moved:false};
+      if(hit.lock&&hit.t==='vp')LE.gest={mode:'view',cx:e.clientX,cy:e.clientY,o:{ox:LE.v.ox,oy:LE.v.oy}};
+      else if(LE.pan&&hit.t==='vp')LE.gest={mode:'pan',it:hit,sx:p.x,sy:p.y,old:layBmp(hit,pg,K),dx:0,dy:0,o:{cx:hit.cx,cy:hit.cy},moved:false};
       else LE.gest={mode:'move',it:hit,sx:p.x,sy:p.y,o:{x:hit.x,y:hit.y},sn:laySnapSet(hit),moved:false}}
     else{if(LE.sel){LE.sel=null;lpBuild()}LE.gest={mode:'view',cx:e.clientX,cy:e.clientY,o:{ox:LE.v.ox,oy:LE.v.oy}}}
     layPaint();
   };
+  cv.oncontextmenu=function(e){e.preventDefault();var p=lpt(e),hit=layHit(p);layCtxClose();if(!hit)return;if(LE.sel!==hit.id){LE.sel=hit.id;lpBuild();layPaint()}
+    var items=[];if(hit.t==='vp'){items.push([hit.lock?'🔓  Destravar esta viewport':'🔒  Travar esta viewport',function(){hit.lock=!hit.lock;layCommit();lpBuild();layPaint();toast(hit.lock?'Viewport travada':'Viewport destravada')}]);
+      items.push(['🔒  Travar todas as viewports da prancha',function(){layCur().items.forEach(function(z){if(z.t==='vp')z.lock=true});layCommit();lpBuild();layPaint();toast('Todas as viewports travadas')}]);
+      items.push(['🔓  Destravar todas',function(){layCur().items.forEach(function(z){if(z.t==='vp')z.lock=false});layCommit();lpBuild();layPaint();toast('Todas as viewports destravadas')}])}
+    items.push(['Excluir',function(){layDel()}]);
+    var m=document.createElement('div');m.id='layCtx';m.style.cssText='position:fixed;z-index:100000;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);min-width:250px;left:'+Math.min(e.clientX,innerWidth-270)+'px;top:'+Math.min(e.clientY,innerHeight-items.length*38-12)+'px';
+    items.forEach(function(r){var b=document.createElement('button');b.textContent=r[0];b.style.cssText='display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--text);font:14px var(--font);padding:8px 10px;border-radius:6px;cursor:pointer';b.onmouseenter=function(){b.style.background='var(--line)'};b.onmouseleave=function(){b.style.background='transparent'};b.onclick=function(){layCtxClose();r[1]()};m.appendChild(b)});
+    document.body.appendChild(m);setTimeout(function(){document.addEventListener('pointerdown',layCtxOut,true)},0)};
   cv.onpointermove=function(e){
     var g=LE.gest;if(!g)return;var p=lpt(e),dx=p.x-g.sx,dy=p.y-g.sy,thr=6/LE.v.s,it=g.it;
     if(g.mode==='view'){LE.v.ox=g.o.ox+e.clientX-g.cx;LE.v.oy=g.o.oy+e.clientY-g.cy}
@@ -3469,7 +3481,7 @@ function layBind(){
   };
   cv.onwheel=function(e){
     e.preventDefault();var p=lpt(e),it=laySel();
-    if(LE.pan&&it&&it.t==='vp'&&p.x>=it.x&&p.x<=it.x+it.w&&p.y>=it.y&&p.y<=it.y+it.h){var i=LSC.indexOf(it.N);if(i<0)i=3;i=Math.max(0,Math.min(LSC.length-1,i+(e.deltaY<0?-1:1)));if(LSC[i]!==it.N){it.N=LSC[i];layCommit();lpBuild();layPaint()}return}
+    if(LE.pan&&it&&it.t==='vp'&&!it.lock&&p.x>=it.x&&p.x<=it.x+it.w&&p.y>=it.y&&p.y<=it.y+it.h){var i=LSC.indexOf(it.N);if(i<0)i=3;i=Math.max(0,Math.min(LSC.length-1,i+(e.deltaY<0?-1:1)));if(LSC[i]!==it.N){it.N=LSC[i];layCommit();lpBuild();layPaint()}return}
     var f=Math.exp(-e.deltaY*0.0016),ns=Math.max(0.08,Math.min(40,LE.v.s*f)),c=lcss(),mx=e.clientX-c.l,my=e.clientY-c.t;
     LE.v.ox=mx-(mx-LE.v.ox)*ns/LE.v.s;LE.v.oy=my-(my-LE.v.oy)*ns/LE.v.s;LE.v.s=ns;layFast=true;clearTimeout(LE.ft);LE.ft=setTimeout(function(){layFast=false;layPaint()},200);layPaint();
   };
@@ -3514,12 +3526,13 @@ function lpBuild(){
   var NM={vp:'Vista da planta',leg:'Legenda',nt:'Notas gerais',quadro:'Quadro de cargas',unif:'Diagrama unifilar',fio:'Legenda de fiação',car:'Carimbo',txt:'Texto',ret:'Retângulo',img:'Imagem'};
   H(NM[it.t]);
   var gr=document.createElement('div');gr.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
-  [['x','X (mm)'],['y','Y (mm)'],['w','Largura'],['h','Altura']].forEach(function(f){var d=lpNum(f[1],function(){return it[f[0]]},function(v){it[f[0]]=Math.max(f[0]==='w'||f[0]==='h'?5:-2000,v)});LE.geo[f[0]]=d.inp;gr.appendChild(d)});pn.appendChild(gr);
+  [['x','X (mm)'],['y','Y (mm)'],['w','Largura'],['h','Altura']].forEach(function(f){var d=lpNum(f[1],function(){return it[f[0]]},function(v){if(it.lock)return;it[f[0]]=Math.max(f[0]==='w'||f[0]==='h'?5:-2000,v)});if(it.lock)d.inp.disabled=true;LE.geo[f[0]]=d.inp;gr.appendChild(d)});pn.appendChild(gr);
   if(it.t==='vp'){
+    var cl=chk('🔒 Travar viewport (escala, posição e desenho)',!!it.lock);cl.cb.onchange=function(){it.lock=cl.cb.checked;layCommit();lpBuild();layPaint()};pn.appendChild(cl);
     pn.appendChild(lpTxt('Título da vista',function(){return it.title},function(v){it.title=v}));
-    var se=selEl(LSC.map(function(n){return [String(n),'1:'+n]}),String(it.N));se.onchange=function(){it.N=+se.value;layCommit();layPaint()};pn.appendChild(stk('Escala',se));
-    B('Ajustar ao desenho',function(){vpFit(it);layCommit();lpBuild();layPaint()});
-    B(LE.pan?'Mover desenho: ligado':'Mover desenho dentro da vista',function(){LE.pan=!LE.pan;lpBuild();layPaint()}).classList.toggle('on',!!LE.pan);
+    var se=selEl(LSC.map(function(n){return [String(n),'1:'+n]}),String(it.N));se.onchange=function(){if(it.lock)return;it.N=+se.value;layCommit();layPaint()};se.disabled=!!it.lock;pn.appendChild(stk('Escala',se));
+    B('Ajustar ao desenho',function(){if(it.lock)return;vpFit(it);layCommit();lpBuild();layPaint()}).disabled=!!it.lock;
+    B(LE.pan?'Mover desenho: ligado':'Mover desenho dentro da vista',function(){LE.pan=!LE.pan;lpBuild();layPaint()}).classList.toggle('on',!!LE.pan&&!it.lock);
     var hp=document.createElement('div');hp.className='stk';hp.innerHTML='<label>Com "Mover desenho" ligado, arraste dentro da vista para deslocar a planta e use a roda do mouse para trocar a escala.</label>';pn.appendChild(hp);
     var cm=chk('Planta monocromática (só os sistemas coloridos)',!!it.mono);cm.cb.onchange=function(){it.mono=cm.cb.checked;layCommit();layPaint()};pn.appendChild(cm);
     var ca=chk('Mostrar áreas dos ambientes',!!it.area);ca.cb.onchange=function(){it.area=ca.cb.checked;layCommit();layPaint()};pn.appendChild(ca);
@@ -3585,7 +3598,7 @@ function layKey(e){
   if(k==='Escape'){if(LE.sel){LE.sel=null;lpBuild();layPaint()}else layClose();return}
   if(!it)return;
   if(k==='Delete'||k==='Backspace'){e.preventDefault();layDel();return}
-  var m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];if(m){e.preventDefault();it.x+=m[0];it.y+=m[1];clearTimeout(LE.kt);LE.kt=setTimeout(layCommit,400);layPaint();lpGeo()}
+  var m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[k];if(m){e.preventDefault();if(it.lock)return;it.x+=m[0];it.y+=m[1];clearTimeout(LE.kt);LE.kt=setTimeout(layCommit,400);layPaint();lpGeo()}
 }
 function openLayout(){
   closeMenu();if(LE)return;var L=layInit();
